@@ -4,10 +4,8 @@
 //  Verification runner for the reconstructed Source 2 match-recording (.dem)
 //  container parser: game/networksystem/demo_reader.{h,cpp}
 //
-//  This file was missing from the repository while build_demo_replay_sim.bat
-//  already referenced it, so the build runner failed. It follows the same
-//  conventions as the other simulators: single translation unit, zero external
-//  dependencies, MSVC x64 `/std:c++20 /O2 /EHsc /W4`, exit code 0 = all
+//  Conventions shared with the other simulators: single translation unit, zero
+//  external dependencies, MSVC x64 `/std:c++20 /O2 /EHsc /W4`, exit code 0 = all
 //  invariants verified.
 //
 //  What is verified
