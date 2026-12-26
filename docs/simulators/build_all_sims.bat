@@ -6,21 +6,30 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 where cl.exe >nul 2>&1
-if %ERRORLEVEL% neq 0 (
-    if not defined VCVARS64 set "VCVARS64=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+if %ERRORLEVEL% equ 0 goto :have_cl
+
+if defined VCVARS64 (
     call "%VCVARS64%" >nul 2>&1
-)
-where cl.exe >nul 2>&1
-if %ERRORLEVEL% neq 0 (
-    echo [FATAL] cl.exe not found. Install "Desktop development with C++" ^(MSVC x64^)
-    echo         from the Visual Studio 2022 Build Tools installer, or set VCVARS64.
-    exit /b 1
+    where cl.exe >nul 2>&1
+    if !ERRORLEVEL! equ 0 goto :have_cl
 )
 
+call :find_vcvars
+if defined VCVARS64 (
+    call "%VCVARS64%" >nul 2>&1
+    where cl.exe >nul 2>&1
+    if !ERRORLEVEL! equ 0 goto :have_cl
+)
+
+echo [FATAL] cl.exe not found: no MSVC x64 toolchain detected.
+echo         Set VCVARS64 to your vcvars64.bat, or install the
+echo         "Desktop development with C++" workload for Visual Studio.
+exit /b 1
+
+:have_cl
 set /a PASS=0
 set /a FAIL=0
 set /a TOTAL=0
-
 set "SIMLOG=%TEMP%\cs2r_sim_build.log"
 
 for %%B in (build_*_sim.bat build_sdk_game_integration.bat) do (
@@ -49,3 +58,33 @@ echo  Simulators built OK : !PASS! / !TOTAL!
 echo  Failed              : !FAIL!
 echo ===========================================================
 if !FAIL! neq 0 exit /b 1
+exit /b 0
+
+:find_vcvars
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" goto :probe_paths
+for /f "usebackq delims=" %%I in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
+    if exist "%%I\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS64=%%I\VC\Auxiliary\Build\vcvars64.bat"
+)
+if defined VCVARS64 goto :eof
+for /f "usebackq delims=" %%I in (`"%VSWHERE%" -latest -products * -property installationPath`) do (
+    if exist "%%I\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS64=%%I\VC\Auxiliary\Build\vcvars64.bat"
+)
+if defined VCVARS64 goto :eof
+
+:probe_paths
+for %%R in (
+    "%ProgramFiles%\Microsoft Visual Studio\18\Community"
+    "%ProgramFiles%\Microsoft Visual Studio\18\Professional"
+    "%ProgramFiles%\Microsoft Visual Studio\18\Enterprise"
+    "%ProgramFiles%\Microsoft Visual Studio\18\Insiders"
+    "%ProgramFiles%\Microsoft Visual Studio\2022\Community"
+    "%ProgramFiles%\Microsoft Visual Studio\2022\Professional"
+    "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise"
+    "%ProgramFiles(x86)%\Microsoft Visual Studio\18\BuildTools"
+    "%ProgramFiles(x86)%\Microsoft Visual Studio\2022\BuildTools"
+    "%ProgramFiles(x86)%\Microsoft Visual Studio\2019\BuildTools"
+) do (
+    if not defined VCVARS64 if exist "%%~R\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS64=%%~R\VC\Auxiliary\Build\vcvars64.bat"
+)
+goto :eof

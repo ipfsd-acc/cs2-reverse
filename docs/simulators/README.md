@@ -46,10 +46,12 @@ This directory contains 28 standalone, zero-dependency C++20 simulation testbenc
 All simulators are self-contained single translation units with zero third-party dependencies (no Boost, GLM, DirectX SDK, or protobuf libraries required).
 
 ### Using the Automated Batch Runners
-Run the corresponding `.bat` file from an x64 Native Tools Command Prompt for VS 2022:
+Run the corresponding `.bat` file from an x64 Native Tools Command Prompt (any installed
+Visual Studio edition), or use `build_all_sims.bat`, which locates `vcvars64.bat` through
+`vswhere` and builds every suite:
 ```cmd
 cd docs\simulators
-build_subtick_sim.bat
+build_all_sims.bat
 ```
 
 ### Manual Compilation via MSVC (Command Line)

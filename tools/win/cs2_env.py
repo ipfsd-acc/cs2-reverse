@@ -260,11 +260,18 @@ def _guess_vcvars():
                     return p
         except (OSError, subprocess.SubprocessError):
             pass
-    for edition in ("Community", "Professional", "Enterprise", "BuildTools"):
-        p = os.path.join(r"C:\Program Files\Microsoft Visual Studio\2022", edition,
-                         "VC", "Auxiliary", "Build", "vcvars64.bat")
-        if os.path.isfile(p):
-            return p
+    # Fallback when vswhere is missing: any installed Visual Studio / Build Tools.
+    for root in (r"C:\Program Files\Microsoft Visual Studio",
+                 r"C:\Program Files (x86)\Microsoft Visual Studio"):
+        if not os.path.isdir(root):
+            continue
+        for version in sorted(os.listdir(root), reverse=True):
+            for edition in ("Community", "Professional", "Enterprise",
+                            "Insiders", "BuildTools"):
+                p = os.path.join(root, version, edition,
+                                 "VC", "Auxiliary", "Build", "vcvars64.bat")
+                if os.path.isfile(p):
+                    return p
     return ""
 
 
