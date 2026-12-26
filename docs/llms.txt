@@ -1,9 +1,9 @@
 # CS2 (Source 2) Reverse Engineering & Modding Reference
 
-> Authoritative clean-room C++20 SDK, byte-level function signatures, runtime SchemaSystem offsets, ConVars, and architectural documentation for Valve's Counter-Strike 2 (Source 2 Engine, Build 26772654).
+> Authoritative clean-room C++20 SDK, byte-level function signatures, runtime SchemaSystem offsets, ConVars, and architectural documentation for Valve's Counter-Strike 2 (Source 2 Engine, Build 27459479).
 
 ## Quick AI & Modding Context Links
-- [Full AI Context Bundle (llms-full.txt)](https://hanzkii.github.io/cs2-reverse/docs/llms-full.txt): Single-file concatenation of all 92 function signatures, VTables, C++20 SDK headers, key Schema offsets, and 40 architecture docs.
+- [Full AI Context Bundle (llms-full.txt)](https://hanzkii.github.io/cs2-reverse/docs/llms-full.txt): Single-file concatenation of all 92 function signatures, VTables, C++20 SDK headers, key Schema offsets, and 41 architecture docs.
 - [API Master Index (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/index.json): Discoverable JSON endpoints for programmatic AI tool-calling.
 - [Engine Reversal Progress Telemetry (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/progress.json): Live empirical progress breakdown (~80% Competitive Core / 100% Reflection & ABI / ~3% Full Binary Codebase) computed dynamically across all 5 engine layers.
 - [Function Signatures & RVAs (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/signatures.json): 92 verified unique IDA/Ghidra byte patterns with baseline and current RVAs/VAs.
@@ -11,9 +11,9 @@
 - [Virtual Method Tables / VTables (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/vtables.json): Canonical dispatch tables (slots, RVAs, and prototypes) for CBaseEntity, CCSPlayerController, CCSPlayerPawn, CNetworkGameClient, CVPhysics2Interface, etc.
 - [Reconstructed C++20 SDK (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/sdk.json): Complete clean-room C++20 headers and implementations across 27 modules.
 - [Core Modding Schemas & Offsets (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/schemas.json): Exact field byte offsets for 48 curated modding classes + index of all 2,276 classes.
-- [Standalone C++20 Simulators (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/simulators.json): 27 standalone verification simulation suites.
+- [Standalone C++20 Simulators (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/simulators.json): 29 standalone verification simulation suites.
 - [ConVars & Commands Database (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/convars.json): 4,802 categorized Source 2 console variables with FCVAR flags and descriptions.
-- [Architecture Specs Catalog (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/docs.json): Structured catalog of all 40 reverse engineering reports.
+- [Architecture Specs Catalog (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/docs.json): Structured catalog of all 41 reverse engineering reports.
 - [Latest Patch Diff Telemetry (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/latest_diff.json): Differential RVA shifts, schema offset drifts, and newly added ConVars.
 
 ## Post-Patch Self-Recovery Protocol (If CS2 Updates Before GitHub Is Updated)
@@ -81,7 +81,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 - **network.dll** (`game/network/`): `packet_entities_coalescer.cpp`, `packet_entities_coalescer.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/network)
 - **networksystem.dll** (`game/networksystem/`): `demo_reader.cpp`, `demo_reader.h`, `entity_delta_codec.cpp`, `entity_delta_codec.h`, `flattened_serializers.cpp`, `flattened_serializers.h`, `netmessage_framing.cpp`, `netmessage_framing.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/networksystem)
 - **panorama.dll** (`game/panorama/`): `panorama_engine.cpp`, `panorama_engine.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/panorama)
-- **particles.dll** (`game/particles/`): `inferno_fire_grid.cpp`, `inferno_fire_grid.h`, `particle_system.cpp`, `particle_system.h`, `smoke_voxels.cpp`, `smoke_voxels.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/particles)
+- **particles.dll** (`game/particles/`): `feature_conditional.cpp`, `feature_conditional.h`, `inferno_fire_grid.cpp`, `inferno_fire_grid.h`, `particle_system.cpp`, `particle_system.h`, `smoke_voxels.cpp`, `smoke_voxels.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/particles)
 - **pulse_system.dll** (`game/pulse_system/`): `pulse_interpreter.cpp`, `pulse_interpreter.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/pulse_system)
 - **resourcesystem.dll** (`game/resourcesystem/`): `kv3_parser.cpp`, `kv3_parser.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/resourcesystem)
 - **scenesystem.dll** (`game/scenesystem/`): `scene_system.cpp`, `scene_system.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/scenesystem)
@@ -92,14 +92,14 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 - **tier0.dll** (`game/tier0/`): `memalloc.cpp`, `memalloc.h`, `utl_string_token.h`, `utl_vector.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/tier0)
 - **vphysics2.dll** (`game/vphysics2/`): `rubikon_collision.cpp`, `rubikon_collision.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/vphysics2)
 
-## Verified Function Signatures Summary (Latest Build 26772654)
+## Verified Function Signatures Summary (Latest Build 27459479)
 | Binary | Symbol / Routine | Current RVA | Current VA | Category |
 | :--- | :--- | :--- | :--- | :--- |
 | `client.dll` | `AngleVectors` | `0x0173c020` | `0x18173c020` | Rendering & Math |
 | `client.dll` | `CalculateWorldBones` | `0x00a96090` | `0x180a96090` | Animation & Hitboxes |
 | `client.dll` | `CTransform::ConcatenateTransforms` | `0x01744200` | `0x181744200` | Animation & Hitboxes |
 | `server.dll` | `LineOfSightThroughSmoke` | `0x009b9490` | `0x1809b9490` | Volumetric & Smoke |
-| `server.dll` | `CSmokeGrenadeProjectile::Spawn` | `0x009ccbd0` | `0x1809ccbd0` | Volumetric & Smoke |
+| `server.dll` | `CSmokeGrenadeProjectile::Spawn` | `0x009d058c` | `0x1809d058c` | Volumetric & Smoke |
 | `server.dll` | `CSmokeGrenadeProjectile::TickUpdate` | `0x009cfdc0` | `0x1809cfdc0` | Volumetric & Smoke |
 | `server.dll` | `VoxelGrid_Raymarch` | `0x009ce830` | `0x1809ce830` | Volumetric & Smoke |
 | `server.dll` | `VoxelGrid_ExpandAndCarve` | `0x009ca210` | `0x1809ca210` | Volumetric & Smoke |
@@ -127,7 +127,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 | `client.dll` | `CSGOInput::CreateMove` | `0x00cf2db0` | `0x180cf2db0` | Sub-Tick & UserCmd |
 | `client.dll` | `C_CSWeaponBase::GetInaccuracy` | `0x00807f80` | `0x180807f80` | Weapons & Ballistics |
 | `client.dll` | `FX_CalculateSpread` | `0x00d1c7b0` | `0x180d1c7b0` | Weapons & Ballistics |
-| `server.dll` | `CLagCompensationManager::FinishLagCompensation` | `0x00eba0e0` | `0x180eba0e0` | Gameplay & Physics |
+| `server.dll` | `CLagCompensationManager::FinishLagCompensation` | `0x00ebe7d0` | `0x180ebe7d0` | Gameplay & Physics |
 | `server.dll` | `CLagCompensationManager::RestoreEntityTo` | `0x00ececa0` | `0x180ececa0` | Gameplay & Physics |
 | `server.dll` | `CCSPlayerPawn::ApplyArmorDamageCalculation` | `0x00a827b0` | `0x180a827b0` | Weapons & Ballistics |
 | `server.dll` | `CCSPlayerPawn::IsArmored` | `0x00acbe40` | `0x180acbe40` | Weapons & Ballistics |
@@ -175,7 +175,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 | `engine2.dll` | `CServerSideClient::SetupParallelSnapshotDependencies` | `0x000beb00` | `0x1800beb00` | Networking |
 | `engine2.dll` | `CFrameSnapshotManager::CreateFrameSnapshot` | `0x000d4f60` | `0x1800d4f60` | Networking |
 | `engine2.dll` | `CFrameSnapshotManager::DeleteFrameSnapshot` | `0x000d5320` | `0x1800d5320` | Networking |
-| `engine2.dll` | `CFrameSnapshot::ReleaseReference` | `0x00052840` | `0x180052840` | Networking |
+| `engine2.dll` | `CFrameSnapshot::ReleaseReference` | `0x000d9e20` | `0x1800d9e20` | Networking |
 | `engine2.dll` | `CServerSideClient::CSendJob_Regular::Execute` | `0x000b8e30` | `0x1800b8e30` | Networking |
 | `client.dll` | `CViewRender::SetupGpuCullingView` | `0x011d3230` | `0x1811d3230` | Rendering & Math |
 | `client.dll` | `CRenderingPipelineCsgo::AddGpuCullingLayer` | `0x011d57d0` | `0x1811d57d0` | Rendering & Math |
@@ -188,7 +188,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 | `server.dll` | `CBaseEntity::Activate` | `0x00cd2e10` | `0x180cd2e10` | Gameplay & Entities |
 | `server.dll` | `CBaseEntity::SetNextThink` | `0x003e85b0` | `0x1803e85b0` | Gameplay & Entities |
 
-## Architecture Documentation Reports (40 Documents in `docs/*.md`)
+## Architecture Documentation Reports (41 Documents in `docs/*.md`)
 - [00_tooling_and_methodology.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/00_tooling_and_methodology.md)
 - [01_network_framing.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/01_network_framing.md)
 - [02_flattened_serializers.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/02_flattened_serializers.md)
@@ -222,6 +222,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 - [lag_compensation_rollback.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/lag_compensation_rollback.md)
 - [net_packet_entities_pipeline.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/net_packet_entities_pipeline.md)
 - [network_entity_delta_codec.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/network_entity_delta_codec.md)
+- [particle_feature_conditionals.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/particle_feature_conditionals.md)
 - [particle_system_architecture.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/particle_system_architecture.md)
 - [rubikon_collision_physics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/rubikon_collision_physics.md)
 - [spatial_audio_acoustics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/spatial_audio_acoustics.md)

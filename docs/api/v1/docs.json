@@ -1,5 +1,5 @@
 {
-  "count": 40,
+  "count": 41,
   "documents": [
     {
       "filename": "00_tooling_and_methodology.md",
@@ -231,6 +231,13 @@
       "url": "https://github.com/Hanzkii/cs2-reverse/blob/main/docs/network_entity_delta_codec.md",
       "size_bytes": 24579,
       "lines": 374
+    },
+    {
+      "filename": "particle_feature_conditionals.md",
+      "title": "Counter-Strike 2 (Source 2) - Particle Feature-Conditional Expression Engine (`particles.dll`)",
+      "url": "https://github.com/Hanzkii/cs2-reverse/blob/main/docs/particle_feature_conditionals.md",
+      "size_bytes": 9709,
+      "lines": 183
     },
     {
       "filename": "particle_system_architecture.md",

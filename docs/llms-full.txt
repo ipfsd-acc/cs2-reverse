@@ -1,9 +1,9 @@
 # CS2 (Source 2) Reverse Engineering & Modding Reference
 
-> Authoritative clean-room C++20 SDK, byte-level function signatures, runtime SchemaSystem offsets, ConVars, and architectural documentation for Valve's Counter-Strike 2 (Source 2 Engine, Build 26772654).
+> Authoritative clean-room C++20 SDK, byte-level function signatures, runtime SchemaSystem offsets, ConVars, and architectural documentation for Valve's Counter-Strike 2 (Source 2 Engine, Build 27459479).
 
 ## Quick AI & Modding Context Links
-- [Full AI Context Bundle (llms-full.txt)](https://hanzkii.github.io/cs2-reverse/docs/llms-full.txt): Single-file concatenation of all 92 function signatures, VTables, C++20 SDK headers, key Schema offsets, and 40 architecture docs.
+- [Full AI Context Bundle (llms-full.txt)](https://hanzkii.github.io/cs2-reverse/docs/llms-full.txt): Single-file concatenation of all 92 function signatures, VTables, C++20 SDK headers, key Schema offsets, and 41 architecture docs.
 - [API Master Index (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/index.json): Discoverable JSON endpoints for programmatic AI tool-calling.
 - [Engine Reversal Progress Telemetry (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/progress.json): Live empirical progress breakdown (~80% Competitive Core / 100% Reflection & ABI / ~3% Full Binary Codebase) computed dynamically across all 5 engine layers.
 - [Function Signatures & RVAs (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/signatures.json): 92 verified unique IDA/Ghidra byte patterns with baseline and current RVAs/VAs.
@@ -11,9 +11,9 @@
 - [Virtual Method Tables / VTables (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/vtables.json): Canonical dispatch tables (slots, RVAs, and prototypes) for CBaseEntity, CCSPlayerController, CCSPlayerPawn, CNetworkGameClient, CVPhysics2Interface, etc.
 - [Reconstructed C++20 SDK (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/sdk.json): Complete clean-room C++20 headers and implementations across 27 modules.
 - [Core Modding Schemas & Offsets (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/schemas.json): Exact field byte offsets for 48 curated modding classes + index of all 2,276 classes.
-- [Standalone C++20 Simulators (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/simulators.json): 27 standalone verification simulation suites.
+- [Standalone C++20 Simulators (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/simulators.json): 29 standalone verification simulation suites.
 - [ConVars & Commands Database (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/convars.json): 4,802 categorized Source 2 console variables with FCVAR flags and descriptions.
-- [Architecture Specs Catalog (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/docs.json): Structured catalog of all 40 reverse engineering reports.
+- [Architecture Specs Catalog (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/docs.json): Structured catalog of all 41 reverse engineering reports.
 - [Latest Patch Diff Telemetry (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/latest_diff.json): Differential RVA shifts, schema offset drifts, and newly added ConVars.
 
 ## Post-Patch Self-Recovery Protocol (If CS2 Updates Before GitHub Is Updated)
@@ -81,7 +81,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 - **network.dll** (`game/network/`): `packet_entities_coalescer.cpp`, `packet_entities_coalescer.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/network)
 - **networksystem.dll** (`game/networksystem/`): `demo_reader.cpp`, `demo_reader.h`, `entity_delta_codec.cpp`, `entity_delta_codec.h`, `flattened_serializers.cpp`, `flattened_serializers.h`, `netmessage_framing.cpp`, `netmessage_framing.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/networksystem)
 - **panorama.dll** (`game/panorama/`): `panorama_engine.cpp`, `panorama_engine.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/panorama)
-- **particles.dll** (`game/particles/`): `inferno_fire_grid.cpp`, `inferno_fire_grid.h`, `particle_system.cpp`, `particle_system.h`, `smoke_voxels.cpp`, `smoke_voxels.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/particles)
+- **particles.dll** (`game/particles/`): `feature_conditional.cpp`, `feature_conditional.h`, `inferno_fire_grid.cpp`, `inferno_fire_grid.h`, `particle_system.cpp`, `particle_system.h`, `smoke_voxels.cpp`, `smoke_voxels.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/particles)
 - **pulse_system.dll** (`game/pulse_system/`): `pulse_interpreter.cpp`, `pulse_interpreter.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/pulse_system)
 - **resourcesystem.dll** (`game/resourcesystem/`): `kv3_parser.cpp`, `kv3_parser.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/resourcesystem)
 - **scenesystem.dll** (`game/scenesystem/`): `scene_system.cpp`, `scene_system.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/scenesystem)
@@ -92,14 +92,14 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 - **tier0.dll** (`game/tier0/`): `memalloc.cpp`, `memalloc.h`, `utl_string_token.h`, `utl_vector.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/tier0)
 - **vphysics2.dll** (`game/vphysics2/`): `rubikon_collision.cpp`, `rubikon_collision.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/vphysics2)
 
-## Verified Function Signatures Summary (Latest Build 26772654)
+## Verified Function Signatures Summary (Latest Build 27459479)
 | Binary | Symbol / Routine | Current RVA | Current VA | Category |
 | :--- | :--- | :--- | :--- | :--- |
 | `client.dll` | `AngleVectors` | `0x0173c020` | `0x18173c020` | Rendering & Math |
 | `client.dll` | `CalculateWorldBones` | `0x00a96090` | `0x180a96090` | Animation & Hitboxes |
 | `client.dll` | `CTransform::ConcatenateTransforms` | `0x01744200` | `0x181744200` | Animation & Hitboxes |
 | `server.dll` | `LineOfSightThroughSmoke` | `0x009b9490` | `0x1809b9490` | Volumetric & Smoke |
-| `server.dll` | `CSmokeGrenadeProjectile::Spawn` | `0x009ccbd0` | `0x1809ccbd0` | Volumetric & Smoke |
+| `server.dll` | `CSmokeGrenadeProjectile::Spawn` | `0x009d058c` | `0x1809d058c` | Volumetric & Smoke |
 | `server.dll` | `CSmokeGrenadeProjectile::TickUpdate` | `0x009cfdc0` | `0x1809cfdc0` | Volumetric & Smoke |
 | `server.dll` | `VoxelGrid_Raymarch` | `0x009ce830` | `0x1809ce830` | Volumetric & Smoke |
 | `server.dll` | `VoxelGrid_ExpandAndCarve` | `0x009ca210` | `0x1809ca210` | Volumetric & Smoke |
@@ -127,7 +127,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 | `client.dll` | `CSGOInput::CreateMove` | `0x00cf2db0` | `0x180cf2db0` | Sub-Tick & UserCmd |
 | `client.dll` | `C_CSWeaponBase::GetInaccuracy` | `0x00807f80` | `0x180807f80` | Weapons & Ballistics |
 | `client.dll` | `FX_CalculateSpread` | `0x00d1c7b0` | `0x180d1c7b0` | Weapons & Ballistics |
-| `server.dll` | `CLagCompensationManager::FinishLagCompensation` | `0x00eba0e0` | `0x180eba0e0` | Gameplay & Physics |
+| `server.dll` | `CLagCompensationManager::FinishLagCompensation` | `0x00ebe7d0` | `0x180ebe7d0` | Gameplay & Physics |
 | `server.dll` | `CLagCompensationManager::RestoreEntityTo` | `0x00ececa0` | `0x180ececa0` | Gameplay & Physics |
 | `server.dll` | `CCSPlayerPawn::ApplyArmorDamageCalculation` | `0x00a827b0` | `0x180a827b0` | Weapons & Ballistics |
 | `server.dll` | `CCSPlayerPawn::IsArmored` | `0x00acbe40` | `0x180acbe40` | Weapons & Ballistics |
@@ -175,7 +175,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 | `engine2.dll` | `CServerSideClient::SetupParallelSnapshotDependencies` | `0x000beb00` | `0x1800beb00` | Networking |
 | `engine2.dll` | `CFrameSnapshotManager::CreateFrameSnapshot` | `0x000d4f60` | `0x1800d4f60` | Networking |
 | `engine2.dll` | `CFrameSnapshotManager::DeleteFrameSnapshot` | `0x000d5320` | `0x1800d5320` | Networking |
-| `engine2.dll` | `CFrameSnapshot::ReleaseReference` | `0x00052840` | `0x180052840` | Networking |
+| `engine2.dll` | `CFrameSnapshot::ReleaseReference` | `0x000d9e20` | `0x1800d9e20` | Networking |
 | `engine2.dll` | `CServerSideClient::CSendJob_Regular::Execute` | `0x000b8e30` | `0x1800b8e30` | Networking |
 | `client.dll` | `CViewRender::SetupGpuCullingView` | `0x011d3230` | `0x1811d3230` | Rendering & Math |
 | `client.dll` | `CRenderingPipelineCsgo::AddGpuCullingLayer` | `0x011d57d0` | `0x1811d57d0` | Rendering & Math |
@@ -188,7 +188,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 | `server.dll` | `CBaseEntity::Activate` | `0x00cd2e10` | `0x180cd2e10` | Gameplay & Entities |
 | `server.dll` | `CBaseEntity::SetNextThink` | `0x003e85b0` | `0x1803e85b0` | Gameplay & Entities |
 
-## Architecture Documentation Reports (40 Documents in `docs/*.md`)
+## Architecture Documentation Reports (41 Documents in `docs/*.md`)
 - [00_tooling_and_methodology.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/00_tooling_and_methodology.md)
 - [01_network_framing.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/01_network_framing.md)
 - [02_flattened_serializers.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/02_flattened_serializers.md)
@@ -222,6 +222,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 - [lag_compensation_rollback.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/lag_compensation_rollback.md)
 - [net_packet_entities_pipeline.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/net_packet_entities_pipeline.md)
 - [network_entity_delta_codec.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/network_entity_delta_codec.md)
+- [particle_feature_conditionals.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/particle_feature_conditionals.md)
 - [particle_system_architecture.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/particle_system_architecture.md)
 - [rubikon_collision_physics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/rubikon_collision_physics.md)
 - [spatial_audio_acoustics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/spatial_audio_acoustics.md)
@@ -264,9 +265,9 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 
 ### CSmokeGrenadeProjectile::Spawn (server.dll)
 - **ID**: `server_smoke_spawn`
-- **Current RVA**: `0x009ccbd0` (Baseline: `0x009cb810`, Delta: `+0x13c0`)
-- **Current VA**: `0x1809ccbd0`
-- **IDA / Ghidra Pattern**: `48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 48 8D B9 90 0B 00 00`
+- **Current RVA**: `0x009d058c` (Baseline: `0x009d058c`, Delta: `+0x13c0`)
+- **Current VA**: `0x1809d058c`
+- **IDA / Ghidra Pattern**: `48 8B 15 3D D3 42 01 41 FF D0 48 89 05 3B D3 42 01 E8 6E E0 64 00 48 8D 0D 67 44 74`
 - **Description**: Initializes smoke detonation volume, allocating 3,072-byte double-buffered 512-word occupancy bitmask.
 
 ### CSmokeGrenadeProjectile::TickUpdate (server.dll)
@@ -460,9 +461,9 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 
 ### CLagCompensationManager::FinishLagCompensation (server.dll)
 - **ID**: `server_lag_compensation_finish`
-- **Current RVA**: `0x00eba0e0` (Baseline: `0x00ebf350`, Delta: `-0x5270`)
-- **Current VA**: `0x180eba0e0`
-- **IDA / Ghidra Pattern**: `40 53 57 41 57 48 83 EC 60 48 8D 05 ? ? ? ? 48 C7 44 24 28 59 06 00 00 48 8B F9 48 89 44 24 20`
+- **Current RVA**: `0x00ebe7d0` (Baseline: `0x00ebe7d0`, Delta: `-0x5270`)
+- **Current VA**: `0x180ebe7d0`
+- **IDA / Ghidra Pattern**: `40 53 57 41 57 48 83 EC 60 48 8D 05 ? ? ? ? 48 C7 44 24 28 ? ? ? ? ? ? ? ? ? ? ? ?`
 - **Description**: Restores all backtracked player pawns to authoritative current states after lag-compensated traces.
 
 ### CLagCompensationManager::RestoreEntityTo (server.dll)
@@ -749,7 +750,7 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 - **ID**: `engine2_packetentities_processentitydeltastream`
 - **Current RVA**: `0x000441a0` (Baseline: `0x000441a0`, Delta: `+0x0`)
 - **Current VA**: `0x1800441a0`
-- **IDA / Ghidra Pattern**: `40 53 57 41 55 41 56 48 83 EC 78 4C 8B E9 48 8B FA 48 8B 0D ?? ?? ?? ?? 45 33 C0 48 8B 52 30`
+- **IDA / Ghidra Pattern**: `40 55 57 41 55 41 56 48 83 EC 68 4C 8B E9 48 8B FA 48 8B 0D F8 6F 6E 00 45 33 C0 48`
 - **Description**: Pre-decode packet entity delta consolidation buffer branch governed by cl_packetentities_merge_before_decode.
 
 ### CPacketEntitiesProcessor::ProcessEntityPacket (engine2.dll)
@@ -796,9 +797,9 @@ python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
 
 ### CFrameSnapshot::ReleaseReference (engine2.dll)
 - **ID**: `engine2_cframesnapshot_releasereference`
-- **Current RVA**: `0x00052840` (Baseline: `0x000d9ce0`, Delta: `-0x874a0`)
-- **Current VA**: `0x180052840`
-- **IDA / Ghidra Pattern**: `B8 FF FF FF FF F0 0F C1 81 B4 00 00 00 83 F8 01 75 1B 4C 8B 05 47`
+- **Current RVA**: `0x000d9e20` (Baseline: `0x000d9e20`, Delta: `-0x874a0`)
+- **Current VA**: `0x1800d9e20`
+- **IDA / Ghidra Pattern**: `B8 FF FF FF FF F0 0F C1 81 B4 00 00 00 83 F8 01 75 1B 4C 8B 05 47 57 89 00 48 8B D1 48 8B 89 B8 00 00 00 45 0F B6`
 - **Description**: Atomic reference decrement for frame snapshots.
 
 ### CServerSideClient::CSendJob_Regular::Execute (engine2.dll)
@@ -10293,6 +10294,7 @@ struct CInButtonStatePB {
  *   - field 1: command_number (tag 0x08, wire 0)
  *   - field 2: client_tick (tag 0x10, wire 0)
  *   - field 3: buttons_pb (tag 0x1A, wire 2)
+ *   - field 4: viewangles (tag 0x22, wire 2) - embedded CMsgQAngle {1: pitch, 2: yaw, 3: roll}
  *   - field 5: forwardmove (tag 0x2D, wire 5)
  *   - field 6: leftmove (tag 0x35, wire 5)
  *   - field 7: upmove (tag 0x3D, wire 5)
@@ -14351,6 +14353,301 @@ private:
 };
 
 } // namespace cs2::panorama
+```
+
+### File: `game/particles/feature_conditional.h` (particles.dll)
+```cpp
+#ifndef CS2_PARTICLES_FEATURE_CONDITIONAL_H
+#define CS2_PARTICLES_FEATURE_CONDITIONAL_H
+
+// ============================================================================
+// Counter-Strike 2 (Source 2) Particle Feature-Conditional Expression Engine
+// Reconstructed from particles.dll (Build 27459479)
+//
+// What this is:
+//   CParticleSystemDefinition stores, next to almost every authorable field, a
+//   short textual condition that gates the field's behaviour (and its editor
+//   tooltip) on the current branch and on other field values of the same
+//   definition. The evaluator below is that gate: a tiny expression language
+//   with &&, ||, !, ==, != and symbolic operands.
+//
+// Evidence (string table, particles.dll @ 0x1804E2D00..0x1804E30E0):
+//   0x1804E2F00  "mod != hlx"
+//   0x1804E2E38  "Simulation Options"        (tooltip block around the conditions)
+//   0x1804E3028  "m_nViewModelEffect == INHERITABLE_BOOL_TRUE"
+//   0x180522A3F  "!m_bCastShadows || mod == csgo"
+//   0x180522A60  "m_bCastShadows || m_nLightType == PARTICLE_LIGHT_TYPE_FX || mod == csgo"
+//   0x1804E2F28  "batch particle systems (DO NOT USE)"
+//
+// Why "mod" can only ever be compared, never satisfied, in a CS2 build:
+//   engine2.dll keeps the branch-name table at .data:0x1806B1630 -
+//     left4dead2, cs2, csgo, cstrike, dod, hl1mp, tf, hl2mp, dota, citadel
+//   "hlx" is absent from it, so on CS2 `mod != hlx` is always true and the
+//   hlx-specific branches of the particle system are dead but still compiled in.
+//
+// Semantics reconstructed here (each assumption is exercised by the simulator):
+// - Operands: definition fields (caseless names, like KV3 keys), `mod`, boolean
+//   literals, integer literals (dec/hex), quoted strings, and symbolic enum
+//   constants (INHERITABLE_BOOL_TRUE, PARTICLE_LIGHT_TYPE_FX, ...).
+// - `mod` is a string operand; comparisons are caseless.
+// - Unknown operands are *not* an error: they evaluate to Invalid, Invalid
+//   propagates as an unknown truth value (Kleene), and a condition that stays
+//   unknown gates to false - i.e. the engine fails closed.
+// - `&&` and `||` short-circuit, so a field lookup on the right side does not
+//   happen when the left side already decided the result.
+// - INHERITABLE_BOOL_* is a tri-state (unset / false / true); `unset` is not
+//   equal to INHERITABLE_BOOL_TRUE.
+//
+// Standard: Pure ISO C++20, MSVC x64 compliant (/O2 /std:c++20 /EHsc /W4 /WX).
+// Zero external runtime dependencies.
+// ============================================================================
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+namespace cs2::particles {
+
+// ----------------------------------------------------------------------------
+// Authoritative engine constants (particles.dll @ Build 27459479)
+// ----------------------------------------------------------------------------
+constexpr uintptr_t VA_COND_MOD_NEQ_HLX              = 0x1804E2F00;
+constexpr uintptr_t VA_COND_MOD_NEQ_CSGO_AND_HLX     = 0x1804E2F00;  // same blob, adjacent entry
+constexpr uintptr_t VA_COND_VIEWMODEL_INHERIT_TRUE   = 0x1804E3028;
+constexpr uintptr_t VA_COND_CAST_SHADOWS_MOD_CSGO    = 0x180522A3F;
+constexpr uintptr_t VA_COND_LIGHT_TYPE_FX            = 0x180522A60;
+constexpr uintptr_t VA_MOD_NAME_TABLE_ENGINE2        = 0x1806B1630;  // 10 qword mod-name pointers
+
+// Mod-name table order, engine2.dll .data:0x1806B1630 (index -> name).
+constexpr const char* kModNameTable[] = {
+    "left4dead2", "cs2", "csgo", "cstrike", "dod",
+    "hl1mp", "tf", "hl2mp", "dota", "citadel",
+};
+constexpr int kModNameCount = static_cast<int>(sizeof(kModNameTable) / sizeof(kModNameTable[0]));
+
+// ----------------------------------------------------------------------------
+// Tri-state truth value (Kleene logic: "undecided" is a distinct answer)
+// ----------------------------------------------------------------------------
+enum class Tri : uint8_t { False = 0, True = 1, Unknown = 2 };
+
+constexpr Tri TriNot(Tri v) {
+    return v == Tri::True ? Tri::False : (v == Tri::False ? Tri::True : Tri::Unknown);
+}
+constexpr Tri TriAnd(Tri a, Tri b) {
+    if (a == Tri::False || b == Tri::False) return Tri::False;
+    if (a == Tri::True && b == Tri::True) return Tri::True;
+    return Tri::Unknown;
+}
+constexpr Tri TriOr(Tri a, Tri b) {
+    if (a == Tri::True || b == Tri::True) return Tri::True;
+    if (a == Tri::False && b == Tri::False) return Tri::False;
+    return Tri::Unknown;
+}
+
+// ----------------------------------------------------------------------------
+// ParticleInheritableBool_t (tri-state bool used by inheritable definition fields)
+// ----------------------------------------------------------------------------
+enum class InheritableBool : int32_t {
+    Unset = 0,
+    False = 1,
+    True  = 2,
+};
+
+constexpr const char* InheritableBoolName(InheritableBool v) {
+    switch (v) {
+        case InheritableBool::True:  return "INHERITABLE_BOOL_TRUE";
+        case InheritableBool::False: return "INHERITABLE_BOOL_FALSE";
+        default:                     return "INHERITABLE_BOOL_UNSET";
+    }
+}
+
+// ----------------------------------------------------------------------------
+// Operand values
+// ----------------------------------------------------------------------------
+enum class ValueKind : uint8_t {
+    Invalid = 0,   // evaluation produced nothing usable -> Unknown
+    Unresolved,    // identifier that is not a field of this definition
+    Bool, Int, Float, Enum, String
+};
+
+struct ConditionValue {
+    ValueKind kind = ValueKind::Invalid;
+    bool      b    = false;
+    int64_t   i    = 0;
+    double    f    = 0.0;
+    std::string s;   // String payload, or Enum constant name
+
+    static ConditionValue MakeBool(bool v) {
+        ConditionValue out; out.kind = ValueKind::Bool; out.b = v; out.i = v ? 1 : 0; return out;
+    }
+    static ConditionValue MakeInt(int64_t v) {
+        ConditionValue out; out.kind = ValueKind::Int; out.i = v; out.b = (v != 0); return out;
+    }
+    static ConditionValue MakeFloat(double v) {
+        ConditionValue out; out.kind = ValueKind::Float; out.f = v; out.b = (v != 0.0); return out;
+    }
+    static ConditionValue MakeEnum(std::string_view name, int64_t ordinal = -1) {
+        ConditionValue out; out.kind = ValueKind::Enum; out.s.assign(name); out.i = ordinal;
+        out.b = (ordinal > 0);
+        return out;
+    }
+    static ConditionValue MakeString(std::string_view v) {
+        ConditionValue out; out.kind = ValueKind::String; out.s.assign(v); out.b = !out.s.empty();
+        return out;
+    }
+    // Identifier that is neither a field nor a known value: it may still be a
+    // symbolic constant (INHERITABLE_BOOL_TRUE) or a bare branch name (hlx),
+    // so it is kept as text and only resolved when compared.
+    static ConditionValue MakeUnresolved(std::string_view spelling) {
+        ConditionValue out; out.kind = ValueKind::Unresolved; out.s.assign(spelling); return out;
+    }
+    static ConditionValue MakeInheritable(InheritableBool v) {
+        return MakeEnum(InheritableBoolName(v), static_cast<int64_t>(v));
+    }
+
+    bool IsValid() const { return kind != ValueKind::Invalid; }
+
+    // Truthiness used when an operand stands alone (e.g. "m_bRefract" or "!m_bRefract").
+    Tri Truthiness() const {
+        switch (kind) {
+            case ValueKind::Invalid: return Tri::Unknown;
+            case ValueKind::Unresolved: return Tri::Unknown;   // cannot stand alone
+            case ValueKind::Bool:    return b ? Tri::True : Tri::False;
+            case ValueKind::Int:     return i != 0 ? Tri::True : Tri::False;
+            case ValueKind::Float:   return f != 0.0 ? Tri::True : Tri::False;
+            case ValueKind::Enum:    return (i > 0) ? Tri::True : Tri::False;
+            case ValueKind::String:  return s.empty() ? Tri::False : Tri::True;
+        }
+        return Tri::Unknown;
+    }
+};
+
+// Caseless ASCII compare, matching Source 2's KV3 key/id comparison rules.
+bool CaselessEquals(std::string_view a, std::string_view b);
+std::string ToLower(std::string_view text);
+
+// Equality of two operands. Returns Tri::Unknown if either side is Invalid.
+Tri ValueEquals(const ConditionValue& lhs, const ConditionValue& rhs);
+
+// ----------------------------------------------------------------------------
+// Evaluation context: where field values and the branch name come from
+// ----------------------------------------------------------------------------
+class IConditionContext {
+public:
+    virtual ~IConditionContext() = default;
+
+    // True when this definition actually has the field (caseless lookup).
+    virtual bool HasField(std::string_view lower_name) const = 0;
+
+    // `lower_name` is already lowercased. Only called when HasField() is true.
+    virtual ConditionValue LookupField(std::string_view lower_name) const = 0;
+
+    // Current branch name, e.g. "cs2" / "csgo". `mod` resolves through LookupField.
+    virtual std::string_view ModName() const = 0;
+};
+
+// ----------------------------------------------------------------------------
+// Compiled condition (immutable after Compile, safe to cache and share)
+// ----------------------------------------------------------------------------
+class FeatureCondition {
+public:
+    FeatureCondition();
+    ~FeatureCondition();
+    FeatureCondition(const FeatureCondition&);
+    FeatureCondition& operator=(const FeatureCondition&);
+    FeatureCondition(FeatureCondition&&) noexcept;
+    FeatureCondition& operator=(FeatureCondition&&) noexcept;
+
+    // Parses `source`. On a syntax error the program is left invalid and, when
+    // `error` is non-null, a human readable reason is written there.
+    static FeatureCondition Compile(std::string_view source, std::string* error = nullptr);
+
+    bool IsValid() const;
+    bool IsEmpty() const { return source_.empty(); }
+    const std::string& Source() const { return source_; }
+
+    // Kleene evaluation of the compiled expression.
+    Tri Evaluate(const IConditionContext& context) const;
+
+    // Engine-facing gate: only a definite True lets the feature through.
+    bool Gate(const IConditionContext& context) const { return Evaluate(context) == Tri::True; }
+
+    // Number of field lookups the last Evaluate() performed - used by the
+    // verification suite to prove && / || short-circuiting.
+    int LastLookupCount() const { return last_lookups_; }
+
+    // Expression tree node (public so the recursive-descent parser can build it).
+    enum class NodeKind : uint8_t {
+        Invalid = 0, Literal, Field, Not, And, Or, Equals, NotEquals
+    };
+    struct Node {
+        NodeKind kind = NodeKind::Invalid;
+        int lhs = -1;
+        int rhs = -1;
+        ConditionValue value;   // Literal payload
+        std::string name;       // operand name, lowercased (for context lookups)
+        std::string spelling;   // operand name as written (for symbolic constants)
+    };
+
+private:
+    bool EvaluateNode(int index, const IConditionContext& context, ConditionValue* out) const;
+    Tri TruthyOf(int index, const IConditionContext& context) const;
+
+    std::string source_;
+    std::vector<Node> nodes_;
+    int root_ = -1;
+    mutable int last_lookups_ = 0;
+};
+
+// ----------------------------------------------------------------------------
+// Convenience: a definition-shaped context (mod name + field table)
+// ----------------------------------------------------------------------------
+class DefinitionContext final : public IConditionContext {
+public:
+    explicit DefinitionContext(std::string_view mod_name) : mod_(mod_name) {}
+
+    void SetField(std::string_view name, ConditionValue value);
+    void SetCaseBool(std::string_view name, bool value) { SetField(name, ConditionValue::MakeBool(value)); }
+    void SetCaseInt(std::string_view name, int64_t value) { SetField(name, ConditionValue::MakeInt(value)); }
+    void SetCaseInheritable(std::string_view name, InheritableBool value) {
+        SetField(name, ConditionValue::MakeInheritable(value));
+    }
+
+    bool HasField(std::string_view lower_name) const override;
+    ConditionValue LookupField(std::string_view lower_name) const override;
+    std::string_view ModName() const override { return mod_; }
+
+    // Instrumentation for the test suite.
+    int LookupCount() const { return lookups_; }
+    void ResetLookupCount() const { lookups_ = 0; }
+
+private:
+    std::string mod_;
+    std::unordered_map<std::string, ConditionValue> fields_;
+    mutable int lookups_ = 0;
+};
+
+// ----------------------------------------------------------------------------
+// Per-definition condition cache (engine keeps these keyed by the raw string)
+// ----------------------------------------------------------------------------
+class ConditionCache {
+public:
+    const FeatureCondition& Get(std::string_view source);
+    int ParseCount() const { return parses_; }
+    int HitCount() const { return hits_; }
+
+private:
+    std::unordered_map<std::string, FeatureCondition> programs_;
+    int parses_ = 0;
+    int hits_   = 0;
+};
+
+}  // namespace cs2::particles
+
+#endif  // CS2_PARTICLES_FEATURE_CONDITIONAL_H
 ```
 
 ### File: `game/particles/inferno_fire_grid.h` (particles.dll)
@@ -21243,7 +21540,7 @@ public:
 ```
 
 ================================================================================
-# SECTION 4: KEY SCHEMA CLASS MEMBER OFFSETS (48 CURATED CLASSES, Build 26772654)
+# SECTION 4: KEY SCHEMA CLASS MEMBER OFFSETS (48 CURATED CLASSES, Build 27459479)
 ================================================================================
 
 ### `C_BaseEntity` (`client.dll`, Size: `0x600` / 1536 bytes, Base: `CEntityInstance`)
@@ -22700,7 +22997,7 @@ public:
 - `+0x1ffc` (8188): `void* m_hSwitchToWeaponAfterThrow`
 
 ================================================================================
-# SECTION 5: ARCHITECTURAL REVERSE ENGINEERING REPORTS (40 DOCS)
+# SECTION 5: ARCHITECTURAL REVERSE ENGINEERING REPORTS (41 DOCS)
 ================================================================================
 
 ## Document: 00_tooling_and_methodology.md
@@ -30760,6 +31057,193 @@ The core network delta routines are registered in `data/function_signatures.json
 | `ReadVarInt32` | `networksystem.dll` | `0x001C5020` | `0x1801C5020` | Prologue | `45 33 D2 48 8B C1 45 8B DA ? ? ? ? ? ? ? 41 83 FB 23 74 ? 8B 48 10` — LEB128 unsigned 32-bit decoder |
 | `ReadVariableBitMessageId` | `networksystem.dll` | `0x001C4EF0` | `0x1801C4EF0` | Prologue | `48 89 5C 24 10 48 89 6C 24 18 56 44 8B 51 10` — Variable-bit prefix message token reader |
 | `ProcessReadPacketEntitiesWorkItems` | `engine2.dll` | `0x000442E2` | `0x1800442E2` | Signature | `48 8B 05 FF C2 6E 00 80 78 58 00` — Snapshot delta merger evaluation (`cl_packetentities_merge_before_decode`) |
+
+--------------------------------------------------------------------------------
+
+## Document: particle_feature_conditionals.md
+# Counter-Strike 2 (Source 2) - Particle Feature-Conditional Expression Engine (`particles.dll`)
+
+> **Binary Target**: `particles.dll` (Base Address: `0x180000000`, Subsystem: `CParticleSystemDefinition`)
+> **Condition Strings**: `0x1804E2F00`, `0x1804E3028`, `0x180522A3F`, `0x180522A60`, `0x1804F0817`
+> **Branch-Name Table**: `engine2.dll` `.data:0x1806B1630` (10 entries)
+> **Language**: `!` / `==` / `!=` / `&&` / `||` over definition fields, `mod` and symbolic constants
+> **Verification Status**: 13 / 13 Test Suites Verified with MSVC x64 (`/std:c++20 /O2 /EHsc /W4 /WX`) ([`cs2_particle_feature_conditional_sim.cpp`](simulators/cs2_particle_feature_conditional_sim.cpp))
+
+---
+
+## 1. Subsystem Overview
+
+Every authorable field of a `CParticleSystemDefinition` carries a short textual condition that gates the field's
+runtime behaviour and its editor tooltip. The conditions are stored next to the field metadata, in the same
+`.rdata` blob as the tooltips themselves:
+
+| Address | String |
+| :--- | :--- |
+| `0x1804E2E38` | `Simulation Options` |
+| `0x1804E2E50` … `0x1804E2EE0` | field tooltips (`minimum CPU level`, `time to sleep when not drawn`, …) |
+| `0x1804E2F00` | `mod != hlx` |
+| `0x1804E2F10` | `simulated on the GPU` (the field this condition gates) |
+| `0x1804E3028` | `m_nViewModelEffect == INHERITABLE_BOOL_TRUE` |
+| `0x1804E30C8` | `Rendering Options` |
+| `0x180522A3F` | `!m_bCastShadows \|\| mod == csgo` |
+| `0x180522A60` | `m_bCastShadows \|\| m_nLightType == PARTICLE_LIGHT_TYPE_FX \|\| mod == csgo` |
+| `0x1804F0817` | `mod != dota`, `mod == dota`, `mod != dota && mod != hlx` |
+
+The evaluator is therefore a small expression virtual machine: parse once per definition, evaluate against the
+definition's current field values and the active branch.
+
+```mermaid
+flowchart LR
+    VPCF[".vpcf definition\nfield + condition string"] --> Cache["ConditionCache\n(parse once per string)"]
+    Cache --> AST["AST\n(Literal / Field / ! / == / && / ||)"]
+    Fields["Definition field values\n(bool / int / enum / string)"] --> Eval
+    Mod["mod\n(branch name)"] --> Eval
+    AST --> Eval["Evaluator\n(Kleene logic)"] --> Gate{"Gate == True ?"}
+    Gate -->|yes| Feature["Field behaviour enabled"]
+    Gate -->|no / unknown| Off["Field behaviour default"]
+```
+
+## 2. Operands
+
+| Operand form | Resolution |
+| :--- | :--- |
+| `true` / `false` | boolean literal, caseless |
+| `mod` | active branch name, a **string** operand |
+| definition field (`m_bCastShadows`, `m_nLightType`, `m_nViewModelEffect`) | typed value: `bool`, `int`, `float`, `enum`, `string`; names resolved caselessly like KV3 keys |
+| integer literal | decimal or `0x` hex |
+| quoted string (`'csgo'`, `"csgo"`) | string literal |
+| anything else (`INHERITABLE_BOOL_TRUE`, `PARTICLE_LIGHT_TYPE_FX`, `hlx`, `csgo`) | **unresolved text**, meaningful only inside a comparison — as a symbolic constant when compared against an enum, as a branch name when compared against `mod` |
+
+`mod` is supplied by the engine's branch-name table, `engine2.dll` `.data:0x1806B1630`:
+
+```
+left4dead2, cs2, csgo, cstrike, dod, hl1mp, tf, hl2mp, dota, citadel
+```
+
+A condition naming a branch that is absent from the table (e.g. `mod != hlx`) is permanently true in a CS2 build:
+the path is compiled in and unreachable rather than absent.
+
+## 3. Grammar
+
+```text
+expression := or_expr
+or_expr    := and_expr ( '||' and_expr )*
+and_expr   := equality ( '&&' equality )*
+equality   := unary ( ('==' | '!=') unary )*
+unary      := '!' unary | primary
+primary    := '(' expression ')' | integer | string | identifier
+integer    := [0-9][A-Za-z0-9_]*        (decimal or 0x hex)
+string     := '...' | "..."             (no escape sequences)
+identifier := [A-Za-z_][A-Za-z0-9_]*
+```
+
+Precedence, tightest first: `!` -> `==` / `!=` -> `&&` -> `||`. The grammar is recursive descent, single pass,
+no backtracking; a syntax error invalidates the condition instead of throwing.
+
+## 4. Comparison Semantics
+
+| Left operand | Right operand | Result |
+| :--- | :--- | :--- |
+| `string` | `string` | caseless text compare |
+| `string` | unresolved text | caseless text compare (`mod == csgo`) |
+| `enum` | unresolved text | name compare (`m_nLightType == PARTICLE_LIGHT_TYPE_FX`) |
+| `enum` | `enum` | names first, then ordinals |
+| `enum` | `int` | ordinal compare |
+| `bool` | `bool` | value compare |
+| `bool` | `int` / `float` / `enum` | boolean numericised to `0` / `1` |
+| `int` / `float` | `int` / `float` | numeric compare |
+| unresolved text | number | `Unknown` — a bare name carries no number |
+| any | `Invalid` | `Unknown` |
+
+`INHERITABLE_BOOL_*` is a tri-state: `UNSET` is **not** equal to `INHERITABLE_BOOL_TRUE`, which is what makes
+`m_nViewModelEffect == INHERITABLE_BOOL_TRUE` usable as a gate.
+
+## 5. Three-Valued Logic and Fail-Closed Gating
+
+Undecidable operands propagate as an explicit third truth value instead of an error:
+
+```
+TriNot(Unknown)         = Unknown
+TriAnd(False, x)        = False        TriAnd(True, True)   = True     otherwise Unknown
+TriOr (True,  x)        = True         TriOr (False, False)= False    otherwise Unknown
+Gate()                  = (Evaluate() == True)
+```
+
+A condition that cannot be decided **disables** the feature — the engine never enables behaviour it could not
+resolve. `&&` and `||` short-circuit, so the right-hand operand is not evaluated once the left-hand side decided
+the outcome (verified with lookup counters, not by inspection).
+
+## 6. Worked Evaluation Examples
+
+Definition: `mod = cs2`, `m_bCastShadows = 0`, `m_nLightType = PARTICLE_LIGHT_TYPE_POINT`,
+`m_nViewModelEffect = INHERITABLE_BOOL_UNSET`.
+
+| Condition | Result | Cause |
+| :--- | :--- | :--- |
+| `mod != hlx` | `true` | branch name differs |
+| `!m_bCastShadows \|\| mod == csgo` | `true` | shadows are off; negation dominates |
+| `m_bCastShadows \|\| m_nLightType == PARTICLE_LIGHT_TYPE_FX \|\| mod == csgo` | `false` | no shadows, point light, branch is not csgo |
+| `m_nViewModelEffect == INHERITABLE_BOOL_TRUE` | `false` | `UNSET` is not `TRUE` |
+| `m_bNoSuchField` | `false` (Unknown) | undecidable, fails closed |
+
+## 7. Implementation Map
+
+| Unit | Responsibility |
+| :--- | :--- |
+| [`game/particles/feature_conditional.h`](../game/particles/feature_conditional.h) | `ConditionValue`, `Tri`, `InheritableBool`, `IConditionContext`, `FeatureCondition`, `DefinitionContext`, `ConditionCache` |
+| [`game/particles/feature_conditional.cpp`](../game/particles/feature_conditional.cpp) | lexer/parser, `ValueEquals`, Kleene evaluator with short-circuit, condition cache |
+| [`docs/simulators/cs2_particle_feature_conditional_sim.cpp`](simulators/cs2_particle_feature_conditional_sim.cpp) | verification suite |
+
+`FeatureCondition` is immutable after `Compile()` and safe to cache per raw condition string; `IConditionContext`
+is the single extension point for field storage, keeping the evaluator independent of how a definition is laid out
+in memory.
+
+## 8. Verification Suite & Test Results
+
+[`cs2_particle_feature_conditional_sim.cpp`](simulators/cs2_particle_feature_conditional_sim.cpp), executed via
+[`build_feature_conditional_sim.bat`](simulators/build_feature_conditional_sim.bat).
+
+| Test Suite | Area Verified | Invariant | Result |
+| :--- | :--- | :--- | :--- |
+| **Test 1** | Branch operand | `mod != hlx` true on `cs2`, false on `hlx`; caseless spelling | **PASS** |
+| **Test 2** | Conjunction precedence | two-branch exclusion (`mod != csgo && mod != hlx`): false for each excluded branch, true for the rest | **PASS** |
+| **Test 3** | Shadow default | `!m_bCastShadows \|\| mod == csgo` across the three branch/shadow combinations | **PASS** |
+| **Test 4** | Three-term chain | light-type / shadow / branch disjunction, all four operand paths | **PASS** |
+| **Test 5** | Inheritable tri-state | `UNSET` and `FALSE` are not `TRUE`; name and ordinal comparison | **PASS** |
+| **Test 6** | Short-circuit | `&&` stops at 1 lookup, `||` evaluates both, measured by counters | **PASS** |
+| **Test 7** | Fail-closed | four unknown-operand forms never gate to `true` | **PASS** |
+| **Test 8** | Symbolic constants | name match, mismatch, `0x` ordinal compare | **PASS** |
+| **Test 9** | String literals | single/double quotes, reversed operand order, caseless | **PASS** |
+| **Test 10** | Malformed input | 8 broken conditions rejected with an error offset, no crash | **PASS** |
+| **Test 11** | Whitespace & nesting | tabs/newlines, deep parentheses, `a \|\| b && c` grouping | **PASS** |
+| **Test 12** | Branch table | all 10 entries: `mod != hlx` true everywhere, `mod == csgo` unique | **PASS** |
+| **Test 13** | Condition cache | parse once per distinct string, stable identity, cached programs still evaluate | **PASS** |
+
+### Execution Command
+
+```bat
+cd docs\simulators
+build_feature_conditional_sim.bat
+```
+
+```text
+ Checks passed: 54 / 54
+ ALL 13 / 13 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!
+```
+
+## 9. Reconstructed Behaviour Not Verified From Bytes
+
+The following is reconstructed from the captured condition strings and Source 2 conventions. Each item is isolated
+behind the public API so it can be corrected once the evaluator routine itself is disassembled:
+
+1. Operator set and precedence (`!`, `==` / `!=`, `&&`, `||`); no arithmetic, relational or bitwise operators
+   appear in any captured condition.
+2. Kleene semantics for undecidable operands, and fail-closed gating.
+3. Short-circuit evaluation of `&&` / `||`.
+4. Caseless identifier and string comparison.
+5. `InheritableBool` ordinals (`UNSET = 0`, `FALSE = 1`, `TRUE = 2`); they only affect `== <number>` forms, never
+   name-based comparisons.
+6. One compiled condition per distinct condition string, cached per definition.
 
 --------------------------------------------------------------------------------
 
