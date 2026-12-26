@@ -15,6 +15,7 @@ Commands
                                 --only-signed   copy just the DLLs referenced by
                                                 data/function_signatures.json (default)
                                 --all-binaries  copy all CORE_BINARIES (slow, ~0.5 GB)
+  python tools/win/cs2_env.py coverage      # which of the 35 modules have signatures
                                 --update-db     also rewrite baseline RVA/VA in
                                                 data/function_signatures.json
                                 --tag TAG       override the derived tag
@@ -35,7 +36,6 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 from datetime import datetime
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -68,6 +68,17 @@ def _dedupe(paths):
     return out
 
 
+def _drive_letters():
+    """Existing fixed drive letters (A-Z) on Windows; empty list elsewhere."""
+    try:
+        import ctypes
+
+        mask = ctypes.windll.kernel32.GetLogicalDrives()
+        return [chr(ord("A") + i) for i in range(26) if mask & (1 << i)]
+    except Exception:
+        return []
+
+
 def steam_roots():
     """Steam install dirs: registry first, then the usual default locations."""
     cands = []
@@ -92,14 +103,16 @@ def steam_roots():
         pass
 
     cands += [
-        r"C:\Program Files (x86)\Steam",
-        r"C:\Program Files\Steam",
-        r"D:\Steam",
-        r"D:\SteamLibrary",
-        r"E:\Steam",
-        r"E:\SteamLibrary",
         os.path.expandvars(r"%ProgramFiles(x86)%\Steam"),
+        os.path.expandvars(r"%ProgramFiles%\Steam"),
     ]
+    # Secondary libraries on any fixed drive: <DRIVE>:\SteamLibrary, <DRIVE>:\Steam,
+    # <DRIVE>:\Games\Steam. Drives are enumerated at runtime so no machine-specific
+    # drive letters are hard-coded (see AGENTS.md, path sanitization rule).
+    for letter in _drive_letters():
+        root = letter + ":\\"
+        for name in ("SteamLibrary", "Steam", os.path.join("Games", "Steam")):
+            cands.append(os.path.join(root, name))
     return _dedupe(cands)
 
 
@@ -224,13 +237,8 @@ def cmd_detect(_args):
     print("client.dll        : %s" % (cs2["client_dll"] or "NOT FOUND (!)"))
 
     vcvars = _guess_vcvars()
-    print("\nSuggested VCVARS64: %s" % (vcvars or "not found - set it manually"))
-    print("\nNext commands (run from %s):" % REPO_ROOT)
-    print(r'  set "VCVARS64=%s"' % (vcvars or r"C:\...\VC\Auxiliary\Build\vcvars64.bat"))
-    print(r"  docs\simulators\build_all_sims.bat")
-    print(r"  python tools\win\cs2_env.py archive      :: stage + profile this build")
-    print(r"  python tools\win\cs2_env.py scan         :: run the 92 signatures")
-    print(r"  :: then in IDA: File > Script file > tools\ida\apply_signatures.py")
+    print("\nVCVARS64: %s" % (vcvars or "not found"))
+    print("repo root: %s" % REPO_ROOT)
     return 0
 
 
@@ -295,8 +303,6 @@ def cmd_archive(args):
     print("[*] Profiling (this parses every DLL fully; ~10-60 s)...")
     create_profile(archive_dir, profile_dir, tag, build_id, date, update_db=args.update_db)
 
-    print("\n[+] Done. Next:  python tools\\win\\cs2_env.py scan --dir \"%s\"" % archive_dir)
-    print("    In IDA open %s" % os.path.join(archive_dir, "client.dll"))
     return 0
 
 
@@ -313,11 +319,123 @@ def cmd_scan(args):
     return 0
 
 
+def cmd_coverage(args):
+    """Source 2 module coverage: which binaries have signatures / interfaces / vtables."""
+    import collections
+    from cs2_patch_diff import CORE_BINARIES
+
+    def counter(path, *keys):
+        c = collections.Counter()
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                rows = json.load(fh)
+        except (OSError, ValueError):
+            return c
+        if isinstance(rows, dict):
+            rows = rows.get("signatures", []) or []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            name = ""
+            for k in keys:
+                v = row.get(k)
+                if isinstance(v, str) and v:
+                    name = v
+                    break
+            if name:
+                c[name.lower()] += 1
+        return c
+
+    data = os.path.join(REPO_ROOT, "data")
+    sigs = counter(os.path.join(data, "function_signatures.json"), "binary")
+    ifaces = counter(os.path.join(data, "interfaces.json"), "binary", "module")
+    vtabs = counter(os.path.join(data, "vtables.json"), "binary", "module")
+    convars = counter(os.path.join(data, "convars.json"), "binary", "module")
+
+    archive = None
+    try:
+        names = sorted(n for n in os.listdir(ARCHIVE_ROOT)
+                       if os.path.isdir(os.path.join(ARCHIVE_ROOT, n)))
+        archive = os.path.join(ARCHIVE_ROOT, names[-1]) if names else None
+    except OSError:
+        pass
+
+    print("=" * 82)
+    print("cs2-reverse :: Source 2 module coverage" + ("   (archive: %s)" % os.path.basename(archive) if archive else ""))
+    print("=" * 82)
+    print("%-30s %5s %10s %8s %8s  %s" % ("binary", "sigs", "interfaces", "vtables", "convars", "staged"))
+    print("-" * 82)
+    empty, total_sigs = [], 0
+    for binary in CORE_BINARIES:
+        key = binary.lower()
+        n = sigs.get(key, 0)
+        total_sigs += n
+        if n == 0:
+            empty.append(binary)
+        staged = "yes" if archive and os.path.isfile(os.path.join(archive, binary)) else "-"
+        flag = "" if n else "   <-- no signatures yet"
+        print("%-30s %5d %10d %8d %8d  %-6s%s" % (
+            binary, n, ifaces.get(key, 0), vtabs.get(key, 0), convars.get(key, 0), staged, flag))
+    print("-" * 82)
+    covered = len(CORE_BINARIES) - len(empty)
+    print("modules: %d | with signatures: %d | without: %d | patterns: %d"
+          % (len(CORE_BINARIES), covered, len(empty), total_sigs))
+    if empty:
+        print("\nGap list (%d):" % len(empty))
+        for i in range(0, len(empty), 4):
+            print("  " + "  ".join("%-30s" % b for b in empty[i:i + 4]).rstrip())
+    if args.suggest and empty:
+        names = collections.defaultdict(lambda: {"convars": [], "interfaces": []})
+        for path, bucket, keys in (
+            (os.path.join(data, "convars.json"), "convars", ("name",)),
+            (os.path.join(data, "interfaces.json"), "interfaces", ("token",)),
+        ):
+            try:
+                with open(path, "r", encoding="utf-8") as fh:
+                    rows = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                binary = (row.get("binary") or "").lower()
+                if not binary:
+                    continue
+                for k in keys:
+                    val = row.get(k)
+                    if isinstance(val, str) and val:
+                        names[binary][bucket].append(val)
+                        break
+        print("\nAnchors:")
+        for binary in empty:
+            info = names.get(binary.lower(), {"convars": [], "interfaces": []})
+            convars = info["convars"][:args.suggest]
+            anchors = convars or info["interfaces"][:args.suggest]
+            kind = "convar" if convars else "interface"
+            print("  %-30s [%s] %s" % (binary, kind,
+                                       ", ".join(anchors) or "(no strings in repo data)"))
+
+    if args.json:
+        print()
+        print(json.dumps({
+            "archive": archive,
+            "totals": {"modules": len(CORE_BINARIES), "covered": covered,
+                       "missing": len(empty), "patterns": total_sigs},
+            "missing": empty,
+            "per_binary": {b.lower(): {"signatures": sigs.get(b.lower(), 0),
+                                       "interfaces": ifaces.get(b.lower(), 0),
+                                       "vtables": vtabs.get(b.lower(), 0),
+                                       "convars": convars.get(b.lower(), 0)}
+                           for b in CORE_BINARIES},
+        }, indent=1))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="cs2-reverse Windows environment helper")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("detect", help="locate Steam/CS2 and print next steps")
+    sub.add_parser("detect", help="locate Steam/CS2 and print the resolved paths")
 
     a = sub.add_parser("archive", help="stage + profile the current CS2 build")
     a.add_argument("--game-dir", help="CS2 install folder (skips auto-detection)")
@@ -330,8 +448,14 @@ def main():
     s = sub.add_parser("scan", help="run the signature scan against the newest archive")
     s.add_argument("--dir", help="directory with the DLLs (default: latest archive)")
 
+    c = sub.add_parser("coverage", help="show signature/interface coverage for all 35 core binaries")
+    c.add_argument("--json", action="store_true", help="also dump the table as JSON")
+    c.add_argument("--suggest", type=int, nargs="?", const=5, default=0, metavar="N",
+                   help="also list N anchor strings per uncovered module")
+
     args = ap.parse_args()
-    return {"detect": cmd_detect, "archive": cmd_archive, "scan": cmd_scan}[args.cmd](args)
+    return {"detect": cmd_detect, "archive": cmd_archive,
+            "scan": cmd_scan, "coverage": cmd_coverage}[args.cmd](args)
 
 
 if __name__ == "__main__":

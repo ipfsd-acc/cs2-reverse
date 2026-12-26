@@ -205,9 +205,7 @@ def main():
         print("RESULT: all fixes already present")
         return 0
 
-    print("RESULT: fixes applied. Rebuild the simulator:")
-    print(r'        cd docs\simulators && build_demo_replay_sim.bat')
-    print("Expected: CHECKS: 41   FAILURES: 0")
+    print("RESULT: fixes applied")
     return 0
 
 

@@ -34,7 +34,6 @@ import json
 import os
 import re
 import shutil
-import statistics
 import sys
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -230,7 +229,7 @@ def snap_to_entry(pe, rva, max_back=20, length=28):
 def try_predicted(pe, tok_list, predicted, length=28):
     """Last resort for BROKEN entries: read the real bytes at the predicted RVA.
 
-    This is what a human does in IDA - jump to the interpolated address, confirm it
+    Reads the bytes at the interpolated RVA and confirms that a plausible prologue
     is the function, then regenerate the pattern from the bytes that are actually
     there. We do the same, but verify uniqueness and the prologue shape first.
     """
@@ -403,16 +402,10 @@ def main():
         with open(SIG_DB, "w", encoding="utf-8") as fh:
             json.dump(sigs, fh, indent=2, ensure_ascii=False)
         print("applied %d repairs to %s (backup: .bak)" % (len(repairs), SIG_DB))
-        print("re-verify with:  python tools\\win\\cs2_env.py scan --dir \"%s\"" % args.dir)
     elif repairs:
         print("dry run - re-run with --apply to write them into data/function_signatures.json")
-        print("candidates are also printed in the report above for manual review")
 
     if still_broken:
-        print("\nFor the MANUAL ones: open %s in IDA, press G and jump to the predicted RVA,"
-              % os.path.join(args.dir, still_broken[0]["binary"]))
-        print("confirm it is the right function, then regenerate the pattern (or re-run the game's")
-        print("old IDB with tools/ida/apply_signatures.py and extend the pattern by hand).")
         return 1
     return 0
 

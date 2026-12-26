@@ -10,7 +10,7 @@ REM      tools\win\bootstrap_windows.bat build        :: only build the simulato
 REM
 REM  Self-contained: finds vcvars64.bat via vswhere (any VS 2022/2026 edition,
 REM  including Build Tools), loops over docs\simulators\build_*.bat itself,
-REM  then locates Steam/CS2 and prints next steps.
+REM  then locates Steam/CS2 and stages the current build.
 REM ===========================================================================
 setlocal enabledelayedexpansion
 cd /d "%~dp0..\.."
@@ -136,7 +136,7 @@ goto :fail
 :no_cs2
 echo.
 echo [WARN] CS2 was not located automatically. Pass the folder manually:
-echo        python tools\win\cs2_env.py archive --game-dir "D:\...\Counter-Strike Global Offensive"
+echo        python tools\win\cs2_env.py archive --game-dir "<STEAM_LIBRARY>\steamapps\common\Counter-Strike Global Offensive"
 goto :done
 
 :archive_failed
@@ -152,13 +152,7 @@ exit /b 1
 :done
 echo.
 echo ============================================================
-echo  Done. Useful next steps:
-echo    python tools\win\cs2_env.py detect
-echo    python tools\win\cs2_env.py archive        ^(stage + profile^)
-echo    python tools\win\cs2_env.py scan           ^(92 signatures, read-only^)
-echo    python tools\win\rescue_signatures.py        ^(repair broken patterns^)
-echo    python -m http.server 8000                 ^(then /docs/ for the portal^)
-echo    In IDA: File ^> Script file ^> tools\ida\apply_signatures.py
+echo  Done.
 echo ============================================================
 pause
 exit /b 0
