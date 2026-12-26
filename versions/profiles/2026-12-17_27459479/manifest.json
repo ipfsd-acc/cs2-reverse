@@ -1,0 +1,170 @@
+{
+  "tag": "2026-12-17_27459479",
+  "build_id": "27459479",
+  "date": "2026-12-17",
+  "created_at": "2026-12-26T15:56:20.451960",
+  "binaries": {
+    "animationsystem.dll": {
+      "size": 9328792,
+      "sha256": "ddb93ff64abc09dcde5f61d98b0214056a4ceea69b0a7b419c55e65c6e08a220",
+      "timestamp": 1797295473,
+      "sections": {
+        ".text": 6543136,
+        ".rdata": 1660578,
+        ".data": 3790976,
+        ".pdata": 379524,
+        ".reloc": 108040
+      }
+    },
+    "client.dll": {
+      "size": 39175832,
+      "sha256": "edbc26e5cc465fd161cd5cd6f83c2ad2e6b549adc82b198431d2df671108c1df",
+      "timestamp": 1797295495,
+      "sections": {
+        ".text": 27971552,
+        ".rdata": 7385040,
+        ".data": 6174348,
+        ".pdata": 1538004,
+        ".reloc": 528116
+      }
+    },
+    "engine2.dll": {
+      "size": 7457944,
+      "sha256": "59de55b55ab138f7a24e0338fda0747626ac74ed43dd9c06ebc5893ae782bac2",
+      "timestamp": 1797371649,
+      "sections": {
+        ".text": 5294986,
+        ".rdata": 1680396,
+        ".data": 3225476,
+        ".pdata": 264636,
+        "_RDATA": 48,
+        ".reloc": 44460
+      }
+    },
+    "inputsystem.dll": {
+      "size": 302232,
+      "sha256": "12eac8374dc8039e10ca95314512a304f8ac40dd1050a98cb25769665b5b3d12",
+      "timestamp": 1797295187,
+      "sections": {
+        ".text": 182766,
+        ".rdata": 82312,
+        ".data": 44196,
+        ".pdata": 10188,
+        ".reloc": 4620
+      }
+    },
+    "navsystem.dll": {
+      "size": 1314968,
+      "sha256": "229add2a842f7b9415152dec1b3da98630cb5d307cef580756cf53369cfdb7b1",
+      "timestamp": 1797295459,
+      "sections": {
+        ".text": 1020656,
+        ".rdata": 184812,
+        ".data": 108208,
+        ".pdata": 43128,
+        ".reloc": 5448
+      }
+    },
+    "networksystem.dll": {
+      "size": 2820248,
+      "sha256": "28adf14bb098a31bc4b1810959bcb712ca9e68dfc3ba365e4c0fe68aff0318a9",
+      "timestamp": 1797371632,
+      "sections": {
+        ".text": 2092268,
+        ".rdata": 437980,
+        ".data": 221880,
+        ".pdata": 101580,
+        ".reloc": 16228
+      }
+    },
+    "pulse_system.dll": {
+      "size": 2032280,
+      "sha256": "cff7be0f8bfe57d7189a30b37b2ffa7782eb7813edd63f39590869896a3dd301",
+      "timestamp": 1797295200,
+      "sections": {
+        ".text": 1284378,
+        ".rdata": 532954,
+        ".data": 659980,
+        ".pdata": 76248,
+        ".reloc": 19388
+      }
+    },
+    "rendersystemdx11.dll": {
+      "size": 4545688,
+      "sha256": "779e22cfb3d88fcf9e60473875d4828fb99cbe8d0f0e4d2fba1f122fe7c3b91b",
+      "timestamp": 1797295227,
+      "sections": {
+        ".text": 2001824,
+        ".rdata": 2358212,
+        ".data": 453260,
+        ".pdata": 87948,
+        ".reloc": 17980
+      }
+    },
+    "schemasystem.dll": {
+      "size": 445592,
+      "sha256": "0dbae4d8936b3fb221e1738ba4b5d925205ba6de076241730ef856a26ae8cc8c",
+      "timestamp": 1797295192,
+      "sections": {
+        ".text": 295658,
+        ".rdata": 101558,
+        ".data": 81920,
+        ".pdata": 16764,
+        ".rsrc": 968,
+        ".reloc": 4176
+      }
+    },
+    "server.dll": {
+      "size": 34572952,
+      "sha256": "c30c577958c46dacb8558a0187494e40ad1e1131b0b77ea561de143e12a98026",
+      "timestamp": 1797295483,
+      "sections": {
+        ".text": 24503696,
+        ".rdata": 6464830,
+        ".data": 6357204,
+        ".pdata": 1303356,
+        ".reloc": 563700
+      }
+    },
+    "steamnetworkingsockets.dll": {
+      "size": 4304536,
+      "sha256": "4e3b672036cf3a158ba9d27fb41281a2c7945b1ac9b3c20a6271f60e3593fe46",
+      "timestamp": 1790643009,
+      "sections": {
+        ".text": 3135108,
+        ".rdata": 922512,
+        ".data": 91476,
+        ".pdata": 138768,
+        ".fptable": 256,
+        ".reloc": 31320
+      }
+    },
+    "tier0.dll": {
+      "size": 5157528,
+      "sha256": "5739de6115cbe50c8d275ef2c83811a0f84339d3f7d0c019e0670a30d66b20d4",
+      "timestamp": 1797295062,
+      "sections": {
+        ".text": 4078244,
+        "z3text": 23363,
+        ".rdata": 790094,
+        ".data": 293292,
+        ".pdata": 147636,
+        "z3const": 13056,
+        ".rsrc": 16296,
+        ".reloc": 12968
+      }
+    },
+    "vphysics2.dll": {
+      "size": 4829848,
+      "sha256": "8d999a079acb11d8e2c1ff891bf6c3aa82f286ad66505b25e3641a3397301750",
+      "timestamp": 1797295550,
+      "sections": {
+        ".text": 3985792,
+        ".rdata": 497408,
+        ".data": 1156788,
+        ".pdata": 177768,
+        ".reloc": 21408
+      }
+    }
+  }
+}

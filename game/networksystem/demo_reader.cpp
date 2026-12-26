@@ -45,7 +45,7 @@ bool CSnappyCodec::Decompress(
     size_t& outWritten
 ) {
     outWritten = 0;
-    if (src == nullptr || dst == nullptr || srcLen == 0) return false;
+    if (src == nullptr || srcLen == 0) return false;
 
     size_t uncompressedLen = 0;
     size_t varIntBytes = 0;
@@ -53,7 +53,17 @@ bool CSnappyCodec::Decompress(
         return false;
     }
 
-    if (uncompressedLen > dstCapacity) return false;
+    // Snappy spec: a block whose uncompressed length is 0 carries no tags at all
+    // (the payload is just the VarInt 0x00). Valve's networksystem.dll accepts such
+    // blocks - they occur whenever a CDemoPacket / net message carries an empty
+    // payload - so the decoder must succeed with zero bytes written. Requiring a
+    // valid `dst` pointer here made empty blocks fail to round-trip.
+    if (uncompressedLen == 0) {
+        outWritten = 0;
+        return true;
+    }
+
+    if (dst == nullptr || uncompressedLen > dstCapacity) return false;
 
     size_t srcPos = varIntBytes;
     size_t dstPos = 0;

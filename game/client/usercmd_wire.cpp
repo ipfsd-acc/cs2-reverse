@@ -542,7 +542,26 @@ void CBaseUserCmdPB::_InternalSerialize(CByteStreamWriter& writer) const {
         writer.WriteLengthDelimited(btnWriter.GetData().data(), btnWriter.GetSize());
     }
 
-    // 4. Field 5: forwardmove (tag 0x2D, wire 5)
+    // 4. Field 4: viewangles (tag 0x22, wire 2) - embedded CMsgQAngle
+    //    Wire layout mirrors CSGOInputHistoryEntryPB::view_angles:
+    //    nested message { 1: pitch (fixed32), 2: yaw (fixed32), 3: roll (fixed32) }.
+    //    Without this block HAS_VIEWANGLES was set but the angles never reached the
+    //    wire, so any consumer of the reconstructed codec read 0/0/0 back.
+    if ((m_nHasBits & HAS_VIEWANGLES) || m_ViewAngles.pitch != 0.0f ||
+        m_ViewAngles.yaw != 0.0f || m_ViewAngles.roll != 0.0f) {
+        CByteStreamWriter angleWriter;
+        angleWriter.WriteTag(1, WireType::Fixed32);
+        angleWriter.WriteFloat(m_ViewAngles.pitch);
+        angleWriter.WriteTag(2, WireType::Fixed32);
+        angleWriter.WriteFloat(m_ViewAngles.yaw);
+        angleWriter.WriteTag(3, WireType::Fixed32);
+        angleWriter.WriteFloat(m_ViewAngles.roll);
+
+        writer.WriteTag(4, WireType::LengthDelimited);
+        writer.WriteLengthDelimited(angleWriter.GetData().data(), angleWriter.GetSize());
+    }
+
+    // 5. Field 5: forwardmove (tag 0x2D, wire 5)
     if ((m_nHasBits & HAS_FORWARDMOVE) || m_flForwardMove != 0.0f) {
         writer.WriteTag(5, WireType::Fixed32);
         writer.WriteFloat(m_flForwardMove);
@@ -619,6 +638,30 @@ bool CBaseUserCmdPB::_InternalParse(CByteStreamReader& reader) {
                 reader.Skip(len);
                 if (!m_ButtonsPB._InternalParse(subReader)) return false;
                 m_nHasBits |= HAS_BUTTONS_PB;
+                break;
+            }
+            case 4: { // viewangles (embedded CMsgQAngle: 1=pitch, 2=yaw, 3=roll, fixed32)
+                uint32_t len = 0;
+                if (!reader.ReadVarInt32(len)) return false;
+                if (len > reader.GetRemaining()) return false;
+                CByteStreamReader angleReader(reader.CurrentPtr(), len);
+                reader.Skip(len);
+                while (angleReader.HasMore()) {
+                    uint32_t angleTag = 0;
+                    if (!angleReader.ReadVarInt32(angleTag)) break;
+                    const uint32_t angleField = angleTag >> 3;
+                    const auto angleWire = static_cast<WireType>(angleTag & 7);
+                    if (angleWire == WireType::Fixed32) {
+                        float value = 0.0f;
+                        if (!angleReader.ReadFloat(value)) return false;
+                        if (angleField == 1) m_ViewAngles.pitch = value;
+                        else if (angleField == 2) m_ViewAngles.yaw = value;
+                        else if (angleField == 3) m_ViewAngles.roll = value;
+                    } else if (!angleReader.SkipField(angleWire)) {
+                        break;
+                    }
+                }
+                m_nHasBits |= HAS_VIEWANGLES;
                 break;
             }
             case 5: { // forwardmove

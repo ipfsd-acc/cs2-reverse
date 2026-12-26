@@ -11,6 +11,8 @@
 *.dylib
 *.bin
 *.dmp
+*.bak
+*.dem
 
 # Python cache
 __pycache__/

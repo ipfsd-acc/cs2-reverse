@@ -186,6 +186,7 @@ struct CInButtonStatePB {
  *   - field 1: command_number (tag 0x08, wire 0)
  *   - field 2: client_tick (tag 0x10, wire 0)
  *   - field 3: buttons_pb (tag 0x1A, wire 2)
+ *   - field 4: viewangles (tag 0x22, wire 2) - embedded CMsgQAngle {1: pitch, 2: yaw, 3: roll}
  *   - field 5: forwardmove (tag 0x2D, wire 5)
  *   - field 6: leftmove (tag 0x35, wire 5)
  *   - field 7: upmove (tag 0x3D, wire 5)
