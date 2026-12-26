@@ -75,6 +75,50 @@
       "ordinal": 5
     }
   ],
+  "cs2.exe": [
+    {
+      "name": "AmdPowerXpressRequestHighPerformance",
+      "rva": "0xbcde8",
+      "va": "0x1400bcde8",
+      "ordinal": 0
+    },
+    {
+      "name": "BSecureAllowed",
+      "rva": "0x4cf0",
+      "va": "0x140004cf0",
+      "ordinal": 1
+    },
+    {
+      "name": "CountFilesCompletedTrustCheck",
+      "rva": "0x4cd0",
+      "va": "0x140004cd0",
+      "ordinal": 2
+    },
+    {
+      "name": "CountFilesNeedTrustCheck",
+      "rva": "0x4cc0",
+      "va": "0x140004cc0",
+      "ordinal": 3
+    },
+    {
+      "name": "CountItemsToReport",
+      "rva": "0x4ce0",
+      "va": "0x140004ce0",
+      "ordinal": 4
+    },
+    {
+      "name": "GetTotalFilesLoaded",
+      "rva": "0x4cb0",
+      "va": "0x140004cb0",
+      "ordinal": 5
+    },
+    {
+      "name": "NvOptimusEnablement",
+      "rva": "0xbcde4",
+      "va": "0x1400bcde4",
+      "ordinal": 6
+    }
+  ],
   "engine2.dll": [
     {
       "name": "BinaryProperties_GetValue",
@@ -335,6 +379,82 @@
       "ordinal": 42
     }
   ],
+  "filesystem_stdio.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x6c560",
+      "va": "0x18006c560",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x11c2e0",
+      "va": "0x18011c2e0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x6c9d0",
+      "va": "0x18006c9d0",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x123190",
+      "va": "0x180123190",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x1231a0",
+      "va": "0x1801231a0",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x1233f0",
+      "va": "0x1801233f0",
+      "ordinal": 5
+    }
+  ],
+  "host.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x1f6b0",
+      "va": "0x18001f6b0",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0xc44c0",
+      "va": "0x1800c44c0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x1fb90",
+      "va": "0x18001fb90",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0xcd890",
+      "va": "0x1800cd890",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0xcd8a0",
+      "va": "0x1800cd8a0",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0xcd480",
+      "va": "0x1800cd480",
+      "ordinal": 5
+    }
+  ],
   "inputsystem.dll": [
     {
       "name": "BinaryProperties_GetValue",
@@ -370,6 +490,170 @@
       "name": "InstallSchemaBindings",
       "rva": "0x1ff40",
       "va": "0x18001ff40",
+      "ordinal": 5
+    }
+  ],
+  "localize.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x285a0",
+      "va": "0x1800285a0",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x30900",
+      "va": "0x180030900",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x289f0",
+      "va": "0x1800289f0",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x311f0",
+      "va": "0x1800311f0",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x31200",
+      "va": "0x180031200",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x31450",
+      "va": "0x180031450",
+      "ordinal": 5
+    },
+    {
+      "name": "Localize_Create",
+      "rva": "0x267b0",
+      "va": "0x1800267b0",
+      "ordinal": 6
+    },
+    {
+      "name": "Localize_EconProvider_Create",
+      "rva": "0x26a60",
+      "va": "0x180026a60",
+      "ordinal": 7
+    }
+  ],
+  "matchmaking.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x3e880",
+      "va": "0x18003e880",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x108af0",
+      "va": "0x180108af0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x3ed60",
+      "va": "0x18003ed60",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x110650",
+      "va": "0x180110650",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x110660",
+      "va": "0x180110660",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x1108b0",
+      "va": "0x1801108b0",
+      "ordinal": 5
+    }
+  ],
+  "materialsystem2.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x46e20",
+      "va": "0x180046e20",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x99200",
+      "va": "0x180099200",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x47270",
+      "va": "0x180047270",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x99980",
+      "va": "0x180099980",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x99990",
+      "va": "0x180099990",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x99cc0",
+      "va": "0x180099cc0",
+      "ordinal": 5
+    }
+  ],
+  "meshsystem.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x300d0",
+      "va": "0x1800300d0",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x101e80",
+      "va": "0x180101e80",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x30520",
+      "va": "0x180030520",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x103a70",
+      "va": "0x180103a70",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x103a80",
+      "va": "0x180103a80",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x103cd0",
+      "va": "0x180103cd0",
       "ordinal": 5
     }
   ],
@@ -446,6 +730,170 @@
       "name": "InstallSchemaBindings",
       "rva": "0x1d4d40",
       "va": "0x1801d4d40",
+      "ordinal": 5
+    }
+  ],
+  "panorama.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x9f040",
+      "va": "0x18009f040",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x3dbf90",
+      "va": "0x1803dbf90",
+      "ordinal": 1
+    },
+    {
+      "name": "CreatePanoramaUIEngineInternal",
+      "rva": "0xa21f0",
+      "va": "0x1800a21f0",
+      "ordinal": 2
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x9f540",
+      "va": "0x18009f540",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x3f18a0",
+      "va": "0x1803f18a0",
+      "ordinal": 4
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x3f18b0",
+      "va": "0x1803f18b0",
+      "ordinal": 5
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x3f1490",
+      "va": "0x1803f1490",
+      "ordinal": 6
+    }
+  ],
+  "panorama_text_pango.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x4ae70",
+      "va": "0x18004ae70",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x1af1a0",
+      "va": "0x1801af1a0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x4b370",
+      "va": "0x18004b370",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x1af8b0",
+      "va": "0x1801af8b0",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x1af8c0",
+      "va": "0x1801af8c0",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x1afb10",
+      "va": "0x1801afb10",
+      "ordinal": 5
+    },
+    {
+      "name": "UI_Font_New_Face_Override",
+      "rva": "0x52a30",
+      "va": "0x180052a30",
+      "ordinal": 6
+    }
+  ],
+  "panoramauiclient.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x16df0",
+      "va": "0x180016df0",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x1aa8e0",
+      "va": "0x1801aa8e0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x172d0",
+      "va": "0x1800172d0",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x1b4c40",
+      "va": "0x1801b4c40",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x1b4c50",
+      "va": "0x1801b4c50",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x1b4ea0",
+      "va": "0x1801b4ea0",
+      "ordinal": 5
+    }
+  ],
+  "particles.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0xd0360",
+      "va": "0x1800d0360",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x4252f0",
+      "va": "0x1804252f0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0xd07b0",
+      "va": "0x1800d07b0",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x429720",
+      "va": "0x180429720",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x429730",
+      "va": "0x180429730",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x429a60",
+      "va": "0x180429a60",
       "ordinal": 5
     }
   ],
@@ -783,6 +1231,470 @@
       "ordinal": 48
     }
   ],
+  "rendersystemvulkan.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x12e490",
+      "va": "0x18012e490",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x240f20",
+      "va": "0x180240f20",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x12ea10",
+      "va": "0x18012ea10",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x242b20",
+      "va": "0x180242b20",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x242b30",
+      "va": "0x180242b30",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x242710",
+      "va": "0x180242710",
+      "ordinal": 5
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_GetD",
+      "rva": "0x1388b0",
+      "va": "0x1801388b0",
+      "ordinal": 6
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_GetD3d11Resource",
+      "rva": "0x138910",
+      "va": "0x180138910",
+      "ordinal": 7
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_GetD3d12Resource",
+      "rva": "0x138970",
+      "va": "0x180138970",
+      "ordinal": 8
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_GetF",
+      "rva": "0x1389d0",
+      "va": "0x1801389d0",
+      "ordinal": 9
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_GetI",
+      "rva": "0x138a30",
+      "va": "0x180138a30",
+      "ordinal": 10
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_GetUI",
+      "rva": "0x138a90",
+      "va": "0x180138a90",
+      "ordinal": 11
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_GetULL",
+      "rva": "0x138af0",
+      "va": "0x180138af0",
+      "ordinal": 12
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_GetVoidPointer",
+      "rva": "0x138b50",
+      "va": "0x180138b50",
+      "ordinal": 13
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_SetD",
+      "rva": "0x138bb0",
+      "va": "0x180138bb0",
+      "ordinal": 14
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_SetD3d11Resource",
+      "rva": "0x138c00",
+      "va": "0x180138c00",
+      "ordinal": 15
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_SetD3d12Resource",
+      "rva": "0x138c60",
+      "va": "0x180138c60",
+      "ordinal": 16
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_SetF",
+      "rva": "0x138cc0",
+      "va": "0x180138cc0",
+      "ordinal": 17
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_SetI",
+      "rva": "0x138d10",
+      "va": "0x180138d10",
+      "ordinal": 18
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_SetUI",
+      "rva": "0x138d70",
+      "va": "0x180138d70",
+      "ordinal": 19
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_SetULL",
+      "rva": "0x138dd0",
+      "va": "0x180138dd0",
+      "ordinal": 20
+    },
+    {
+      "name": "NVSDK_NGX_Parameter_SetVoidPointer",
+      "rva": "0x138e30",
+      "va": "0x180138e30",
+      "ordinal": 21
+    },
+    {
+      "name": "NVSDK_NGX_UpdateFeature",
+      "rva": "0x13da60",
+      "va": "0x18013da60",
+      "ordinal": 22
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_AllocateParameters",
+      "rva": "0x139c10",
+      "va": "0x180139c10",
+      "ordinal": 23
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_CreateFeature",
+      "rva": "0x139c70",
+      "va": "0x180139c70",
+      "ordinal": 24
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_CreateFeature1",
+      "rva": "0x139cf0",
+      "va": "0x180139cf0",
+      "ordinal": 25
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_DestroyParameters",
+      "rva": "0x139d80",
+      "va": "0x180139d80",
+      "ordinal": 26
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_EvaluateFeature",
+      "rva": "0x139de0",
+      "va": "0x180139de0",
+      "ordinal": 27
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_EvaluateFeature_C",
+      "rva": "0x139e50",
+      "va": "0x180139e50",
+      "ordinal": 28
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_GetCapabilityParameters",
+      "rva": "0x139e90",
+      "va": "0x180139e90",
+      "ordinal": 29
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements",
+      "rva": "0x139ef0",
+      "va": "0x180139ef0",
+      "ordinal": 30
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_GetFeatureInstanceExtensionRequirements",
+      "rva": "0x139fa0",
+      "va": "0x180139fa0",
+      "ordinal": 31
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_GetFeatureRequirements",
+      "rva": "0x13a030",
+      "va": "0x18013a030",
+      "ordinal": 32
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_GetParameters",
+      "rva": "0x13a0b0",
+      "va": "0x18013a0b0",
+      "ordinal": 33
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_GetScratchBufferSize",
+      "rva": "0x13a100",
+      "va": "0x18013a100",
+      "ordinal": 34
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_Init",
+      "rva": "0x13a160",
+      "va": "0x18013a160",
+      "ordinal": 35
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_ReleaseFeature",
+      "rva": "0x13a320",
+      "va": "0x18013a320",
+      "ordinal": 36
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_RequiredExtensions",
+      "rva": "0x13a370",
+      "va": "0x18013a370",
+      "ordinal": 37
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_Shutdown",
+      "rva": "0x13a3f0",
+      "va": "0x18013a3f0",
+      "ordinal": 38
+    },
+    {
+      "name": "NVSDK_NGX_VULKAN_Shutdown1",
+      "rva": "0x13a400",
+      "va": "0x18013a400",
+      "ordinal": 39
+    },
+    {
+      "name": "ffxFsr2ContextCreate",
+      "rva": "0x1380c0",
+      "va": "0x1801380c0",
+      "ordinal": 40
+    },
+    {
+      "name": "ffxFsr2ContextDestroy",
+      "rva": "0x138150",
+      "va": "0x180138150",
+      "ordinal": 41
+    },
+    {
+      "name": "ffxFsr2ContextDispatch",
+      "rva": "0x138280",
+      "va": "0x180138280",
+      "ordinal": 42
+    },
+    {
+      "name": "ffxFsr2ContextGenerateReactiveMask",
+      "rva": "0x1382d0",
+      "va": "0x1801382d0",
+      "ordinal": 43
+    },
+    {
+      "name": "ffxFsr2GetInterfaceVK",
+      "rva": "0x134ba0",
+      "va": "0x180134ba0",
+      "ordinal": 44
+    },
+    {
+      "name": "ffxFsr2GetJitterOffset",
+      "rva": "0x1385d0",
+      "va": "0x1801385d0",
+      "ordinal": 45
+    },
+    {
+      "name": "ffxFsr2GetJitterPhaseCount",
+      "rva": "0x138660",
+      "va": "0x180138660",
+      "ordinal": 46
+    },
+    {
+      "name": "ffxFsr2GetRenderResolutionFromQualityMode",
+      "rva": "0x1386a0",
+      "va": "0x1801386a0",
+      "ordinal": 47
+    },
+    {
+      "name": "ffxFsr2GetScratchMemorySizeVK",
+      "rva": "0x134cd0",
+      "va": "0x180134cd0",
+      "ordinal": 48
+    },
+    {
+      "name": "ffxFsr2GetUpscaleRatioFromQualityMode",
+      "rva": "0x138730",
+      "va": "0x180138730",
+      "ordinal": 49
+    },
+    {
+      "name": "ffxFsr2ResourceIsNull",
+      "rva": "0x138770",
+      "va": "0x180138770",
+      "ordinal": 50
+    },
+    {
+      "name": "ffxGetBufferResourceVK",
+      "rva": "0x134d10",
+      "va": "0x180134d10",
+      "ordinal": 51
+    },
+    {
+      "name": "ffxGetCommandListVK",
+      "rva": "0x134d90",
+      "va": "0x180134d90",
+      "ordinal": 52
+    },
+    {
+      "name": "ffxGetDeviceVK",
+      "rva": "0x134d90",
+      "va": "0x180134d90",
+      "ordinal": 53
+    },
+    {
+      "name": "ffxGetTextureResourceVK",
+      "rva": "0x134da0",
+      "va": "0x180134da0",
+      "ordinal": 54
+    },
+    {
+      "name": "ffxGetVkImage",
+      "rva": "0x135190",
+      "va": "0x180135190",
+      "ordinal": 55
+    },
+    {
+      "name": "ffxGetVkImageLayout",
+      "rva": "0x1351c0",
+      "va": "0x1801351c0",
+      "ordinal": 56
+    },
+    {
+      "name": "ffxGetVkImageView",
+      "rva": "0x135210",
+      "va": "0x180135210",
+      "ordinal": 57
+    }
+  ],
+  "resourcesystem.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x29ee0",
+      "va": "0x180029ee0",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x46f40",
+      "va": "0x180046f40",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x2a330",
+      "va": "0x18002a330",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x47c10",
+      "va": "0x180047c10",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x47c20",
+      "va": "0x180047c20",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x47800",
+      "va": "0x180047800",
+      "ordinal": 5
+    }
+  ],
+  "scenefilecache.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0xc9f0",
+      "va": "0x18000c9f0",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x9ca60",
+      "va": "0x18009ca60",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0xce40",
+      "va": "0x18000ce40",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0xa0b10",
+      "va": "0x1800a0b10",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0xa0b20",
+      "va": "0x1800a0b20",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0xa0630",
+      "va": "0x1800a0630",
+      "ordinal": 5
+    }
+  ],
+  "scenesystem.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x161cd0",
+      "va": "0x180161cd0",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x4c7960",
+      "va": "0x1804c7960",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x162190",
+      "va": "0x180162190",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x4c81d0",
+      "va": "0x1804c81d0",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x4c81e0",
+      "va": "0x1804c81e0",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x4c86d0",
+      "va": "0x1804c86d0",
+      "ordinal": 5
+    }
+  ],
   "schemasystem.dll": [
     {
       "name": "BinaryProperties_GetValue",
@@ -856,6 +1768,298 @@
       "name": "InstallSchemaBindings",
       "rva": "0x16a5740",
       "va": "0x1816a5740",
+      "ordinal": 5
+    }
+  ],
+  "soundsystem.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0xaa420",
+      "va": "0x1800aa420",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x3b87f0",
+      "va": "0x1803b87f0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0xaa870",
+      "va": "0x1800aa870",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x3b99d0",
+      "va": "0x1803b99d0",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x3b99e0",
+      "va": "0x1803b99e0",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x3ba230",
+      "va": "0x1803ba230",
+      "ordinal": 5
+    },
+    {
+      "name": "opus_decode",
+      "rva": "0x2107c0",
+      "va": "0x1802107c0",
+      "ordinal": 6
+    },
+    {
+      "name": "opus_decode_float",
+      "rva": "0x210910",
+      "va": "0x180210910",
+      "ordinal": 7
+    },
+    {
+      "name": "opus_decoder_create",
+      "rva": "0x2119a0",
+      "va": "0x1802119a0",
+      "ordinal": 8
+    },
+    {
+      "name": "opus_decoder_ctl",
+      "rva": "0x211a90",
+      "va": "0x180211a90",
+      "ordinal": 9
+    },
+    {
+      "name": "opus_decoder_destroy",
+      "rva": "0x211cc0",
+      "va": "0x180211cc0",
+      "ordinal": 10
+    },
+    {
+      "name": "opus_decoder_get_nb_samples",
+      "rva": "0x211cd0",
+      "va": "0x180211cd0",
+      "ordinal": 11
+    },
+    {
+      "name": "opus_decoder_get_size",
+      "rva": "0x211d60",
+      "va": "0x180211d60",
+      "ordinal": 12
+    },
+    {
+      "name": "opus_decoder_init",
+      "rva": "0x211db0",
+      "va": "0x180211db0",
+      "ordinal": 13
+    },
+    {
+      "name": "opus_encode",
+      "rva": "0x213ec0",
+      "va": "0x180213ec0",
+      "ordinal": 14
+    },
+    {
+      "name": "opus_encode_float",
+      "rva": "0x2140b0",
+      "va": "0x1802140b0",
+      "ordinal": 15
+    },
+    {
+      "name": "opus_encoder_create",
+      "rva": "0x216b70",
+      "va": "0x180216b70",
+      "ordinal": 16
+    },
+    {
+      "name": "opus_encoder_ctl",
+      "rva": "0x216c90",
+      "va": "0x180216c90",
+      "ordinal": 17
+    },
+    {
+      "name": "opus_encoder_destroy",
+      "rva": "0x211cc0",
+      "va": "0x180211cc0",
+      "ordinal": 18
+    },
+    {
+      "name": "opus_encoder_get_size",
+      "rva": "0x2175f0",
+      "va": "0x1802175f0",
+      "ordinal": 19
+    },
+    {
+      "name": "opus_encoder_init",
+      "rva": "0x217640",
+      "va": "0x180217640",
+      "ordinal": 20
+    },
+    {
+      "name": "opus_get_version_string",
+      "rva": "0x22ed00",
+      "va": "0x18022ed00",
+      "ordinal": 21
+    },
+    {
+      "name": "opus_multistream_packet_pad",
+      "rva": "0x2280a0",
+      "va": "0x1802280a0",
+      "ordinal": 22
+    },
+    {
+      "name": "opus_multistream_packet_unpad",
+      "rva": "0x2281a0",
+      "va": "0x1802281a0",
+      "ordinal": 23
+    },
+    {
+      "name": "opus_packet_get_bandwidth",
+      "rva": "0x211f00",
+      "va": "0x180211f00",
+      "ordinal": 24
+    },
+    {
+      "name": "opus_packet_get_nb_channels",
+      "rva": "0x211f50",
+      "va": "0x180211f50",
+      "ordinal": 25
+    },
+    {
+      "name": "opus_packet_get_nb_frames",
+      "rva": "0x211f60",
+      "va": "0x180211f60",
+      "ordinal": 26
+    },
+    {
+      "name": "opus_packet_get_nb_samples",
+      "rva": "0x211fa0",
+      "va": "0x180211fa0",
+      "ordinal": 27
+    },
+    {
+      "name": "opus_packet_get_samples_per_frame",
+      "rva": "0x21c540",
+      "va": "0x18021c540",
+      "ordinal": 28
+    },
+    {
+      "name": "opus_packet_pad",
+      "rva": "0x2283d0",
+      "va": "0x1802283d0",
+      "ordinal": 29
+    },
+    {
+      "name": "opus_packet_parse",
+      "rva": "0x21c5c0",
+      "va": "0x18021c5c0",
+      "ordinal": 30
+    },
+    {
+      "name": "opus_packet_unpad",
+      "rva": "0x228540",
+      "va": "0x180228540",
+      "ordinal": 31
+    },
+    {
+      "name": "opus_pcm_soft_clip",
+      "rva": "0x21cad0",
+      "va": "0x18021cad0",
+      "ordinal": 32
+    },
+    {
+      "name": "opus_repacketizer_cat",
+      "rva": "0x228670",
+      "va": "0x180228670",
+      "ordinal": 33
+    },
+    {
+      "name": "opus_repacketizer_create",
+      "rva": "0x228760",
+      "va": "0x180228760",
+      "ordinal": 34
+    },
+    {
+      "name": "opus_repacketizer_destroy",
+      "rva": "0x211cc0",
+      "va": "0x180211cc0",
+      "ordinal": 35
+    },
+    {
+      "name": "opus_repacketizer_get_nb_frames",
+      "rva": "0x228790",
+      "va": "0x180228790",
+      "ordinal": 36
+    },
+    {
+      "name": "opus_repacketizer_get_size",
+      "rva": "0x2287a0",
+      "va": "0x1802287a0",
+      "ordinal": 37
+    },
+    {
+      "name": "opus_repacketizer_init",
+      "rva": "0x2287b0",
+      "va": "0x1802287b0",
+      "ordinal": 38
+    },
+    {
+      "name": "opus_repacketizer_out",
+      "rva": "0x2287c0",
+      "va": "0x1802287c0",
+      "ordinal": 39
+    },
+    {
+      "name": "opus_repacketizer_out_range",
+      "rva": "0x2287f0",
+      "va": "0x1802287f0",
+      "ordinal": 40
+    },
+    {
+      "name": "opus_strerror",
+      "rva": "0x22ed10",
+      "va": "0x18022ed10",
+      "ordinal": 41
+    }
+  ],
+  "steamaudio.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x91b20",
+      "va": "0x180091b20",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x1e3a50",
+      "va": "0x1801e3a50",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x91f90",
+      "va": "0x180091f90",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x1e5d80",
+      "va": "0x1801e5d80",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x1e5d90",
+      "va": "0x1801e5d90",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x1e5970",
+      "va": "0x1801e5970",
       "ordinal": 5
     }
   ],
@@ -17081,6 +18285,82 @@
       "ordinal": 2670
     }
   ],
+  "v8system.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x2b10",
+      "va": "0x180002b10",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x12ca0",
+      "va": "0x180012ca0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x2f60",
+      "va": "0x180002f60",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x14680",
+      "va": "0x180014680",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x14690",
+      "va": "0x180014690",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x148e0",
+      "va": "0x1800148e0",
+      "ordinal": 5
+    }
+  ],
+  "vconcomm.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0xd6a0",
+      "va": "0x18000d6a0",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x10fe0",
+      "va": "0x180010fe0",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0xdaf0",
+      "va": "0x18000daf0",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x18e80",
+      "va": "0x180018e80",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x18e90",
+      "va": "0x180018e90",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x190e0",
+      "va": "0x1800190e0",
+      "ordinal": 5
+    }
+  ],
   "vphysics2.dll": [
     {
       "name": "BinaryProperties_GetValue",
@@ -17231,6 +18511,1144 @@
       "rva": "0x9030",
       "va": "0x180009030",
       "ordinal": 24
+    }
+  ],
+  "vscript.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x3f810",
+      "va": "0x18003f810",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0x63f60",
+      "va": "0x180063f60",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x3fd00",
+      "va": "0x18003fd00",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0x647a0",
+      "va": "0x1800647a0",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0x647b0",
+      "va": "0x1800647b0",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0x64a00",
+      "va": "0x180064a00",
+      "ordinal": 5
+    },
+    {
+      "name": "__swprintf_l",
+      "rva": "0x6f840",
+      "va": "0x18006f840",
+      "ordinal": 6
+    },
+    {
+      "name": "__vswprintf_l",
+      "rva": "0x6f8a0",
+      "va": "0x18006f8a0",
+      "ordinal": 7
+    },
+    {
+      "name": "_fprintf_l",
+      "rva": "0x6f910",
+      "va": "0x18006f910",
+      "ordinal": 8
+    },
+    {
+      "name": "_fprintf_p",
+      "rva": "0x6f960",
+      "va": "0x18006f960",
+      "ordinal": 9
+    },
+    {
+      "name": "_fprintf_p_l",
+      "rva": "0x6f9b0",
+      "va": "0x18006f9b0",
+      "ordinal": 10
+    },
+    {
+      "name": "_fprintf_s_l",
+      "rva": "0x6fa00",
+      "va": "0x18006fa00",
+      "ordinal": 11
+    },
+    {
+      "name": "_fscanf_l",
+      "rva": "0x6fa50",
+      "va": "0x18006fa50",
+      "ordinal": 12
+    },
+    {
+      "name": "_fscanf_s_l",
+      "rva": "0x6faa0",
+      "va": "0x18006faa0",
+      "ordinal": 13
+    },
+    {
+      "name": "_fwprintf_l",
+      "rva": "0x6faf0",
+      "va": "0x18006faf0",
+      "ordinal": 14
+    },
+    {
+      "name": "_fwprintf_p",
+      "rva": "0x6fb40",
+      "va": "0x18006fb40",
+      "ordinal": 15
+    },
+    {
+      "name": "_fwprintf_p_l",
+      "rva": "0x6fb90",
+      "va": "0x18006fb90",
+      "ordinal": 16
+    },
+    {
+      "name": "_fwprintf_s_l",
+      "rva": "0x6fbe0",
+      "va": "0x18006fbe0",
+      "ordinal": 17
+    },
+    {
+      "name": "_fwscanf_l",
+      "rva": "0x6fc30",
+      "va": "0x18006fc30",
+      "ordinal": 18
+    },
+    {
+      "name": "_fwscanf_s_l",
+      "rva": "0x6fc80",
+      "va": "0x18006fc80",
+      "ordinal": 19
+    },
+    {
+      "name": "_printf_l",
+      "rva": "0x6fcd0",
+      "va": "0x18006fcd0",
+      "ordinal": 20
+    },
+    {
+      "name": "_printf_p",
+      "rva": "0x6fd30",
+      "va": "0x18006fd30",
+      "ordinal": 21
+    },
+    {
+      "name": "_printf_p_l",
+      "rva": "0x6fd90",
+      "va": "0x18006fd90",
+      "ordinal": 22
+    },
+    {
+      "name": "_printf_s_l",
+      "rva": "0x6fdf0",
+      "va": "0x18006fdf0",
+      "ordinal": 23
+    },
+    {
+      "name": "_scanf_l",
+      "rva": "0x6fe50",
+      "va": "0x18006fe50",
+      "ordinal": 24
+    },
+    {
+      "name": "_scanf_s_l",
+      "rva": "0x6fea0",
+      "va": "0x18006fea0",
+      "ordinal": 25
+    },
+    {
+      "name": "_scprintf",
+      "rva": "0x6ff00",
+      "va": "0x18006ff00",
+      "ordinal": 26
+    },
+    {
+      "name": "_scprintf_l",
+      "rva": "0x6ff60",
+      "va": "0x18006ff60",
+      "ordinal": 27
+    },
+    {
+      "name": "_scprintf_p",
+      "rva": "0x6ffc0",
+      "va": "0x18006ffc0",
+      "ordinal": 28
+    },
+    {
+      "name": "_scprintf_p_l",
+      "rva": "0x70020",
+      "va": "0x180070020",
+      "ordinal": 29
+    },
+    {
+      "name": "_scwprintf",
+      "rva": "0x70080",
+      "va": "0x180070080",
+      "ordinal": 30
+    },
+    {
+      "name": "_scwprintf_l",
+      "rva": "0x700e0",
+      "va": "0x1800700e0",
+      "ordinal": 31
+    },
+    {
+      "name": "_scwprintf_p",
+      "rva": "0x70140",
+      "va": "0x180070140",
+      "ordinal": 32
+    },
+    {
+      "name": "_scwprintf_p_l",
+      "rva": "0x701a0",
+      "va": "0x1800701a0",
+      "ordinal": 33
+    },
+    {
+      "name": "_snprintf",
+      "rva": "0x70200",
+      "va": "0x180070200",
+      "ordinal": 34
+    },
+    {
+      "name": "_snprintf_c",
+      "rva": "0x70260",
+      "va": "0x180070260",
+      "ordinal": 35
+    },
+    {
+      "name": "_snprintf_c_l",
+      "rva": "0x702c0",
+      "va": "0x1800702c0",
+      "ordinal": 36
+    },
+    {
+      "name": "_snprintf_l",
+      "rva": "0x70320",
+      "va": "0x180070320",
+      "ordinal": 37
+    },
+    {
+      "name": "_snprintf_s",
+      "rva": "0x70380",
+      "va": "0x180070380",
+      "ordinal": 38
+    },
+    {
+      "name": "_snprintf_s_l",
+      "rva": "0x703f0",
+      "va": "0x1800703f0",
+      "ordinal": 39
+    },
+    {
+      "name": "_snscanf",
+      "rva": "0x70460",
+      "va": "0x180070460",
+      "ordinal": 40
+    },
+    {
+      "name": "_snscanf_l",
+      "rva": "0x704b0",
+      "va": "0x1800704b0",
+      "ordinal": 41
+    },
+    {
+      "name": "_snscanf_s",
+      "rva": "0x70500",
+      "va": "0x180070500",
+      "ordinal": 42
+    },
+    {
+      "name": "_snscanf_s_l",
+      "rva": "0x70560",
+      "va": "0x180070560",
+      "ordinal": 43
+    },
+    {
+      "name": "_snwprintf",
+      "rva": "0x705c0",
+      "va": "0x1800705c0",
+      "ordinal": 44
+    },
+    {
+      "name": "_snwprintf_l",
+      "rva": "0x70620",
+      "va": "0x180070620",
+      "ordinal": 45
+    },
+    {
+      "name": "_snwprintf_s",
+      "rva": "0x70680",
+      "va": "0x180070680",
+      "ordinal": 46
+    },
+    {
+      "name": "_snwprintf_s_l",
+      "rva": "0x706f0",
+      "va": "0x1800706f0",
+      "ordinal": 47
+    },
+    {
+      "name": "_snwscanf",
+      "rva": "0x70760",
+      "va": "0x180070760",
+      "ordinal": 48
+    },
+    {
+      "name": "_snwscanf_l",
+      "rva": "0x707b0",
+      "va": "0x1800707b0",
+      "ordinal": 49
+    },
+    {
+      "name": "_snwscanf_s",
+      "rva": "0x70800",
+      "va": "0x180070800",
+      "ordinal": 50
+    },
+    {
+      "name": "_snwscanf_s_l",
+      "rva": "0x70860",
+      "va": "0x180070860",
+      "ordinal": 51
+    },
+    {
+      "name": "_sprintf_l",
+      "rva": "0x708c0",
+      "va": "0x1800708c0",
+      "ordinal": 52
+    },
+    {
+      "name": "_sprintf_p",
+      "rva": "0x70920",
+      "va": "0x180070920",
+      "ordinal": 53
+    },
+    {
+      "name": "_sprintf_p_l",
+      "rva": "0x70980",
+      "va": "0x180070980",
+      "ordinal": 54
+    },
+    {
+      "name": "_sprintf_s_l",
+      "rva": "0x709e0",
+      "va": "0x1800709e0",
+      "ordinal": 55
+    },
+    {
+      "name": "_sscanf_l",
+      "rva": "0x70a40",
+      "va": "0x180070a40",
+      "ordinal": 56
+    },
+    {
+      "name": "_sscanf_s_l",
+      "rva": "0x70a90",
+      "va": "0x180070a90",
+      "ordinal": 57
+    },
+    {
+      "name": "_swprintf",
+      "rva": "0x70af0",
+      "va": "0x180070af0",
+      "ordinal": 58
+    },
+    {
+      "name": "_swprintf_c",
+      "rva": "0x70b50",
+      "va": "0x180070b50",
+      "ordinal": 59
+    },
+    {
+      "name": "_swprintf_c_l",
+      "rva": "0x70bb0",
+      "va": "0x180070bb0",
+      "ordinal": 60
+    },
+    {
+      "name": "_swprintf_l",
+      "rva": "0x70bb0",
+      "va": "0x180070bb0",
+      "ordinal": 61
+    },
+    {
+      "name": "_swprintf_p",
+      "rva": "0x70c10",
+      "va": "0x180070c10",
+      "ordinal": 62
+    },
+    {
+      "name": "_swprintf_p_l",
+      "rva": "0x70c70",
+      "va": "0x180070c70",
+      "ordinal": 63
+    },
+    {
+      "name": "_swprintf_s_l",
+      "rva": "0x70cd0",
+      "va": "0x180070cd0",
+      "ordinal": 64
+    },
+    {
+      "name": "_swscanf_l",
+      "rva": "0x70d30",
+      "va": "0x180070d30",
+      "ordinal": 65
+    },
+    {
+      "name": "_swscanf_s_l",
+      "rva": "0x70d80",
+      "va": "0x180070d80",
+      "ordinal": 66
+    },
+    {
+      "name": "_vfprintf_l",
+      "rva": "0x70de0",
+      "va": "0x180070de0",
+      "ordinal": 67
+    },
+    {
+      "name": "_vfprintf_p",
+      "rva": "0x70e30",
+      "va": "0x180070e30",
+      "ordinal": 68
+    },
+    {
+      "name": "_vfprintf_p_l",
+      "rva": "0x70e80",
+      "va": "0x180070e80",
+      "ordinal": 69
+    },
+    {
+      "name": "_vfprintf_s_l",
+      "rva": "0x70ed0",
+      "va": "0x180070ed0",
+      "ordinal": 70
+    },
+    {
+      "name": "_vfscanf_l",
+      "rva": "0x70f20",
+      "va": "0x180070f20",
+      "ordinal": 71
+    },
+    {
+      "name": "_vfscanf_s_l",
+      "rva": "0x70f70",
+      "va": "0x180070f70",
+      "ordinal": 72
+    },
+    {
+      "name": "_vfwprintf_l",
+      "rva": "0x70fd0",
+      "va": "0x180070fd0",
+      "ordinal": 73
+    },
+    {
+      "name": "_vfwprintf_p",
+      "rva": "0x71020",
+      "va": "0x180071020",
+      "ordinal": 74
+    },
+    {
+      "name": "_vfwprintf_p_l",
+      "rva": "0x71070",
+      "va": "0x180071070",
+      "ordinal": 75
+    },
+    {
+      "name": "_vfwprintf_s_l",
+      "rva": "0x710c0",
+      "va": "0x1800710c0",
+      "ordinal": 76
+    },
+    {
+      "name": "_vfwscanf_l",
+      "rva": "0x71110",
+      "va": "0x180071110",
+      "ordinal": 77
+    },
+    {
+      "name": "_vfwscanf_s_l",
+      "rva": "0x71160",
+      "va": "0x180071160",
+      "ordinal": 78
+    },
+    {
+      "name": "_vprintf_l",
+      "rva": "0x711c0",
+      "va": "0x1800711c0",
+      "ordinal": 79
+    },
+    {
+      "name": "_vprintf_p",
+      "rva": "0x71220",
+      "va": "0x180071220",
+      "ordinal": 80
+    },
+    {
+      "name": "_vprintf_p_l",
+      "rva": "0x71270",
+      "va": "0x180071270",
+      "ordinal": 81
+    },
+    {
+      "name": "_vprintf_s_l",
+      "rva": "0x712d0",
+      "va": "0x1800712d0",
+      "ordinal": 82
+    },
+    {
+      "name": "_vscanf_l",
+      "rva": "0x71330",
+      "va": "0x180071330",
+      "ordinal": 83
+    },
+    {
+      "name": "_vscanf_s_l",
+      "rva": "0x71390",
+      "va": "0x180071390",
+      "ordinal": 84
+    },
+    {
+      "name": "_vscprintf",
+      "rva": "0x713f0",
+      "va": "0x1800713f0",
+      "ordinal": 85
+    },
+    {
+      "name": "_vscprintf_l",
+      "rva": "0x71440",
+      "va": "0x180071440",
+      "ordinal": 86
+    },
+    {
+      "name": "_vscprintf_p",
+      "rva": "0x714a0",
+      "va": "0x1800714a0",
+      "ordinal": 87
+    },
+    {
+      "name": "_vscprintf_p_l",
+      "rva": "0x714f0",
+      "va": "0x1800714f0",
+      "ordinal": 88
+    },
+    {
+      "name": "_vscwprintf",
+      "rva": "0x71550",
+      "va": "0x180071550",
+      "ordinal": 89
+    },
+    {
+      "name": "_vscwprintf_l",
+      "rva": "0x715a0",
+      "va": "0x1800715a0",
+      "ordinal": 90
+    },
+    {
+      "name": "_vscwprintf_p",
+      "rva": "0x71600",
+      "va": "0x180071600",
+      "ordinal": 91
+    },
+    {
+      "name": "_vscwprintf_p_l",
+      "rva": "0x71650",
+      "va": "0x180071650",
+      "ordinal": 92
+    },
+    {
+      "name": "_vsnprintf",
+      "rva": "0x716b0",
+      "va": "0x1800716b0",
+      "ordinal": 93
+    },
+    {
+      "name": "_vsnprintf_c",
+      "rva": "0x71720",
+      "va": "0x180071720",
+      "ordinal": 94
+    },
+    {
+      "name": "_vsnprintf_c_l",
+      "rva": "0x71790",
+      "va": "0x180071790",
+      "ordinal": 95
+    },
+    {
+      "name": "_vsnprintf_l",
+      "rva": "0x71800",
+      "va": "0x180071800",
+      "ordinal": 96
+    },
+    {
+      "name": "_vsnprintf_s",
+      "rva": "0x71870",
+      "va": "0x180071870",
+      "ordinal": 97
+    },
+    {
+      "name": "_vsnprintf_s_l",
+      "rva": "0x718e0",
+      "va": "0x1800718e0",
+      "ordinal": 98
+    },
+    {
+      "name": "_vsnwprintf",
+      "rva": "0x71950",
+      "va": "0x180071950",
+      "ordinal": 99
+    },
+    {
+      "name": "_vsnwprintf_l",
+      "rva": "0x719c0",
+      "va": "0x1800719c0",
+      "ordinal": 100
+    },
+    {
+      "name": "_vsnwprintf_s",
+      "rva": "0x71a30",
+      "va": "0x180071a30",
+      "ordinal": 101
+    },
+    {
+      "name": "_vsnwprintf_s_l",
+      "rva": "0x71aa0",
+      "va": "0x180071aa0",
+      "ordinal": 102
+    },
+    {
+      "name": "_vsnwscanf_l",
+      "rva": "0x71b10",
+      "va": "0x180071b10",
+      "ordinal": 103
+    },
+    {
+      "name": "_vsnwscanf_s_l",
+      "rva": "0x71b70",
+      "va": "0x180071b70",
+      "ordinal": 104
+    },
+    {
+      "name": "_vsprintf_l",
+      "rva": "0x71bd0",
+      "va": "0x180071bd0",
+      "ordinal": 105
+    },
+    {
+      "name": "_vsprintf_p",
+      "rva": "0x71c40",
+      "va": "0x180071c40",
+      "ordinal": 106
+    },
+    {
+      "name": "_vsprintf_p_l",
+      "rva": "0x71cb0",
+      "va": "0x180071cb0",
+      "ordinal": 107
+    },
+    {
+      "name": "_vsprintf_s_l",
+      "rva": "0x71d20",
+      "va": "0x180071d20",
+      "ordinal": 108
+    },
+    {
+      "name": "_vsscanf_l",
+      "rva": "0x71d90",
+      "va": "0x180071d90",
+      "ordinal": 109
+    },
+    {
+      "name": "_vsscanf_s_l",
+      "rva": "0x71df0",
+      "va": "0x180071df0",
+      "ordinal": 110
+    },
+    {
+      "name": "_vswprintf",
+      "rva": "0x71e50",
+      "va": "0x180071e50",
+      "ordinal": 111
+    },
+    {
+      "name": "_vswprintf_c",
+      "rva": "0x71eb0",
+      "va": "0x180071eb0",
+      "ordinal": 112
+    },
+    {
+      "name": "_vswprintf_c_l",
+      "rva": "0x71f20",
+      "va": "0x180071f20",
+      "ordinal": 113
+    },
+    {
+      "name": "_vswprintf_l",
+      "rva": "0x71f20",
+      "va": "0x180071f20",
+      "ordinal": 114
+    },
+    {
+      "name": "_vswprintf_p",
+      "rva": "0x71f90",
+      "va": "0x180071f90",
+      "ordinal": 115
+    },
+    {
+      "name": "_vswprintf_p_l",
+      "rva": "0x72000",
+      "va": "0x180072000",
+      "ordinal": 116
+    },
+    {
+      "name": "_vswprintf_s_l",
+      "rva": "0x72070",
+      "va": "0x180072070",
+      "ordinal": 117
+    },
+    {
+      "name": "_vswscanf_l",
+      "rva": "0x720e0",
+      "va": "0x1800720e0",
+      "ordinal": 118
+    },
+    {
+      "name": "_vswscanf_s_l",
+      "rva": "0x72140",
+      "va": "0x180072140",
+      "ordinal": 119
+    },
+    {
+      "name": "_vwprintf_l",
+      "rva": "0x721a0",
+      "va": "0x1800721a0",
+      "ordinal": 120
+    },
+    {
+      "name": "_vwprintf_p",
+      "rva": "0x72200",
+      "va": "0x180072200",
+      "ordinal": 121
+    },
+    {
+      "name": "_vwprintf_p_l",
+      "rva": "0x72250",
+      "va": "0x180072250",
+      "ordinal": 122
+    },
+    {
+      "name": "_vwprintf_s_l",
+      "rva": "0x722b0",
+      "va": "0x1800722b0",
+      "ordinal": 123
+    },
+    {
+      "name": "_vwscanf_l",
+      "rva": "0x72310",
+      "va": "0x180072310",
+      "ordinal": 124
+    },
+    {
+      "name": "_vwscanf_s_l",
+      "rva": "0x72370",
+      "va": "0x180072370",
+      "ordinal": 125
+    },
+    {
+      "name": "_wprintf_l",
+      "rva": "0x723d0",
+      "va": "0x1800723d0",
+      "ordinal": 126
+    },
+    {
+      "name": "_wprintf_p",
+      "rva": "0x72430",
+      "va": "0x180072430",
+      "ordinal": 127
+    },
+    {
+      "name": "_wprintf_p_l",
+      "rva": "0x72490",
+      "va": "0x180072490",
+      "ordinal": 128
+    },
+    {
+      "name": "_wprintf_s_l",
+      "rva": "0x724f0",
+      "va": "0x1800724f0",
+      "ordinal": 129
+    },
+    {
+      "name": "_wscanf_l",
+      "rva": "0x72550",
+      "va": "0x180072550",
+      "ordinal": 130
+    },
+    {
+      "name": "_wscanf_s_l",
+      "rva": "0x725a0",
+      "va": "0x1800725a0",
+      "ordinal": 131
+    },
+    {
+      "name": "fprintf",
+      "rva": "0x726a0",
+      "va": "0x1800726a0",
+      "ordinal": 132
+    },
+    {
+      "name": "fprintf_s",
+      "rva": "0x726f0",
+      "va": "0x1800726f0",
+      "ordinal": 133
+    },
+    {
+      "name": "fscanf",
+      "rva": "0x72740",
+      "va": "0x180072740",
+      "ordinal": 134
+    },
+    {
+      "name": "fscanf_s",
+      "rva": "0x72790",
+      "va": "0x180072790",
+      "ordinal": 135
+    },
+    {
+      "name": "fwprintf",
+      "rva": "0x727e0",
+      "va": "0x1800727e0",
+      "ordinal": 136
+    },
+    {
+      "name": "fwprintf_s",
+      "rva": "0x72830",
+      "va": "0x180072830",
+      "ordinal": 137
+    },
+    {
+      "name": "fwscanf",
+      "rva": "0x72880",
+      "va": "0x180072880",
+      "ordinal": 138
+    },
+    {
+      "name": "fwscanf_s",
+      "rva": "0x728d0",
+      "va": "0x1800728d0",
+      "ordinal": 139
+    },
+    {
+      "name": "printf",
+      "rva": "0x73630",
+      "va": "0x180073630",
+      "ordinal": 140
+    },
+    {
+      "name": "printf_s",
+      "rva": "0x73690",
+      "va": "0x180073690",
+      "ordinal": 141
+    },
+    {
+      "name": "scanf",
+      "rva": "0x736f0",
+      "va": "0x1800736f0",
+      "ordinal": 142
+    },
+    {
+      "name": "scanf_s",
+      "rva": "0x73740",
+      "va": "0x180073740",
+      "ordinal": 143
+    },
+    {
+      "name": "snprintf",
+      "rva": "0x737a0",
+      "va": "0x1800737a0",
+      "ordinal": 144
+    },
+    {
+      "name": "sprintf",
+      "rva": "0x73800",
+      "va": "0x180073800",
+      "ordinal": 145
+    },
+    {
+      "name": "sprintf_s",
+      "rva": "0x73860",
+      "va": "0x180073860",
+      "ordinal": 146
+    },
+    {
+      "name": "sscanf",
+      "rva": "0x738c0",
+      "va": "0x1800738c0",
+      "ordinal": 147
+    },
+    {
+      "name": "sscanf_s",
+      "rva": "0x73920",
+      "va": "0x180073920",
+      "ordinal": 148
+    },
+    {
+      "name": "swprintf",
+      "rva": "0x70b50",
+      "va": "0x180070b50",
+      "ordinal": 149
+    },
+    {
+      "name": "swprintf_s",
+      "rva": "0x73980",
+      "va": "0x180073980",
+      "ordinal": 150
+    },
+    {
+      "name": "swscanf",
+      "rva": "0x739e0",
+      "va": "0x1800739e0",
+      "ordinal": 151
+    },
+    {
+      "name": "swscanf_s",
+      "rva": "0x73a40",
+      "va": "0x180073a40",
+      "ordinal": 152
+    },
+    {
+      "name": "vfprintf",
+      "rva": "0x73aa0",
+      "va": "0x180073aa0",
+      "ordinal": 153
+    },
+    {
+      "name": "vfprintf_s",
+      "rva": "0x73af0",
+      "va": "0x180073af0",
+      "ordinal": 154
+    },
+    {
+      "name": "vfscanf",
+      "rva": "0x73b40",
+      "va": "0x180073b40",
+      "ordinal": 155
+    },
+    {
+      "name": "vfscanf_s",
+      "rva": "0x73b90",
+      "va": "0x180073b90",
+      "ordinal": 156
+    },
+    {
+      "name": "vfwprintf",
+      "rva": "0x73be0",
+      "va": "0x180073be0",
+      "ordinal": 157
+    },
+    {
+      "name": "vfwprintf_s",
+      "rva": "0x73c30",
+      "va": "0x180073c30",
+      "ordinal": 158
+    },
+    {
+      "name": "vfwscanf",
+      "rva": "0x73c80",
+      "va": "0x180073c80",
+      "ordinal": 159
+    },
+    {
+      "name": "vfwscanf_s",
+      "rva": "0x73cd0",
+      "va": "0x180073cd0",
+      "ordinal": 160
+    },
+    {
+      "name": "vprintf",
+      "rva": "0x73d20",
+      "va": "0x180073d20",
+      "ordinal": 161
+    },
+    {
+      "name": "vprintf_s",
+      "rva": "0x73d70",
+      "va": "0x180073d70",
+      "ordinal": 162
+    },
+    {
+      "name": "vscanf",
+      "rva": "0x73dc0",
+      "va": "0x180073dc0",
+      "ordinal": 163
+    },
+    {
+      "name": "vscanf_s",
+      "rva": "0x73e10",
+      "va": "0x180073e10",
+      "ordinal": 164
+    },
+    {
+      "name": "vsnprintf",
+      "rva": "0x73e60",
+      "va": "0x180073e60",
+      "ordinal": 165
+    },
+    {
+      "name": "vsnprintf_s",
+      "rva": "0x71870",
+      "va": "0x180071870",
+      "ordinal": 166
+    },
+    {
+      "name": "vsprintf",
+      "rva": "0x73ed0",
+      "va": "0x180073ed0",
+      "ordinal": 167
+    },
+    {
+      "name": "vsprintf_s",
+      "rva": "0x73f30",
+      "va": "0x180073f30",
+      "ordinal": 168
+    },
+    {
+      "name": "vsscanf",
+      "rva": "0x73fa0",
+      "va": "0x180073fa0",
+      "ordinal": 169
+    },
+    {
+      "name": "vsscanf_s",
+      "rva": "0x73ff0",
+      "va": "0x180073ff0",
+      "ordinal": 170
+    },
+    {
+      "name": "vswprintf",
+      "rva": "0x71eb0",
+      "va": "0x180071eb0",
+      "ordinal": 171
+    },
+    {
+      "name": "vswprintf_s",
+      "rva": "0x74050",
+      "va": "0x180074050",
+      "ordinal": 172
+    },
+    {
+      "name": "vswscanf",
+      "rva": "0x740c0",
+      "va": "0x1800740c0",
+      "ordinal": 173
+    },
+    {
+      "name": "vswscanf_s",
+      "rva": "0x74110",
+      "va": "0x180074110",
+      "ordinal": 174
+    },
+    {
+      "name": "vwprintf",
+      "rva": "0x74170",
+      "va": "0x180074170",
+      "ordinal": 175
+    },
+    {
+      "name": "vwprintf_s",
+      "rva": "0x741c0",
+      "va": "0x1800741c0",
+      "ordinal": 176
+    },
+    {
+      "name": "vwscanf",
+      "rva": "0x74210",
+      "va": "0x180074210",
+      "ordinal": 177
+    },
+    {
+      "name": "vwscanf_s",
+      "rva": "0x74260",
+      "va": "0x180074260",
+      "ordinal": 178
+    },
+    {
+      "name": "wprintf",
+      "rva": "0x742b0",
+      "va": "0x1800742b0",
+      "ordinal": 179
+    },
+    {
+      "name": "wprintf_s",
+      "rva": "0x74310",
+      "va": "0x180074310",
+      "ordinal": 180
+    },
+    {
+      "name": "wscanf",
+      "rva": "0x74370",
+      "va": "0x180074370",
+      "ordinal": 181
+    },
+    {
+      "name": "wscanf_s",
+      "rva": "0x743c0",
+      "va": "0x1800743c0",
+      "ordinal": 182
+    }
+  ],
+  "worldrenderer.dll": [
+    {
+      "name": "BinaryProperties_GetValue",
+      "rva": "0x2ec60",
+      "va": "0x18002ec60",
+      "ordinal": 0
+    },
+    {
+      "name": "CreateInterface",
+      "rva": "0xfd680",
+      "va": "0x1800fd680",
+      "ordinal": 1
+    },
+    {
+      "name": "ExtractModuleMetadata",
+      "rva": "0x2f0b0",
+      "va": "0x18002f0b0",
+      "ordinal": 2
+    },
+    {
+      "name": "GetResourceManifestCount",
+      "rva": "0xff260",
+      "va": "0x1800ff260",
+      "ordinal": 3
+    },
+    {
+      "name": "GetResourceManifests",
+      "rva": "0xff270",
+      "va": "0x1800ff270",
+      "ordinal": 4
+    },
+    {
+      "name": "InstallSchemaBindings",
+      "rva": "0xff5a0",
+      "va": "0x1800ff5a0",
+      "ordinal": 5
     }
   ]
 }
