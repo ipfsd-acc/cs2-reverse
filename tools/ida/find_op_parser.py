@@ -1,8 +1,9 @@
-"""Find functions that test two-character operator tokens.
+"""Find functions that test conditional-expression operator tokens.
 
-A conditional-expression parser must compare against the packed tokens
-"==" (0x3D3D), "!=" (0x213D), "&&" (0x2626) and "||" (0x7C7C). Functions
-matching several of them are the parser or its operator table builder.
+A parser must compare against the packed two-character tokens "==" (0x3D3D),
+"!=" (0x213D), "&&" (0x2626) and "||" (0x7C7C). When no function matches,
+the scan falls back to single-character comparisons of '!', '&', '=', '|',
+which is how the same loop looks when compiled as two byte compares.
 Read-only: nothing is renamed or commented.
 """
 import ida_funcs
@@ -15,12 +16,31 @@ TOKENS = {
     0x2626: "&&",
     0x7C7C: "||",
 }
-MIN_TOKENS = 2       # report functions matching at least this many distinct tokens
+BYTES = {
+    0x21: "!",
+    0x26: "&",
+    0x3D: "=",
+    0x7C: "|",
+}
+MIN_TOKENS = 2       # strict pass: distinct packed tokens per function
+MIN_BYTES = 3        # relaxed pass: distinct single-byte operators per function
 TOP = 40             # how many candidates to print
+CALLEES = 4          # callees to show per candidate
 
 
-def _scan_function(func):
+def _name(ea):
+    func = ida_funcs.get_func(ea)
+    if func is None:
+        return "sub_%X" % ea
+    try:
+        return ida_funcs.get_func_name(func.start_ea) or "sub_%X" % func.start_ea
+    except Exception:
+        return "sub_%X" % func.start_ea
+
+
+def _scan_function(func, table):
     found = {}
+    callees = []
     ea = func.start_ea
     while ea < func.end_ea:
         insn = ida_ua.insn_t()
@@ -28,42 +48,53 @@ def _scan_function(func):
             ea += 4
             continue
         for op in insn.ops:
-            if op.type != ida_ua.o_imm:
-                continue
-            if op.value in TOKENS:
+            if op.type == ida_ua.o_imm and op.value in table:
                 found.setdefault(op.value, ea)
+            elif op.type == ida_ua.o_near and len(callees) < CALLEES:
+                inside = ida_funcs.get_func(op.addr)
+                if inside is not None and inside.start_ea != func.start_ea:
+                    name = _name(op.addr)
+                    if name not in callees:
+                        callees.append(name)
         ea += insn.size
-    return found
+    return found, callees
 
 
-def main():
+def _pass(table, min_distinct, title):
     rows = []
     for func_ea in idautils.Functions():
         func = ida_funcs.get_func(func_ea)
         if func is None:
             continue
-        found = _scan_function(func)
-        if len(found) >= MIN_TOKENS:
-            rows.append((len(found), func, found))
-
+        found, callees = _scan_function(func, table)
+        if len(found) >= min_distinct:
+            rows.append((len(found), func, found, callees))
     rows.sort(key=lambda row: (-row[0], row[1].start_ea))
 
-    print("functions matching operator tokens (>= %d distinct):" % MIN_TOKENS)
-    print("%-3s %-18s %-42s %s" % ("n", "start", "name", "tokens"))
-    print("-" * 110)
-    for count, func, found in rows[:TOP]:
-        try:
-            name = ida_funcs.get_func_name(func.start_ea) or "sub_%X" % func.start_ea
-        except Exception:
-            name = "sub_%X" % func.start_ea
-        tokens = " ".join("%s@%X" % (TOKENS[v], ea) for v, ea in sorted(found.items()))
-        print("%-3d %016X %-42s %s" % (count, func.start_ea, name, tokens))
+    print(title)
+    print("%-3s %-18s %-40s %-30s %s"
+          % ("n", "start", "name", "tokens", "calls"))
+    print("-" * 132)
+    for count, func, found, callees in rows[:TOP]:
+        tokens = " ".join("%s@%X" % (table[v], ea) for v, ea in sorted(found.items()))
+        print("%-3d %016X %-40s %-30s %s"
+              % (count, func.start_ea, _name(func.start_ea), tokens,
+                 ", ".join(callees)))
+    print("")
+    return rows
 
-    if not rows:
-        print("none: the parser compares characters one at a time, scan for byte shifts")
-    else:
-        print("")
+
+def main():
+    rows = _pass(TOKENS, MIN_TOKENS,
+                 "packed two-character operator tokens (>= %d distinct):" % MIN_TOKENS)
+    if rows:
         print("total candidates: %d" % len(rows))
+        return
+
+    print("no packed tokens found, falling back to single-byte comparisons")
+    print("")
+    _pass(BYTES, MIN_BYTES,
+          "single-byte operator comparisons (>= %d distinct):" % MIN_BYTES)
 
 
 main()

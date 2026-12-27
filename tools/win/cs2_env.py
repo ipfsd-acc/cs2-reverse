@@ -322,6 +322,21 @@ def cmd_scan(args):
         return 1
     print("[*] Scanning %s" % src)
     report = scan_directory(src, SIG_DB)
+
+    # Summary metrics always describe the full scan; the filters only narrow
+    # the listing so a 20k-entry database stays readable.
+    statuses = {value.upper() for value in args.status}
+    binaries = {value.lower() for value in args.binary}
+    rows = report["signatures"]
+    shown = [row for row in rows
+             if (not statuses or row.get("status", "").upper() in statuses)
+             and (not binaries or row.get("binary", "").lower() in binaries)]
+    if len(shown) != len(rows):
+        print("[*] filter: %d of %d rows" % (len(shown), len(rows)))
+        if args.limit and len(shown) > args.limit:
+            print("[*] limit: showing %d of %d matching rows" % (args.limit, len(shown)))
+            shown = shown[:args.limit]
+        report = dict(report, signatures=shown)
     print_scan_report(report)
     return 0
 
@@ -454,6 +469,12 @@ def main():
 
     s = sub.add_parser("scan", help="run the signature scan against the newest archive")
     s.add_argument("--dir", help="directory with the DLLs (default: latest archive)")
+    s.add_argument("--status", action="append", default=[],
+                   help="only list rows with this status, e.g. --status BROKEN (repeatable)")
+    s.add_argument("--binary", action="append", default=[],
+                   help="only list rows for this binary (repeatable)")
+    s.add_argument("--limit", type=int, default=0,
+                   help="stop listing after N rows (0 = no limit)")
 
     c = sub.add_parser("coverage", help="show signature/interface coverage for all 35 core binaries")
     c.add_argument("--json", action="store_true", help="also dump the table as JSON")
