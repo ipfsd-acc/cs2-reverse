@@ -142,6 +142,25 @@ that binds at that level.
 
 One shared helper (`0x1800D06A0`) is called once per rule: ANTLR3 runtime glue, not grammar.
 
+The rule bodies confirm the ladder independently of the FOLLOW sets: each one tests exactly the
+operator bits assigned to it, as `tools/ida/annotate_rule_tokens.py` shows.
+
+| Rule | Operator bits in the body | Meaning |
+| :--- | :--- | :--- |
+| `ternary` | `0x34`, `0x11` | `'?'`, `TOK_COLON` |
+| `logical_or` | `0x0F` | `DOUBLE_OR` |
+| `logical_and` | `0x0E` | `DOUBLE_AND` |
+| `equality` | `0x32`, `0x33` | `'=='`, `'!='` |
+| `relational` | `0x2E`..`0x31` | `'<'`, `'>'`, `'<='`, `'>='` |
+| `additive` | `0x2D`, `0x0D` | `'+'`, `NEGATIVE_TOK` |
+| `multiplicative` | `0x2A`..`0x2C` | `'*'`, `'/'`, `'%'` |
+| `unary` | `0x29`, `0x0D` | `'!'`, `NEGATIVE_TOK` |
+| `postfix` | `0x28` | `'.'` |
+| `primary` | `0x0A`, `0x0B`, `0x0C`, `0x18` | `POS_FLOATLITERAL`, `DOUBLE_QUOTED_STRING`, `SINGLE_QUOTED_STRING`, `DIGIT` |
+
+Hex constants inside `[...]` are struct displacements (`[rcx+20h]` is not `LINE_CONTINUATION`), so
+they must be stripped before reading a body; `annotate_rule_tokens.py` does that.
+
 Seven rule slots are never reached from the root: `+0x18`, `+0x38`, `+0x58`, `+0x78`, `+0x98`,
 `+0x110`, `+0x118`. They are reachable only from inside the generated rule bodies this trace does
 not descend into (string / number / scope-name handling), and are not part of the decision path for

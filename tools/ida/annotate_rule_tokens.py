@@ -61,6 +61,9 @@ TOKENS = [
 ]
 
 RE_CALL = re.compile(r"\bcall\s+(?:qword ptr\s+\[[^\]]*\])?\s*(?:sub|loc)_([0-9A-Fa-f]+)")
+# A hex constant inside [...] is a struct displacement, not a token type:
+# [rcx+20h] is offset 0x20, not LINE_CONTINUATION.  Strip memory operands first.
+RE_MEM = re.compile(r"\[[^\]]*\]")
 RE_IMM = re.compile(r",\s*(?:0)?([0-9A-Fa-f]+)h\b")
 RE_IMM_0X = re.compile(r",\s*0x([0-9A-Fa-f]+)\b")
 RE_DATA = re.compile(r"\b(?:off|asc|a[A-Za-z_]+)_([0-9A-Fa-f]{4,})\b")
@@ -79,7 +82,7 @@ def digest(ea):
         print("%s: no function at 0x%X" % (name, ea))
         return
     size = func.end_ea - func.start_ea
-    calls, immediates, refs = [], [], []
+    calls, immediates, refs, evidence = [], [], [], {}
     for item in idautils.FuncItems(func.start_ea):
         text = idc.GetDisasm(item)
         if not text:
@@ -93,12 +96,14 @@ def digest(ea):
             if label not in calls:
                 calls.append(label)
             continue
+        stripped = RE_MEM.sub("[]", text)  # drop displacements like [rcx+20h]
         for regex in (RE_IMM, RE_IMM_0X):
-            match = regex.search(text)
+            match = regex.search(stripped)
             if match:
                 value = int(match.group(1), 16)
                 if 4 <= value <= 52 and value not in immediates:
                     immediates.append(value)
+                    evidence.setdefault(value, stripped.split("  ", 1)[-1].strip())
                 break
         match = RE_DATA.search(text)
         if match:
@@ -109,8 +114,9 @@ def digest(ea):
     print("%s (0x%X)  slot %s  %d bytes" % (name, ea, slot, size))
     print("    calls      : %s" % (", ".join(calls) if calls else "<none: leaf>"))
     if immediates:
-        named = ", ".join("0x%02X=%s" % (v, token_name(v)) for v in sorted(immediates))
-        print("    token-ish  : %s" % named)
+        print("    token hits :")
+        for value in sorted(immediates):
+            print("        0x%02X %-22s  %s" % (value, token_name(value), evidence.get(value, "")))
     if refs:
         print("    data refs  : %s" % ", ".join("0x%X" % r for r in refs[:8]))
     print()
