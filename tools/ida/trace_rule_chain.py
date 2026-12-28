@@ -158,6 +158,9 @@ def walk(ea, depth, visited, chain):
     if not children:
         print("%s    <leaf: no rule calls>" % indent)
     for child in children:
+        if child in visited:
+            print("%s    -> %s (already traced above)" % (indent, rule_name(child)[0]))
+            continue
         walk(child, depth + 1, visited, chain)
 
 
@@ -166,7 +169,8 @@ def main():
     print("condition parser rule chain from 0x%X" % RULE_START)
     print("=" * 78)
     chain = []
-    walk(RULE_START, 0, set(), chain)
+    visited = set()
+    walk(RULE_START, 0, visited, chain)
     print("-" * 78)
     print("chain:", " -> ".join(rule_name(ea)[0] for ea in chain))
     unused = [ea for ea in RULE_SLOTS if ea not in chain]
@@ -180,7 +184,7 @@ def main():
         print("auxiliary rules, traced from their own slot")
         print("-" * 78)
         for ea in sorted(unused):
-            walk(ea, 0, visited, [])
+            walk(ea, 0, set(visited), [])
             print()
     print("done")
 
