@@ -161,10 +161,18 @@ operator bits assigned to it, as `tools/ida/annotate_rule_tokens.py` shows.
 Hex constants inside `[...]` are struct displacements (`[rcx+20h]` is not `LINE_CONTINUATION`), so
 they must be stripped before reading a body; `annotate_rule_tokens.py` does that.
 
-Seven rule slots are never reached from the root: `+0x18`, `+0x38`, `+0x58`, `+0x78`, `+0x98`,
-`+0x110`, `+0x118`. They are reachable only from inside the generated rule bodies this trace does
-not descend into (string / number / scope-name handling), and are not part of the decision path for
-any shipped condition.
+Seven slots the root never reaches (`+0x18`, `+0x38`, `+0x58`, `+0x78`, `+0x98`, `+0x110`,
+`+0x118`) are **not grammar rules**. Their bodies contain neither rule calls nor token comparisons:
+`+0x110` is 8 bytes, `+0x118` is 86 bytes of prologue, and the other five are 108..123 byte stubs
+sharing one shape (`mov ecx, 10h`, stack setup). Those five also sit at a fixed stride of `0x20`
+and are written by `ConditionParserNew` together with a `1` marker, i.e. they belong to a separate
+recognizer table. The rule table is therefore exactly the thirteen rules above.
+
+Consequence for the punctuation tokens: `COMMA` (`0x10`) is tested by `arguments` and `TOK_COLON`
+(`0x11`) by `ternary`, but `OPEN_BRACE` (18), `CLOSE_BRACE` (19), `OPEN_BRACKET` (20),
+`CLOSE_BRACKET` (21) and `SEMICOLON` (22) are tested by no rule at all. The lexer emits them, the
+parser never accepts them, so a condition containing `[`, `]`, `{`, `}` or `;` fails to parse and
+gates to false.
 
 ### Subset implemented here
 
@@ -270,7 +278,7 @@ in memory.
 | **Test 12** | Branch table | all 10 entries: `mod != hlx` true everywhere, `mod == csgo` unique | **PASS** |
 | **Test 13** | Condition cache | parse once per distinct string, stable identity, cached programs still evaluate | **PASS** |
 | **Test 14** | Lexer token facts | `LITERAL_TRUE` / `LITERAL_FALSE` are literals, not field lookups; `SCOPE_QUALIFIER` (`::`) joins a name; quoted forms agree; `$`-prefixed variables rejected | **PASS** |
-| **Test 15** | Grammar gap is rejected | `? :`, `<`, `>=`, `+`, `*`, `.member` parse in the engine's grammar but are rejected here, never approximated | **PASS** |
+| **Test 15** | Grammar gap is rejected | `? :`, `<`, `>=`, `+`, `*`, `.member` parse in the engine's grammar but are rejected here, never approximated; `[`, `{`, `;` are rejected by the engine too | **PASS** |
 
 ### Execution Command
 
@@ -280,7 +288,7 @@ build_feature_conditional_sim.bat
 ```
 
 ```text
- Checks passed: 72 / 72
+ Checks passed: 74 / 74
  ALL 15 / 15 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!
 ```
 

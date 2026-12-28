@@ -345,6 +345,8 @@ void RunTest15_GrammarGapRejected() {
         "m_flRadius + 1",              // additive
         "m_flRadius * 2",              // multiplicative
         "m_bCastShadows.member",       // postfix member access
+        "m_bCastShadows[0]",           // OPEN_BRACKET/CLOSE_BRACKET: lexed, never parsed
+        "{mod:cs2;}",                  // braces and SEMICOLON: lexed, never parsed
     };
     DefinitionContext cs2("cs2");
     for (const char* expr : outside) {
