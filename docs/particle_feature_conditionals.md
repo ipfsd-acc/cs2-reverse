@@ -3,7 +3,8 @@
 > **Binary Target**: `particles.dll` (Base Address: `0x180000000`, Subsystem: `CParticleSystemDefinition`)
 > **Condition Strings**: `0x1804E2F00`, `0x1804E3028`, `0x180522A3F`, `0x180522A60`, `0x1804F0817`
 > **Branch-Name Table**: `engine2.dll` `.data:0x1806B1630` (10 entries)
-> **Language**: `!` / `==` / `!=` / `&&` / `||` over definition fields, `mod` and symbolic constants
+> **Grammar**: ANTLR3-generated lexer and parser, 53 token types
+> **Evaluator**: `ConditionExpression::Compile` `0x18044AD80`, lexer `mTokens` `0x18044C960`
 > **Verification Status**: 13 / 13 Test Suites Verified with MSVC x64 (`/std:c++20 /O2 /EHsc /W4 /WX`) ([`cs2_particle_feature_conditional_sim.cpp`](simulators/cs2_particle_feature_conditional_sim.cpp))
 
 ---
@@ -60,7 +61,96 @@ left4dead2, cs2, csgo, cstrike, dod, hl1mp, tf, hl2mp, dota, citadel
 A condition naming a branch that is absent from the table (e.g. `mod != hlx`) is permanently true in a CS2 build:
 the path is compiled in and unreachable rather than absent.
 
+Variables whose name starts with `$` are rejected before evaluation: the compiler walks the symbol table and
+reports `Disallowed variable name: %s` (`0x18048AF48`). `$` names are reserved for engine-provided variables
+and cannot appear in a definition condition, so such a string never gates anything.
+
 ## 3. Grammar
+
+Conditional strings are not parsed by hand-written code: `particles.dll` links an ANTLR3-generated
+lexer, and the grammar's token table is intact in the image.
+
+| Evidence | Address (build 27459479) |
+| :--- | :--- |
+| `ConditionLexer::mTokens` (1151 bytes, entered through a vtable) | `0x18044C960` |
+| `tokenNames[]`, 53 entries, token types 4..52 | `.data:0x180597F40` |
+| ANTLR `NoViableAltException` template `"1:1: Tokens : ( T__40 | ... )"` | `0x1804CC2E0` |
+| `"lexer->mTokens(): Error: No lexer rules were added"` | `0x1804CF790` |
+
+`mTokens` classifies one character at a time and returns the lexer alternative number; on input it
+cannot match it records error code `3` and position, then returns `-1`. That `-1` is the fail-closed
+path described in §5.
+
+The parse entry point names its top-level rule explicitly, which fixes the grammar root:
+
+```asm
+lea     r8, aExpr            ; "expr"
+mov     r9d, 0A8h            ; rule slot inside the parser object
+call    ConditionExpression::Compile
+```
+
+| Unit | Address | Role |
+| :--- | :--- | :--- |
+| `ExpressionCompiler::Compile` | `0x18044AA90` | builds a text `CUtlBuffer` over the source, compiles rule `expr`, then rejects `$` variables |
+| `ConditionExpression::Compile` | `0x18044AD80` | input stream, lexer, token stream, parser, rule invocation, error-count check |
+| `ConditionLexerNew` | `0x18044FCF0` | allocates the lexer recognizer |
+| `ConditionTokenStreamNew` | `0x180455940` | allocates the token stream |
+| `ConditionParserNew` | `0x180453220` | allocates the parser recognizer and installs `tokenNames[]` |
+| `ConditionParser::expr` | `0x180452D00` | rule at slot `+0xA8`, the grammar root |
+
+### Token inventory
+
+| Type | Token | Type | Token |
+| :--- | :--- | :--- | :--- |
+| 4 / 5 | `OPEN_PAREN` `CLOSE_PAREN` | 27 | `SCOPE_QUALIFIER` (`::`) |
+| 6 | `ID` | 28..30 | `DOUBLE_QUOTE_CHAR` `STRING_CHAR` `SINGLE_QUOTE_CHAR` |
+| 7 / 8 | `LITERAL_TRUE` `LITERAL_FALSE` | 31 / 32 | `NEWLINE` `LINE_CONTINUATION` |
+| 9 / 10 | `POS_INTLITERAL` `POS_FLOATLITERAL` | 33..35 | `ESCAPE_CHAR` `BACKSLASH_CHAR` `ESCAPE_CODE` |
+| 11 / 12 | `DOUBLE_QUOTED_STRING` `SINGLE_QUOTED_STRING` | 36 / 37 | `SINGLE_LINE_COMMENT` `ML_COMMENT` |
+| 13 | `NEGATIVE_TOK` (`-`) | 38 / 39 | `WS` `UNRECOGNIZED` |
+| 14 / 15 | `DOUBLE_AND` `DOUBLE_OR` | 40..45 | `.` `!` `*` `/` `%` `+` |
+| 16..19 | `COMMA` `TOK_COLON` `OPEN_BRACE` `CLOSE_BRACE` | 46..49 | `<` `>` `<=` `>=` |
+| 20..22 | `OPEN_BRACKET` `CLOSE_BRACKET` `SEMICOLON` | 50..52 | `==` `!=` `?` |
+| 23 / 24..26 | `OP_EQUAL` (`=`) `DIGIT` `ID_CHAR` `EXPONENT` | | |
+
+Identifiers are a single `ID` token covering `A`..`z`, so names are caseless at the lexer level.
+`t` and `f` enter the lexer as separate alternatives 23 and 24, which is how `LITERAL_TRUE` and
+`LITERAL_FALSE` are recognised.
+
+### Recovered rule ladder
+
+Every parser rule is a thin function: push a FOLLOW set, call exactly one sub-rule, check the error
+flag, then either rewind or report. Tracing those calls from the root (`tools/ida/trace_rule_chain.py`)
+yields the grammar's precedence ladder, and the FOLLOW set of each sub-rule call names the operator
+that binds at that level.
+
+| Depth | Rule slot | Address | FOLLOW of the sub-rule call | Binds |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `expr` `+0xA8` | `0x180452D00` | `<EOR>` | root |
+| 2 | `ternary` `+0xF8` | `0x180452E20` | `<EOR>`, `'?'` | `cond ? a : b` |
+| 3 | `logical_or` `+0xF0` | `0x180451DB0` | `<EOR>`, `DOUBLE_OR` | `\|\|` |
+| 4 | `logical_and` `+0xE8` | `0x180451250` | `<EOR>`, `DOUBLE_AND` | `&&` |
+| 5 | `equality` `+0xE0` | `0x1804513F0` | `<EOR>`, `'=='`, `'!='` | `==` `!=` |
+| 6 | `relational` `+0xD8` | `0x180452990` | `<EOR>`, `'<'`, `'>'`, `'<='`, `'>='` | `<` `>` `<=` `>=` |
+| 7 | `additive` `+0xD0` | `0x180450F30` | `<EOR>`, `NEGATIVE_TOK`, `'+'` | `+` `-` |
+| 8 | `multiplicative` `+0xC8` | `0x180451A70` | `<EOR>`, `'*'`, `'/'`, `'%'` | `*` `/` `%` |
+| 9 | `unary` `+0xC0` | `0x180453000` | `<EOR>` | prefix `!`, `-` |
+| 10 | `postfix` `+0xB8` | `0x180452800` | `<EOR>`, `'.'` | `.member` |
+| 11 | `primary` `+0xB0` | `0x180452190` | `<EOR>`, `CLOSE_PAREN` | literals, `(` expr `)`, call args |
+| 12 | `arguments` `+0x108` | `0x180451770` | `CLOSE_PAREN`, `COMMA` | comma-separated list |
+| 13 | `argument` `+0x100` | `0x1804516E0` | `<EOR>` | one argument expression |
+
+One shared helper (`0x1800D06A0`) is called once per rule: ANTLR3 runtime glue, not grammar.
+
+Seven rule slots are never reached from the root: `+0x18`, `+0x38`, `+0x58`, `+0x78`, `+0x98`,
+`+0x110`, `+0x118`. They are reachable only from inside the generated rule bodies this trace does
+not descend into (string / number / scope-name handling), and are not part of the decision path for
+any shipped condition.
+
+### Subset implemented here
+
+The parser accepts a full C-like expression language; the conditions actually shipped in this build
+stay inside the boolean core of it:
 
 ```text
 expression := or_expr
@@ -68,14 +158,19 @@ or_expr    := and_expr ( '||' and_expr )*
 and_expr   := equality ( '&&' equality )*
 equality   := unary ( ('==' | '!=') unary )*
 unary      := '!' unary | primary
-primary    := '(' expression ')' | integer | string | identifier
+primary    := '(' expression ')' | literal | identifier
+literal    := 'true' | 'false' | integer | '...' | "..." | float
+identifier := [A-Za-z_][A-Za-z0-9_]* ( '::' [A-Za-z_][A-Za-z0-9_]* )*
 integer    := [0-9][A-Za-z0-9_]*        (decimal or 0x hex)
-string     := '...' | "..."             (no escape sequences)
-identifier := [A-Za-z_][A-Za-z0-9_]*
 ```
 
-Precedence, tightest first: `!` -> `==` / `!=` -> `&&` -> `||`. The grammar is recursive descent, single pass,
-no backtracking; a syntax error invalidates the condition instead of throwing.
+Precedence, tightest first: `!` -> `==` / `!=` -> `&&` -> `||`. Single pass, no backtracking; a
+syntax error invalidates the condition instead of throwing.
+
+`ternary`, `relational`, `additive`, `multiplicative` and `postfix` exist in the grammar but not in
+this evaluator: a condition using `? :`, `<`, `>`, `<=`, `>=`, `+`, `-`, `*`, `/`, `%` or `.` is
+rejected (invalid -> gate false) rather than approximated. Widening to them requires the value model
+and the coercion rule for non-boolean results, which are not recovered yet.
 
 ## 4. Comparison Semantics
 
@@ -155,6 +250,8 @@ in memory.
 | **Test 11** | Whitespace & nesting | tabs/newlines, deep parentheses, `a \|\| b && c` grouping | **PASS** |
 | **Test 12** | Branch table | all 10 entries: `mod != hlx` true everywhere, `mod == csgo` unique | **PASS** |
 | **Test 13** | Condition cache | parse once per distinct string, stable identity, cached programs still evaluate | **PASS** |
+| **Test 14** | Lexer token facts | `LITERAL_TRUE` / `LITERAL_FALSE` are literals, not field lookups; `SCOPE_QUALIFIER` (`::`) joins a name; quoted forms agree; `$`-prefixed variables rejected | **PASS** |
+| **Test 15** | Grammar gap is rejected | `? :`, `<`, `>=`, `+`, `*`, `.member` parse in the engine's grammar but are rejected here, never approximated | **PASS** |
 
 ### Execution Command
 
@@ -164,20 +261,21 @@ build_feature_conditional_sim.bat
 ```
 
 ```text
- Checks passed: 54 / 54
- ALL 13 / 13 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!
+ Checks passed: 72 / 72
+ ALL 15 / 15 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!
 ```
 
 ## 9. Reconstructed Behaviour Not Verified From Bytes
 
-The following is reconstructed from the captured condition strings and Source 2 conventions. Each item is isolated
-behind the public API so it can be corrected once the evaluator routine itself is disassembled:
+Lexing is verified from bytes (§3): token inventory, caseless `ID`, the `true` / `false` keywords, the
+`-1` fail-closed return and the error record. What remains reconstructed is the evaluation layer above
+the parser, each item isolated behind the public API:
 
-1. Operator set and precedence (`!`, `==` / `!=`, `&&`, `||`); no arithmetic, relational or bitwise operators
-   appear in any captured condition.
-2. Kleene semantics for undecidable operands, and fail-closed gating.
-3. Short-circuit evaluation of `&&` / `||`.
-4. Caseless identifier and string comparison.
-5. `InheritableBool` ordinals (`UNSET = 0`, `FALSE = 1`, `TRUE = 2`); they only affect `== <number>` forms, never
-   name-based comparisons.
+1. Kleene semantics for undecidable operands, and propagation of `Unknown` through `!`, `&&`, `||`.
+2. Short-circuit evaluation of `&&` / `||` (observed through lookup counters, not through bytes).
+3. Caseless comparison of identifier spellings and string values at evaluation time.
+4. `InheritableBool` ordinals (`UNSET = 0`, `FALSE = 1`, `TRUE = 2`); they only affect `== <number>`
+   forms, never name-based comparisons.
+5. Parse trees for `<`, `>`, `<=`, `>=`, the arithmetic operators and the ternary `? :` — the grammar
+   accepts them, no shipped condition uses them, so they are rejected rather than implemented.
 6. One compiled condition per distinct condition string, cached per definition.

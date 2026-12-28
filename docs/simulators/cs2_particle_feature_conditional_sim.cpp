@@ -291,6 +291,73 @@ void RunTest13_ConditionCache() {
 
 }  // namespace
 
+void RunTest14_LexerTokenFacts() {
+    PrintTestHeader(14, "Token facts from the generated lexer (tokenNames[] @ 0x180597F40)");
+    DefinitionContext cs2("cs2");
+    cs2.SetCaseBool("m_bRefract", false);
+
+    // LITERAL_TRUE / LITERAL_FALSE are real token types, not field lookups.
+    Check("`true` gates unconditionally", Eval("true", cs2) == Tri::True);
+    Check("`false` gates out", Eval("false", cs2) == Tri::False);
+    Check("`TRUE` is the same token (caseless)", Eval("TRUE", cs2) == Tri::True);
+    Check("`true && mod == cs2` -> TRUE", Eval("true && mod == cs2", cs2) == Tri::True);
+    Check("`false || mod == cs2` -> TRUE", Eval("false || mod == cs2", cs2) == Tri::True);
+    Check("`!false` -> TRUE", Eval("!false", cs2) == Tri::True);
+    Check("`true` is not treated as an unknown field",
+          Eval("true", cs2) == Tri::True && Eval("m_bNoSuchField", cs2) == Tri::Unknown);
+
+    // SCOPE_QUALIFIER: identifiers may be qualified with `::`.
+    cs2.SetCaseBool("feature::enabled", true);
+    Check("`feature::enabled` resolves as one identifier",
+          Eval("feature::enabled", cs2) == Tri::True);
+    Check("`feature::enabled && mod == cs2` -> TRUE",
+          Eval("feature::enabled && mod == cs2", cs2) == Tri::True);
+    Check("unresolved scoped name fails closed",
+          Eval("feature::absent", cs2) != Tri::True);
+
+    // DOUBLE_QUOTED_STRING / SINGLE_QUOTED_STRING are distinct tokens.
+    Check("double-quoted and single-quoted operands compare the same",
+          Eval("mod == \"cs2\"", cs2) == Eval("mod == 'cs2'", cs2));
+
+    // The compiler rejects variables whose name starts with '$'
+    // ("Disallowed variable name: %s", sub_18044AA90).
+    {
+        std::string error;
+        const FeatureCondition dollar = FeatureCondition::Compile("$time == 1", &error);
+        Check("`$`-prefixed variable is rejected", !dollar.IsValid() && !dollar.Gate(cs2));
+        const FeatureCondition plain = FeatureCondition::Compile("time == 1", &error);
+        Check("the same name without `$` parses", plain.IsValid());
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Test 15: constructs the recovered grammar accepts but this evaluator rejects.
+// The parse ladder in particles.dll also defines `? :`, `<`, `>`, `<=`, `>=`,
+// `+`, `-`, `*`, `/`, `%` and `.member`. Their evaluation semantics (value
+// model, coercion of non-boolean results) are not recovered, so the evaluator
+// rejects them instead of approximating: invalid -> gate false.
+// ---------------------------------------------------------------------------
+void RunTest15_GrammarGapRejected() {
+    PrintTestHeader(15, "Grammar constructs outside the implemented subset are rejected");
+    const char* outside[] = {
+        "mod == cs2 ? true : false",   // ternary
+        "m_nLightType >= 2",           // relational
+        "m_flRadius + 1",              // additive
+        "m_flRadius * 2",              // multiplicative
+        "m_bCastShadows.member",       // postfix member access
+    };
+    DefinitionContext cs2("cs2");
+    for (const char* expr : outside) {
+        std::string error;
+        const FeatureCondition program = FeatureCondition::Compile(expr, &error);
+        const bool rejected = !program.IsValid();
+        std::cout << "    \"" << expr << "\" -> " << (rejected ? "rejected" : "ACCEPTED")
+                  << (error.empty() ? "" : (" (" + error + ")").c_str()) << '\n';
+        Check("unsupported grammar construct rejected, gates to false",
+              rejected && !program.Gate(cs2));
+    }
+}
+
 int main() {
     PrintSeparator('=');
     std::cout << " VALVE SOURCE 2: Particle Feature-Conditional Evaluator Simulator\n";
@@ -311,11 +378,13 @@ int main() {
     RunTest11_WhitespaceAndNesting();
     RunTest12_ModNameTable();
     RunTest13_ConditionCache();
+    RunTest14_LexerTokenFacts();
+    RunTest15_GrammarGapRejected();
 
     PrintSeparator('=');
     std::cout << "  Checks passed: " << gPass << " / " << (gPass + gFail) << '\n';
     if (gFail == 0) {
-        std::cout << "  ALL 13 / 13 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!\n";
+        std::cout << "  ALL 15 / 15 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!\n";
     } else {
         std::cout << "  FAILURES: " << gFail << " check(s) failed.\n";
     }
