@@ -216,20 +216,75 @@ Node sizes come from the destructors themselves: each ends in `operator delete(t
 | Class | `sizeof` | Layout |
 | :--- | :--- | :--- |
 | `CGenericExprPart` | `0x10` | `+0x00` vftable, `+0x08` node kind |
-| `CGenericExpr_Binary` | `0x28` | `+0x10` operator code, `+0x18` left, `+0x20` right |
+| `CGenericExpr_Binary` | `0x28` | `+0x10` operator token category, `+0x18` left, `+0x20` right |
 | `CGenericExpr_TernaryConditional` | `0x28` | `+0x10` condition, `+0x18` then-branch, `+0x20` else-branch |
 | `CGenericExpr_Property` | `0x28` | `+0x10` base expression, `+0x18` property name (`CBufferString`) |
 | `CGenericExpr_FunctionCall` | `0x40` | `+0x10` function name (`CBufferString`), `+0x20` argument vector |
 
-The kind field sits in the base class and is written by each constructor; the operator code sits at
-`+0x10` of `Binary` only. Both are plain integers stored inline by the rule that builds the node, so
-`tools/ida/find_node_kinds.py` scans the rule bodies for `mov dword ptr [this+8], imm` and
-`mov dword ptr [this+0x10], imm` to recover the two enums.
+### Value model
+
+Every binary level has the same shape. `additive` (`0x180450F30`) is the reference, and the only
+thing that differs between levels is the filter in front of the loop:
+
+```asm
+cmp     eax, 1Bh                  ; token category of '?'
+jz      short l_ternary
+mov     dword ptr [rbx+8], 1      ; kind = 1 (binary level)
+jmp     short l_build
+l_ternary:
+mov     dword ptr [rbx+8], 2      ; kind = 2 (ternary)
+l_build:
+mov     ecx, 10h                  ; temp: sizeof CGenericExprPart
+call    MemAlloc_AllocFunc
+mov     [rsi+8], eax              ; temp node's kind slot := token CATEGORY, not an opcode
+...
+call    cs:__imp_Imul             ; imul eax, eax, 10   -> category record stride
+mov     edx, [ctx+rdx+30h]        ; 16-byte operator record -> {category_id, kind}
+...
+mov     ecx, 28h                  ; sizeof CGenericExpr_Binary
+call    sub_1800D06A0             ; operator new
+mov     [rax], r15                ; vftable = CGenericExpr_Binary
+mov     dword ptr [rax+8], 1      ; kind = 1
+mov     [rax+10h], edx            ; operator TOKEN CATEGORY, taken from that record
+mov     [rax+18h], left
+mov     [rax+20h], right
+```
+
+The operator set is filtered before the loop: `[category+9] - 4Fh` must be `0` or `20h`, i.e. only
+`NEGATIVE_TOK` (`#13`) and `'+'` (`#45`) keep `additive` looping. Their categories are `0x4F` and
+`0x6F`; the stride is `9` columns, so `category = row * 9 + column` (`7 * 9 + 16 = 79 = 0x4F`,
+`9 * 9 + 30 = 111 = 0x6F`).
+
+Node kinds, from the constructors and the destructors (`??_G`):
+
+| kind | node |
+| :--- | :--- |
+| `0` | `CGenericExprPart` placeholder (also the temp node above) |
+| `1` | `CGenericExpr_Binary` |
+| `2` | `CGenericExpr_TernaryConditional` |
+| `3` | `CGenericExpr_StringLiteral` |
+| `4`..`7` | `CGenericExpr_BoolLiteral` / `IntLiteral` / `FloatLiteral` / `VariableReference` (order not yet pinned) |
+| `8` | `CGenericExpr_Property` |
+| `9` | `CGenericExpr_FunctionCall` |
+
+**There is no private operator enumeration.** An earlier revision of this section listed a table of
+"operator codes" (`+` = 4, `-` = 5, `*` = 14, `&&` = 12, ...) and concluded that the engine keeps its
+own opcode numbering next to the parser's tokens. That is withdrawn: the value written to `[node+0x10]`
+comes from the parser's own token table (`imul eax, eax, 10` on a token-indexed array, then a read from
+`[ctx+rdx+30h]`, a 16-byte record per token holding `{category_id, kind}`), so it is the operator's
+token category, not an opcode. What the bytes pin down is the two categories `additive` accepts,
+`0x4F` (`NEGATIVE_TOK`) and `0x6F` (`'+'`), and the level filter around `0x48..0x4F` (relational) and
+`0x68..0x6F` (additive). A full category table for the remaining operators, and the `4`..`7` ordering
+of the primary literals, are still open.
+
+Beware when scanning: the temp node stores the **token category** in its `+8`, which used to be read as
+a node kind, and the operator field of the real node is never written with an immediate at all — the
+value arrives in a register from the token table. `tools/ida/find_node_kinds.py` therefore reports
+`imul` chains and `cmp` immediates per level routine instead of only immediate stores, and flags
+register stores separately from immediate stores.
 
 One `CGenericExpr_Binary` class serves all six binary levels, so the operator itself is a field, not
-a type. The values of the node-kind field (`+0x8`, `3` for a string literal) and of that operator
-field are not decoded yet; they are only needed if the evaluator is widened beyond the boolean
-subset.
+a type.
 
 ### Subset implemented here
 
