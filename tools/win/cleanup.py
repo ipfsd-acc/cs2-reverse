@@ -40,7 +40,8 @@ KEEP_SIMS = ("cs2_particle_feature_conditional_sim.cpp",
              "README.md")
 KEEP_GAME_FILES = ("game/client/usercmd_wire.cpp",
                    "game/client/usercmd_wire.h",
-                   "game/networksystem/demo_reader.cpp")
+                   "game/networksystem/demo_reader.cpp",
+                   "game/networksystem/demo_reader.h")
 KEEP_GAME_DIRS = ("game/particles",)
 KEEP_DATA = {"data/function_signatures.json"}
 KEEP_TOOLS = ("tools/ida", "tools/win")
@@ -113,7 +114,15 @@ def collect(args):
         path = "game/" + name
         if path in KEEP_GAME_DIRS or path in KEEP_GAME_FILES:
             continue
-        add("inherited-game", path)
+        keep_inside = [f for f in KEEP_GAME_FILES if f.startswith(path + "/")]
+        if os.path.isdir(path) and keep_inside:
+            for dirpath, _, filenames in os.walk(path):
+                for filename in sorted(filenames):
+                    full = os.path.join(dirpath, filename).replace(os.sep, "/")
+                    if full not in KEEP_GAME_FILES:
+                        add("inherited-game", full)
+        else:
+            add("inherited-game", path)
 
     for name in listdir("docs"):
         path = "docs/" + name

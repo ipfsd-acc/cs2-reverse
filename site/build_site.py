@@ -1,20 +1,33 @@
 #!/usr/bin/env python3
-"""cs2-reverse static site: index + HTML, one command.
+"""cs2-reverse static site: index + one hand-editable index.html.
 
-    python site/build_site.py                     # index, then site into site/dist
-    python site/build_site.py --index-only        # only site/data/* (debug)
-    python site/build_site.py --synthetic 21125   # perf check without the database
-    python site/build_site.py --embed --out site/preview   # offline page for previews
+    python site/build_site.py                  # index + index.html in site/dist
+    python site/build_site.py --index-only     # only site/data/* (debug)
+    python site/build_site.py --synthetic 21125
+    python site/build_site.py --split          # data as separate json files
+    python site/build_site.py --template       # rewrite index.html from scratch
 
-Two stages live in this file but stay strictly ordered:
+Two stages, strictly ordered:
 
     stage 1  index   database -> site/data/{manifest,index,bins}
-    stage 2  render  site/data -> site/dist (HTML never touches the database)
+    stage 2  render  site/data -> site/dist (HTML never opens the database)
 
-So the HTML is always built from a finished index and never re-derives it.
+index.html is one file you can open and edit by hand. Only two marked blocks
+belong to the script, everything else is yours:
+
+    <!-- cs2:config:start --> ... <!-- cs2:config:end -->
+        title, subtitle, build id, tab labels, footer text, links
+
+    <!-- cs2:data:start --> ... <!-- cs2:data:end -->
+        the signatures themselves; the script replaces this block and the
+        build id in the config block, and leaves the rest of the file alone
+
+--template throws the existing file away and writes a fresh one.
+--split keeps the old behaviour: index.html plus data/*.json loaded on demand.
 """
 
 import argparse
+import gzip
 import html
 import json
 import os
@@ -24,10 +37,13 @@ import sys
 import time
 
 ROW_HEIGHT = 26
+CONFIG_START, CONFIG_END = "<!-- cs2:config:start -->", "<!-- cs2:config:end -->"
+DATA_START, DATA_END = "<!-- cs2:data:start -->", "<!-- cs2:data:end -->"
+META_START, META_END = "<!-- cs2:meta:start -->", "<!-- cs2:meta:end -->"
 
 
-def slugify(text):
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "doc"
+def slugify(text, fallback="unknown"):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or fallback
 
 
 # ------------------------------------------------------------------- stage 1
@@ -70,13 +86,9 @@ def synthetic(count):
         "name": "%s_%d" % (names[i % len(names)], i),
         "binary": binaries[i % len(binaries)],
         "rva": "0x%08x" % (0x100000 + i * 16),
-        "pattern": "48 89 5C 24 %02X 57 48 83 EC 20 E8 ?? ?? ?? ??",
+        "pattern": "48 89 5C 24 %02X 57 48 83 EC 20 E8 ?? ?? ?? ??" % (i % 256),
         "category": "Test",
     }) for i in range(count)]
-
-
-def slugify(text, fallback="unknown"):
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or fallback
 
 
 def write_index(args):
@@ -90,9 +102,7 @@ def write_index(args):
             return None
         rows = [normalise(raw) for raw in load_db(args.db) if isinstance(raw, dict)]
 
-    os.makedirs(args.data, exist_ok=True)
     os.makedirs(os.path.join(args.data, "bins"), exist_ok=True)
-
     chunks, index, counts = {}, [], {}
     for row in rows:
         index.append([row["name"], row["binary"], row["rva"]])
@@ -140,7 +150,6 @@ def markdown_to_html(source):
     while index < len(lines):
         line, stripped = lines[index], lines[index].strip()
         if stripped.startswith("```"):
-            language = stripped[3:].strip()
             block, index = [], index + 1
             while index < len(lines) and not lines[index].strip().startswith("```"):
                 block.append(lines[index])
@@ -295,23 +304,18 @@ footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d
   font-family:ui-monospace,Consolas,monospace}
 """
 
-APP = """
-<header>
-  <div class="title">cs2-reverse <span>signatures</span></div>
+SHELL = """<header>
+  <div class="title" id="hdr-title"></div>
   <div class="count" id="count"></div>
   <input id="q" type="search" placeholder="search name, binary, rva" autocomplete="off" spellcheck="false">
 </header>
-<nav>
-  <button id="t-sigs" aria-selected="true">Signatures</button>
-  <button id="t-docs" aria-selected="false">Documentation</button>
-  <button id="t-sims" aria-selected="false">Simulators</button>
-</nav>
+<nav id="tabs"></nav>
 <div id="chips"></div>
 <div id="body">
   <div id="listwrap"><div id="spacer"></div></div>
   <aside id="detail"><div class="empty">Select a function.</div></aside>
-  <div class="pane" id="pane-docs"><div class="empty">Loading…</div></div>
-  <div class="pane" id="pane-sims"><div class="empty">Loading…</div></div>
+  <div class="pane" id="pane-0"><div class="empty">Loading…</div></div>
+  <div class="pane" id="pane-1"><div class="empty">Loading…</div></div>
 </div>
 <footer id="foot"></footer>
 """
@@ -320,40 +324,52 @@ SCRIPT = r"""
 (function(){
   "use strict";
   var ROW = %(row)d;
-  var byId = function(id){ return document.getElementById(id); };
+  function byId(id){ return document.getElementById(id); }
+  function parse(id){
+    var node = byId(id);
+    if (!node) return null;
+    try { return JSON.parse(node.textContent); } catch (e) { return null; }
+  }
+  var config = parse("cs2-config") || {};
+  var inlineData = parse("cs2-data") || {};
+  var cache = {};
+  function getJson(url){
+    if (Object.prototype.hasOwnProperty.call(inlineData, url)) return Promise.resolve(inlineData[url]);
+    if (cache[url]) return Promise.resolve(cache[url]);
+    return fetch(url).then(function(r){ return r.json(); })
+                    .then(function(j){ cache[url] = j; return j; });
+  }
+
   var listwrap = byId("listwrap"), spacer = byId("spacer"), detail = byId("detail"),
       q = byId("q"), count = byId("count"), chips = byId("chips"), body = byId("body"),
-      paneDocs = byId("pane-docs"), paneSims = byId("pane-sims"), foot = byId("foot");
+      tabs = byId("tabs"), foot = byId("foot");
+  var panes = [byId("pane-0"), byId("pane-1")];
   var rows = [], keys = [], visible = [], selected = -1, activeBinary = null, tab = "sigs";
-  var cache = {};
+  var titles = config.tabs || ["Signatures", "Documentation", "Simulators"];
 
   function fmt(n){ return n.toLocaleString("ru-RU"); }
   function esc(text){
     return String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   }
-  function getJson(url){
-    if (cache[url]) return Promise.resolve(cache[url]);
-    var inline = window.__DATA__ && window.__DATA__[url];
-    if (inline){ cache[url] = inline; return Promise.resolve(inline); }
-    return fetch(url).then(function(r){ return r.json(); })
-                    .then(function(j){ cache[url] = j; return j; });
-  }
+
+  byId("hdr-title").innerHTML = esc(config.title || "cs2-reverse") + " <span>" +
+                                esc(config.subtitle || "signatures") + "</span>";
 
   function drawList(){
     var height = listwrap.clientHeight, top = listwrap.scrollTop;
     var first = Math.max(0, Math.floor(top / ROW) - 3);
     var last = Math.min(visible.length, first + Math.ceil(height / ROW) + 6);
-    var html = [];
+    var out = [];
     for (var i = first; i < last; i++){
       var r = visible[i];
-      html.push('<div class="row" data-i="' + i + '"' + (i === selected ? ' aria-selected="true"' : '') +
+      out.push('<div class="row" data-i="' + i + '"' + (i === selected ? ' aria-selected="true"' : '') +
         ' style="top:' + (i * ROW) + 'px">' +
         '<span class="name">' + esc(r.n) + '</span>' +
         '<span class="bin">' + esc(r.b) + '</span>' +
         '<span class="rva">' + esc(r.r) + '</span></div>');
     }
     spacer.style.height = (visible.length * ROW) + "px";
-    spacer.innerHTML = html.length ? html.join("") :
+    spacer.innerHTML = out.length ? out.join("") :
       '<div class="empty" style="position:absolute;top:12px">nothing matches</div>';
   }
 
@@ -374,7 +390,7 @@ SCRIPT = r"""
   function openRow(row){
     detail.innerHTML = '<div class="empty">Loading…</div>';
     getJson("data/bins/" + row.s + ".json").then(function(chunk){
-      var info = chunk[row.r] || {};
+      var info = (chunk && chunk[row.r]) || {};
       var out = ["<h2>" + esc(row.n) + "</h2>",
                  '<div class="meta">' + esc(row.b) + " &middot; " + esc(row.r) +
                  (info.c ? " &middot; " + esc(info.c) : "") + "</div>"];
@@ -427,24 +443,21 @@ SCRIPT = r"""
 
   function showTab(name){
     tab = name;
-    byId("t-sigs").setAttribute("aria-selected", name === "sigs");
-    byId("t-docs").setAttribute("aria-selected", name === "docs");
-    byId("t-sims").setAttribute("aria-selected", name === "sims");
+    Array.prototype.forEach.call(tabs.children, function(button){
+      button.setAttribute("aria-selected", button.getAttribute("data-tab") === name);
+    });
     body.classList.toggle("single", name !== "sigs");
     chips.style.display = name === "sigs" ? "" : "none";
-    paneDocs.classList.toggle("on", name === "docs");
-    paneSims.classList.toggle("on", name === "sims");
-    if (name === "docs" && !paneDocs.dataset.done) loadDocs();
-    if (name === "sims" && !paneSims.dataset.done) loadSims();
+    panes[0].classList.toggle("on", name === "docs");
+    panes[1].classList.toggle("on", name === "sims");
+    if (name === "docs" && !panes[0].dataset.done) loadDocs();
+    if (name === "sims" && !panes[1].dataset.done) loadSims();
   }
-  byId("t-sigs").onclick = function(){ showTab("sigs"); };
-  byId("t-docs").onclick = function(){ showTab("docs"); };
-  byId("t-sims").onclick = function(){ showTab("sims"); };
 
   function loadDocs(){
-    paneDocs.dataset.done = "1";
+    panes[0].dataset.done = "1";
     getJson("data/docs.json").then(function(docs){
-      paneDocs.innerHTML = docs.length
+      panes[0].innerHTML = docs.length
         ? '<div class="doclist">' + docs.map(function(d){
             return '<a href="' + d.href + '"><strong>' + esc(d.title) + '</strong>' +
                    '<div class="sub">' + esc(d.file) + '</div></a>'; }).join("") + '</div>'
@@ -452,25 +465,36 @@ SCRIPT = r"""
     });
   }
   function loadSims(){
-    paneSims.dataset.done = "1";
+    panes[1].dataset.done = "1";
     getJson("data/sims.json").then(function(sims){
-      paneSims.innerHTML = sims.length
+      panes[1].innerHTML = sims.length
         ? "<table><thead><tr><th>simulator</th><th>build script</th><th>lines</th></tr></thead><tbody>" +
           sims.map(function(s){
             return '<tr><td class="mono">' + esc(s.file) + '</td><td class="mono">' +
-                   esc(s.build || "—") + "</td><td>" + s.lines + "</td></tr>"; }).join("") +
+                   esc(s.build || "\u2014") + "</td><td>" + s.lines + "</td></tr>"; }).join("") +
           "</tbody></table>"
         : '<div class="empty">no simulators</div>';
     });
   }
 
+  tabs.innerHTML = [["sigs", titles[0]], ["docs", titles[1]], ["sims", titles[2]]]
+    .map(function(pair, i){
+      return '<button data-tab="' + pair[0] + '"' + (i === 0 ? ' aria-selected="true"' : '') +
+             ">" + esc(pair[1]) + "</button>"; }).join("");
+  tabs.addEventListener("click", function(event){
+    var button = event.target.closest("button");
+    if (button) showTab(button.getAttribute("data-tab"));
+  });
+  showTab("sigs");
+
   getJson("data/manifest.json").then(function(manifest){
-    foot.textContent = "build " + manifest.build + " · " + manifest.generated +
-                       " · " + manifest.total + " signatures";
-    var slugs = {}, chipsHtml = ['<button data-bin="" aria-pressed="true">all<b>' +
-                                 fmt(manifest.total) + "</b></button>"];
+    var build = manifest.build || config.build || "unknown";
+    foot.textContent = (config.footer ? config.footer + " · " : "") +
+      "build " + build + " · " + manifest.generated + " · " + fmt(manifest.total) + " signatures";
+    if (!config.build) config.build = build;
+    var chipsHtml = ['<button data-bin="" aria-pressed="true">all<b>' +
+                     fmt(manifest.total) + "</b></button>"];
     manifest.binaries.forEach(function(b){
-      slugs[b.name] = b.slug;
       chipsHtml.push('<button data-bin="' + esc(b.name) + '" aria-pressed="false">' +
                      esc(b.name) + "<b>" + fmt(b.count) + "</b></button>");
     });
@@ -478,62 +502,125 @@ SCRIPT = r"""
     chips.addEventListener("click", function(event){
       var button = event.target.closest("button");
       if (!button) return;
-      var value = button.getAttribute("data-bin");
-      activeBinary = value || null;
+      activeBinary = button.getAttribute("data-bin") || null;
       Array.prototype.forEach.call(chips.children, function(child){
         child.setAttribute("aria-pressed", child === button ? "true" : "false");
       });
       filter();
     });
-    return getJson("data/index.json").then(function(index){ return {manifest: manifest, index: index}; });
-  }).then(function(bundle){
     var slugs = {};
-    bundle.manifest.binaries.forEach(function(b){ slugs[b.name] = b.slug; });
-    for (var i = 0; i < bundle.index.length; i++){
-      var r = bundle.index[i];
-      rows.push({n: r[0], b: r[1], r: r[2], s: slugs[r[1]] || "unknown"});
-      keys.push((r[0] + " " + r[1] + " " + r[2]).toLowerCase());
-    }
-    filter();
+    manifest.binaries.forEach(function(b){ slugs[b.name] = b.slug; });
+    return getJson("data/index.json").then(function(index){
+      for (var i = 0; i < index.length; i++){
+        var r = index[i];
+        rows.push({n: r[0], b: r[1], r: r[2], s: slugs[r[1]] || "unknown"});
+        keys.push((r[0] + " " + r[1] + " " + r[2]).toLowerCase());
+      }
+      filter();
+    });
   });
 })();
-""" % {"row": ROW_HEIGHT}
+""" % {"row": ROW_HEIGHT }
 
 
-def page(title, body, script=""):
+def document(title, config_json, data_json, script):
     return """<!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>%s</title>
+<!-- cs2:meta:start -->
 <style>%s</style>
+<!-- cs2:meta:end -->
 </head><body>
 %s
-%s
+<!-- cs2:config:start -->
+<script type="application/json" id="cs2-config">%s</script>
+<!-- cs2:config:end -->
+<!-- cs2:data:start -->
+<script type="application/json" id="cs2-data">%s</script>
+<!-- cs2:data:end -->
+<script>%s</script>
 </body></html>
-""" % (html.escape(title), STYLE, body, script)
+""" % (html.escape(title), STYLE, SHELL, config_json, data_json, script)
+
+
+def replace_block(source, start, end, payload):
+    pattern = re.compile(re.escape(start) + r".*?" + re.escape(end), re.S)
+    if not pattern.search(source):
+        return source
+    return pattern.sub(lambda _: start + payload + end, source, count=1)
+
+
+def extract_block(source, start, end):
+    match = re.search(re.escape(start) + r"(.*?)" + re.escape(end), source, re.S)
+    return match.group(1) if match else ""
+
+
+def render_index(out_dir, title, config, data, force_template):
+    """single hand-editable page: only the config and data blocks are rewritten"""
+    path = os.path.join(out_dir, "index.html")
+    data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    if os.path.exists(path) and not force_template:
+        source = open(path, encoding="utf-8").read()
+        existing = extract_block(source, CONFIG_START, CONFIG_END)
+        merged = config
+        try:
+            found = json.loads(re.sub(r"^\s*<script[^>]*>|</script>\s*$", "", existing.strip(),
+                                      flags=re.S)) if existing.strip() else {}
+            if isinstance(found, dict) and found:
+                merged = dict(found)
+                merged["build"] = config["build"]
+                merged["generated"] = config["generated"]
+                for key, value in config.items():
+                    merged.setdefault(key, value)
+        except (ValueError, TypeError):
+            pass
+        config_json = json.dumps(merged, ensure_ascii=False, indent=2)
+        patched = replace_block(source, CONFIG_START, CONFIG_END,
+                                "\n<script type=\"application/json\" id=\"cs2-config\">%s</script>\n"
+                                % config_json)
+        patched = replace_block(patched, DATA_START, DATA_END,
+                                "\n<script type=\"application/json\" id=\"cs2-data\">%s</script>\n"
+                                % data_json)
+        if patched != source:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(patched)
+            return path, True
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(document(title, json.dumps(config, ensure_ascii=False, indent=2),
+                              data_json, SCRIPT))
+    return path, False
 
 
 def build(args):
-    data_dir = args.data
-    manifest_path = os.path.join(data_dir, "manifest.json")
+    manifest_path = os.path.join(args.data, "manifest.json")
     if not os.path.exists(manifest_path):
-        print("no index at %s -- run site/build_index.py first" % manifest_path, file=sys.stderr)
+        print("no index at %s -- run without --no-index first" % manifest_path, file=sys.stderr)
         return 1
     manifest = json.load(open(manifest_path, encoding="utf-8"))
+    index = json.load(open(os.path.join(args.data, "index.json"), encoding="utf-8"))
 
-    out = args.out
-    if os.path.isdir(out) and not args.keep:
-        shutil.rmtree(out)
-    os.makedirs(os.path.join(out, "data", "bins"), exist_ok=True)
-    os.makedirs(os.path.join(out, "docs"), exist_ok=True)
+    out_dir = args.out
+    if os.path.isdir(out_dir) and not args.keep:
+        for sub in ("docs", "data"):
+            path = os.path.join(out_dir, sub)
+            if os.path.isdir(path):
+                shutil.rmtree(path)
+        if args.template and os.path.exists(os.path.join(out_dir, "index.html")):
+            os.remove(os.path.join(out_dir, "index.html"))
+    if args.split:
+        os.makedirs(os.path.join(out_dir, "data", "bins"), exist_ok=True)
+    os.makedirs(os.path.join(out_dir, "docs"), exist_ok=True)
 
-    for name in ("manifest.json", "index.json"):
-        shutil.copy(os.path.join(data_dir, name), os.path.join(out, "data", name))
+    bins = {}
     for entry in manifest["binaries"]:
-        source = os.path.join(data_dir, "bins", entry["slug"] + ".json")
+        source = os.path.join(args.data, "bins", entry["slug"] + ".json")
         if os.path.exists(source):
-            shutil.copy(source, os.path.join(out, "data", "bins", entry["slug"] + ".json"))
+            chunk = json.load(open(source, encoding="utf-8"))
+            bins[entry["slug"]] = chunk
+            if args.split:
+                shutil.copy(source, os.path.join(out_dir, "data", "bins", entry["slug"] + ".json"))
 
     docs = []
     if os.path.isdir(args.docs):
@@ -545,8 +632,12 @@ def build(args):
             slug = slugify(name[:-3], "doc")
             body = '<article><a class="back" href="../index.html">&#8592; back</a>%s</article>' % \
                    markdown_to_html(source)
-            with open(os.path.join(out, "docs", slug + ".html"), "w", encoding="utf-8") as handle:
-                handle.write(page(title, body))
+            with open(os.path.join(out_dir, "docs", slug + ".html"), "w", encoding="utf-8") as handle:
+                handle.write("""<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>%s</title><style>%s</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px">%s</main></body></html>""" % (html.escape(title), STYLE, body))
             docs.append({"title": title, "file": name, "href": "docs/%s.html" % slug})
 
     sims = []
@@ -555,44 +646,47 @@ def build(args):
         for name in sorted(os.listdir(args.sims)):
             if not name.endswith(".cpp"):
                 continue
-            stem = name[:-4]
-            key = stem.split("_")[-2] if stem.count("_") > 2 else stem.split("_")[-1]
+            key = name[:-4].split("_")[-2] if name[:-4].count("_") > 2 else name[:-4].split("_")[-1]
             script = next((b for b in builds if key and key in b), "")
             with open(os.path.join(args.sims, name), encoding="utf-8", errors="replace") as handle:
                 lines = sum(1 for _ in handle)
             sims.append({"file": name, "build": script, "lines": lines})
 
-    with open(os.path.join(out, "data", "docs.json"), "w", encoding="utf-8") as handle:
-        json.dump(docs, handle, ensure_ascii=False, separators=(",", ":"))
-    with open(os.path.join(out, "data", "sims.json"), "w", encoding="utf-8") as handle:
-        json.dump(sims, handle, ensure_ascii=False, separators=(",", ":"))
+    payload = {
+        "data/manifest.json": manifest,
+        "data/index.json": index,
+        "data/docs.json": docs,
+        "data/sims.json": sims,
+    }
+    if not args.split:
+        payload.update({"data/bins/%s.json" % slug: chunk for slug, chunk in bins.items()})
+    if args.split:
+        for key, value in (("manifest.json", manifest), ("index.json", index),
+                           ("docs.json", docs), ("sims.json", sims)):
+            with open(os.path.join(out_dir, "data", key), "w", encoding="utf-8") as handle:
+                json.dump(value, handle, ensure_ascii=False, separators=(",", ":"))
+    config = {
+        "title": args.title,
+        "subtitle": args.subtitle,
+        "build": args.build,
+        "generated": manifest["generated"],
+        "tabs": [args.tab_sigs, args.tab_docs, args.tab_sims],
+        "footer": args.footer,
+    }
+    path, patched = render_index(out_dir, "%s %s" % (args.title, args.subtitle),
+                                 config, payload if not args.split else {}, args.template)
 
-    payload = {}
-    if args.embed:
-        payload["data/manifest.json"] = manifest
-        payload["data/index.json"] = json.load(open(os.path.join(data_dir, "index.json"), encoding="utf-8"))
-        payload["data/docs.json"] = docs
-        payload["data/sims.json"] = sims
-        for entry in manifest["binaries"]:
-            path = os.path.join(data_dir, "bins", entry["slug"] + ".json")
-            if os.path.exists(path):
-                payload["data/bins/%s.json" % entry["slug"]] = json.load(open(path, encoding="utf-8"))
-    js = "<script>window.__DATA__=%s;%s</script>" % (
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":")) if payload else "{}", SCRIPT)
-    with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as handle:
-        handle.write(page("cs2-reverse signatures", APP, js))
-
-    index_size = os.path.getsize(os.path.join(out, "data", "index.json"))
+    size = os.path.getsize(path)
+    gzipped = len(gzip.compress(open(path, "rb").read(), 9))
     print("signatures : %d in %d binaries" % (manifest["total"], len(manifest["binaries"])))
     print("docs       : %d" % len(docs))
     print("simulators : %d" % len(sims))
-    page_size = os.path.getsize(os.path.join(out, "index.html"))
-    print("index.html : %.1f KB %s" % (
-        page_size / 1024,
-        "(data embedded)" if payload else "+ index.json %.0f KB on demand" % (index_size / 1024)))
-    if page_size > 2 * 1024 * 1024:
-        print("warning    : embedded page is %.1f MB -- --embed is meant for previews only, "
-              "ship the build without it" % (page_size / (1024 * 1024)), file=sys.stderr)
+    print("index.html : %.2f MB raw / %.2f MB gzip, one request per visit%s" % (
+        size / 1048576, gzipped / 1048576, " (blocks updated in place)" if patched else ""))
+    if args.split:
+        print("data       : separate json files under data/ (%d requests)" % (len(bins) + 3))
+    else:
+        print("data       : embedded, nothing else is fetched")
     return 0
 
 
@@ -607,8 +701,15 @@ def main():
     parser.add_argument("--synthetic", type=int, default=0, help="N fake rows, no database")
     parser.add_argument("--index-only", action="store_true", help="stage 1 only")
     parser.add_argument("--no-index", action="store_true", help="stage 2 on an existing index")
-    parser.add_argument("--embed", action="store_true", help="inline data (offline/preview)")
+    parser.add_argument("--split", action="store_true", help="data as separate json files")
+    parser.add_argument("--template", action="store_true", help="rewrite index.html from scratch")
     parser.add_argument("--keep", action="store_true", help="do not wipe the output directory")
+    parser.add_argument("--title", default="cs2-reverse")
+    parser.add_argument("--subtitle", default="signatures")
+    parser.add_argument("--footer", default="")
+    parser.add_argument("--tab-sigs", default="Signatures")
+    parser.add_argument("--tab-docs", default="Documentation")
+    parser.add_argument("--tab-sims", default="Simulators")
     args = parser.parse_args()
 
     manifest = None

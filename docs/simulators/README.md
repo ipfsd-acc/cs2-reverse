@@ -25,7 +25,6 @@ This directory contains 28 standalone, zero-dependency C++20 simulation testbenc
 | [`cs2_bullet_penetration_sim.cpp`](cs2_bullet_penetration_sim.cpp) | [`build_penetration_sim.bat`](build_penetration_sim.bat) | Ballistic Penetration | [`ballistic_penetration_physics.md`](../ballistic_penetration_physics.md) | Multi-material entry/exit ray tracing, kinetic dissipation ODE, armor mitigation jump table |
 | [`cs2_weapon_spread_recoil_sim.cpp`](cs2_weapon_spread_recoil_sim.cpp) | [`build_weapon_spread_sim.bat`](build_weapon_spread_sim.bat) | Weapon Spread & Recoil | [`16_weapon_inaccuracy_and_recoil_decay.md`](../16_weapon_inaccuracy_and_recoil_decay.md) | Inaccuracy decay curves, damped harmonic punch spring, Box-Muller Gaussian circular spread |
 | [`cs2_spatial_audio_sim.cpp`](cs2_spatial_audio_sim.cpp) | [`build_spatial_audio_sim.bat`](build_spatial_audio_sim.bat) | Spatial Audio & HRTF | [`spatial_audio_acoustics.md`](../spatial_audio_acoustics.md) | Steam Audio ray acoustics, binaural HRTF convolution, air absorption octave EQ, occlusion culling |
-| [`cs2_particle_feature_conditional_sim.cpp`](cs2_particle_feature_conditional_sim.cpp) | [`build_feature_conditional_sim.bat`](build_feature_conditional_sim.bat) | Feature-Conditional Expressions | [`particle_feature_conditionals.md`](../particle_feature_conditionals.md) | ANTLR token inventory, condition parser/evaluator, `mod` gating, tri-state inheritables, short-circuit, fail-closed (14 suites, 65 checks) |
 | [`cs2_particle_engine_sim.cpp`](cs2_particle_engine_sim.cpp) | [`build_particle_engine_sim.bat`](build_particle_engine_sim.bat) | Compute Particle Engine | [`particle_system_architecture.md`](../particle_system_architecture.md) | SIMD vector particle integration, operator dependency graphs, bounded sphere culling |
 | [`cs2_kv3_deserializer_sim.cpp`](cs2_kv3_deserializer_sim.cpp) | [`build_kv3_deserializer_sim.bat`](build_kv3_deserializer_sim.bat) | KeyValues3 Parser | [`kv3_resource_system.md`](../kv3_resource_system.md) | Binary KV3 block decompression (LZ4 / ZSTD), text format serialization, type reflection table |
 | [`cs2_network_delta_sim.cpp`](cs2_network_delta_sim.cpp) | [`build_network_delta_sim.bat`](build_network_delta_sim.bat) | Network Delta Codec | [`network_entity_delta_codec.md`](../network_entity_delta_codec.md) | Sparse property index encoding, baseline delta difference compression, worker bitstream merge |
@@ -37,7 +36,6 @@ This directory contains 28 standalone, zero-dependency C++20 simulation testbenc
 | [`cs2_econ_item_wear_sim.cpp`](cs2_econ_item_wear_sim.cpp) | [`build_econ_item_wear_sim.bat`](build_econ_item_wear_sim.bat) | Skin Wear & Float Math | [`12_binary_patch_diffing_and_version_archiving.md`](../12_binary_patch_diffing_and_version_archiving.md) | IEEE-754 wear float interpolation, wear tier classification thresholds, pattern seed derivation |
 | [`cs2_movement_edgebug_jumpbug_sim.cpp`](cs2_movement_edgebug_jumpbug_sim.cpp) | [`build_edgebug_sim.bat`](build_edgebug_sim.bat) | Edge Bug & Jump Bug Physics | [`03_subtick_usercmd_and_prediction.md`](../03_subtick_usercmd_and_prediction.md) | Sub-tick jump impulse damage cancellation, non-standable ledge `ClipVelocity` deflection |
 | [`test_sdk_game_integration.cpp`](test_sdk_game_integration.cpp) | [`build_sdk_game_integration.bat`](build_sdk_game_integration.bat) | SDK Master Test Suite | [`20_source2_reconstructed_sdk_architecture.md`](../20_source2_reconstructed_sdk_architecture.md) | Comprehensive cross-module integration test uniting `sdk/` and `game/` C++20 clean-room headers |
-| [`cs2_demo_replay_sim.cpp`](cs2_demo_replay_sim.cpp) | [`build_demo_replay_sim.bat`](build_demo_replay_sim.bat) | Match Recording Container & Sub-Tick Replay | [`03_subtick_usercmd_and_prediction.md`](../03_subtick_usercmd_and_prediction.md) | `PBDEMS2` container framing, Snappy block round-trip (incl. zero-length blocks), `EDemoCommand` frame accounting, sub-tick `when` reconstruction and `(tick + when) * tickInterval` event timeline, on-disk round-trip, truncated-stream safety |
 
 ---
 
@@ -46,12 +44,10 @@ This directory contains 28 standalone, zero-dependency C++20 simulation testbenc
 All simulators are self-contained single translation units with zero third-party dependencies (no Boost, GLM, DirectX SDK, or protobuf libraries required).
 
 ### Using the Automated Batch Runners
-Run the corresponding `.bat` file from an x64 Native Tools Command Prompt (any installed
-Visual Studio edition), or use `build_all_sims.bat`, which locates `vcvars64.bat` through
-`vswhere` and builds every suite:
+Run the corresponding `.bat` file from an x64 Native Tools Command Prompt for VS 2022:
 ```cmd
 cd docs\simulators
-build_all_sims.bat
+build_subtick_sim.bat
 ```
 
 ### Manual Compilation via MSVC (Command Line)
