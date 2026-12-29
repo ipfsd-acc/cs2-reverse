@@ -8,7 +8,7 @@
 
 // ============================================================================
 // Source 2 Reconstructed SDK - NetMessages & Entity State Serialization
-// Target Build: 2026-10-25_26144732 (CS2 Update Archive)
+// Target Build: 2026-12-17_27459479 (CS2 Update Archive)
 // Architecture: x86-64 (MSVC ABI)
 // Binary: networksystem.dll, engine2.dll, client.dll
 // Reconstructed via Ghidra Static Disassembly & Binary RTTI Analysis

@@ -10,7 +10,7 @@
 
 // ============================================================================
 // Source 2 Reconstructed SDK - Phase 3: Input, Commands & Subtick Timing
-// Target Build: 2026-10-25_26144732 (CS2 Update Archive)
+// Target Build: 2026-12-17_27459479 (CS2 Update Archive)
 // Architecture: x86-64 (MSVC ABI)
 // Reconstructed & Verified via Static RTTI, Protobuf Descriptors & Disassembly
 // ============================================================================

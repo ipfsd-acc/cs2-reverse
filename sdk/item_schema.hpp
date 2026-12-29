@@ -15,7 +15,7 @@
 
 // ============================================================================
 // Source 2 Reverse Engineered SDK - Phase 5: Economy & Item Schema Pipeline
-// Target Build: 2026-10-25_26144732 (CS2 Update Archive)
+// Target Build: 2026-12-17_27459479 (CS2 Update Archive)
 // Architecture: x86-64 (MSVC ABI)
 // Binary: client.dll (Base: 0x180000000)
 // Verified via Ghidra Static Decompilation & Schema Reflection

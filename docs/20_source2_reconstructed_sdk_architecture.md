@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-To support reverse engineering, simulation testing, and modding on Counter-Strike 2, we authoritatively reversed and reconstructed a production-ready, compilable **C++20 SDK** directly from the synchronized x64 PE binaries (`2026-10-25_26144732`).
+To support reverse engineering, simulation testing, and modding on Counter-Strike 2, we authoritatively reversed and reconstructed a production-ready, compilable **C++20 SDK** directly from the synchronized x64 PE binaries (`2026-12-17_27459479`).
 
 The resulting SDK header suite resides under `sdk/` and enforces strict memory-safety and layout guarantees:
 - **`sdk/interfaces_registry.hpp`**: Multi-binary `CreateInterface` registry linked list walk, engine clients, cvar managers, memory allocators, and subsystem interface definitions with verified virtual method table RVAs.
@@ -38,7 +38,7 @@ struct InterfaceReg {
 static_assert(sizeof(InterfaceReg) == 0x18);
 ```
 
-### 1.2 Authoritative Interface Directory (Target Build: 26144732)
+### 1.2 Authoritative Interface Directory (Target Build: 27459479)
 Discovered via MSVC x64 RTTI Complete Object Locators and `CreateInterface` export tables:
 
 | Binary | Interface Token | VTable RVA | Methods | Class Symbol / RTTI Descriptor |
@@ -73,6 +73,52 @@ Discovered via MSVC x64 RTTI Complete Object Locators and `CreateInterface` expo
 | `server.dll` | `Source2Server001` | `+0x1996698` | 105 | `.?AVCSource2Server@@` |
 
 ---
+
+### 1.3 Two Layers: `game/` and `sdk/`
+
+The repository keeps the same structures in two places on purpose, and the direction between them is
+one-way.
+
+| Layer | Role | Size | Depends on |
+| :--- | :--- | :--- | :--- |
+| `game/` | reconstruction per binary (`client.dll`, `server.dll`, `particles.dll`, ...), what the engine actually does | 123 files, 26 757 lines | nothing |
+| `sdk/` | flat, header-only API for a consumer: one `#include "cs2_sdk.hpp"`, phases 0..7 | 27 files, 7 857 lines | nothing |
+| `sdk/game_bridge.hpp` | the only unit that knows both: includes `../game/...` and converts `sdk::X` -> `shared::X` | 1 file | `game/` + `sdk/` |
+
+`game/` never includes `sdk/`. A consumer writes against `sdk::` and crosses into engine structures at
+the boundary:
+
+```cpp
+#include "sdk/cs2_sdk.hpp"
+#include "game/shared/schema_classes/schema_classes.h"
+
+const sdk::CEntityHandle sdkHandle{42, 1};
+const shared::CEntityHandle gameHandle = bridge::ToGame(sdkHandle);
+assert(gameHandle.GetEntryIndex() == 42 && gameHandle.GetSerialNumber() == 1);
+```
+
+`game/` is authoritative. Where the two layers disagree, `sdk/` is what gets fixed.
+
+### Duplication inventory
+
+Measured over the tree: **81 type names are declared in both layers**, 18 of those are declared more
+than once inside a layer (`CGameEntitySystem` 3x across `game/client/entity_system.h`,
+`sdk/entity_system.hpp`, `sdk/interfaces_registry.hpp`; `CCSPlayerController` 3x; `CEntityHandle` 4x
+counting `sdk`), and 45 differ in member or constant naming. The differences are naming-level, not
+layout-level:
+
+| type | `sdk/` | `game/` | layout |
+| :--- | :---: | :---: | :--- |
+| `CEntityHandle` | 4 | 4 | identical size; `m_Value` + 15/17 bitfield vs `m_uValue` + `ENT_ENTRY_MASK` |
+| `Vector3` / `QAngle` | 12 / 12 | 12 / 12 | identical |
+| `CTransform` | 32 | 32 | identical |
+| `VMatrix` | 64 | 64 | identical |
+
+So layout drift is not currently a problem, and `docs/simulators/test_sdk_game_integration.cpp` now
+asserts it at compile time (`static_assert(sizeof(sdk::X) == sizeof(shared::X))` for the five bridge
+types) instead of leaving it to a comment. Name drift remains: `sdk/` and `game/` spell the same fields
+differently (`m_Value` vs `m_uValue`, `kEntEntryMask` vs `ENT_ENTRY_MASK`), which is why the bridge
+maps them by hand rather than by `reinterpret_cast`.
 
 ## 2. Phase 1: Runtime SchemaSystem (`schemasystem.dll`)
 

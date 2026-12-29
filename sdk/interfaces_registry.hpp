@@ -6,7 +6,7 @@
 
 // ============================================================================
 // Source 2 Reverse Engineered SDK - Phase 0: Multi-Binary Interfaces Registry
-// Target Build: 2026-10-25_26144732 (CS2 Update Archive)
+// Target Build: 2026-12-17_27459479 (CS2 Update Archive)
 // Architecture: x86-64 (MSVC ABI)
 // Reconstructed & Authoritatively Verified via Static RTTI & VTable Analysis
 // ============================================================================

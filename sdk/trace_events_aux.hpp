@@ -9,7 +9,7 @@
 
 // ============================================================================
 // Source 2 Reconstructed SDK - Phase 4: World Tracing, Events & Auxiliary Data
-// Target Build: 2026-10-25_26144732 (CS2 Update Archive)
+// Target Build: 2026-12-17_27459479 (CS2 Update Archive)
 // Architecture: x86-64 (MSVC ABI)
 // Language Standard: C++20 (/std:c++20 /W4 /WX)
 //

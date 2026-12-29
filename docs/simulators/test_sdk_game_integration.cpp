@@ -56,6 +56,16 @@ int main() {
     std::cout << " Validating Seamless Interop: sdk/ <---> game/ (C++20)\n";
     std::cout << "=================================================================\n\n";
 
+    // Layout parity: the two layers declare the same structures independently, so the
+    // only thing keeping them honest is this comparison. game/ is authoritative; if a
+    // size ever disagrees, sdk/ is wrong.
+    static_assert(sizeof(sdk::Vector3) == sizeof(shared::Vector3D), "Vector3 layout drift");
+    static_assert(sizeof(sdk::QAngle) == sizeof(shared::QAngle), "QAngle layout drift");
+    static_assert(sizeof(sdk::CTransform) == sizeof(shared::CTransform), "CTransform layout drift");
+    static_assert(sizeof(sdk::VMatrix) == sizeof(shared::VMatrix), "VMatrix layout drift");
+    static_assert(sizeof(sdk::CEntityHandle) == sizeof(shared::CEntityHandle), "CEntityHandle layout drift");
+    static_assert(sizeof(sdk::CEntityHandle) == 4, "CEntityHandle must stay a 32-bit packed handle");
+
     // -------------------------------------------------------------------------
     // Test 1: Zero-Cost Bi-directional Type Adapters
     // -------------------------------------------------------------------------
