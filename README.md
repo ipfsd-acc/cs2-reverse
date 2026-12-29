@@ -6,15 +6,15 @@
 [![C++20](https://img.shields.io/badge/standard-C%2B%2B20-blue.svg?logo=c%2B%2B)](#)
 [![Compiler](https://img.shields.io/badge/compiler-MSVC%20x64%20(%2Fstd%3Ac%2B%2B20)-informational.svg)](#)
 [![Simulators](https://img.shields.io/badge/simulators-10%20Live%20Suites-brightgreen.svg)](#)
-[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-brightgreen.svg)](https://hanzkii.github.io/cs2-reverse/)
-[![Static API](https://img.shields.io/badge/API-Static%20JSON%20v1-blueviolet.svg)](https://hanzkii.github.io/cs2-reverse/api/v1/sdk.json)
+[![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-brightgreen.svg)](https://ipfsd-acc.github.io/cs2-reverse/)
+<!--[![Static API](https://img.shields.io/badge/API-Static%20JSON%20v1-blueviolet.svg)](https://hanzkii.github.io/cs2-reverse/api/v1/sdk.json)-->
 
-> 🌐 **Interactive Documentation & Visualizers Portal**: [**https://hanzkii.github.io/cs2-reverse/**](https://hanzkii.github.io/cs2-reverse/)  
+> **Interactive Documentation & Visualizers Portal**: [**https://ipfsd-acc.github.io/cs2-reverse/**](https://ipfsd-acc.github.io/cs2-reverse/)  
 > Features 10 live interactive Web visualizers (Sub-Tick prediction, Multi-Material Bullet Penetration, Lag Compensation Unlag, Rubikon BVH Raymarching, Volumetric Smoke Voxel Carving, Two-Bone IK, and Recoil Decay), 34-binary Source 2 module catalog, canonical function signature registry, dual-mode C++20 SDK viewer, and full architecture reports with KaTeX math and Mermaid diagrams.
 
 ---
 
-## 📊 Estimated Reverse-Engineering Progress
+## Estimated Reverse-Engineering Progress
 
 > [!NOTE]
 > *Because Counter-Strike 2 comprises ~120 MB of compiled machine code across 34 core match execution binaries (out of ~102 total shipping engine, tooling, and vendor DLLs), completion percentages represent empirical telemetry tracking across reverse-engineered reflection tables, ABI vtables, competitive math routines, and modular SDK reconstructions.*
@@ -50,12 +50,12 @@
 
 ---
 
-## 📖 About This Project
+## About This Project
 
 **cs2-reverse** is an authoritative, ground-truth technical knowledge base and reconstructed clean-room SDK for Valve's **Source 2** engine as implemented in **Counter-Strike 2**.
 
 Key pillars of this project include:
-1. **Zero Dynamic Injection / Pure Static Analysis**: No game process hooks, DLL injection, dynamic memory modification, or anti-cheat circumvention. All research is performed against static PE binaries on disk using **NSA Ghidra** paired with **Google DeepMind Antigravity** via MCP.
+1. **Zero Dynamic Injection / Pure Static Analysis**: No game process hooks, DLL injection, dynamic memory modification, or anti-cheat circumvention. All research is performed against static PE binaries on disk using **NSA Ghidra** and **Hex-Rays IDA**.
 2. **Unified C++20 Engineering Standard**: All reconstructed code across `sdk/`, `game/`, and `docs/simulators/` strictly adheres to **pure ISO C++20** compiled with MSVC x64 (`/std:c++20 /O2 /EHsc /W4 /WX`) with zero external third-party dependencies.
 3. **10 Standalone Mathematical Simulators**: Reconstructed algorithms (Sub-Tick prediction, Rubikon physics raycasting, volumetric smoke voxel grids, bullet penetration ODEs, and bone hierarchy forward kinematics) are provably verified with standalone C++20 runners and interactive web canvas visualizers.
 4. **Static AI & Modding API**: Machine-readable JSON endpoints (`docs/api/v1/`) and LLM discovery documents (`llms.txt`, `llms-full.txt`) powering automated agentic analysis and modding workflows.
@@ -63,23 +63,7 @@ Key pillars of this project include:
 
 ---
 
-## 🤖 Engineering Environment: Antigravity + Ghidra MCP
-
-This repository is developed using an autonomous pair-programming pipeline combining **Google DeepMind's Antigravity** with **NSA Ghidra** through the **Model Context Protocol (MCP)**:
-
-- **Google Antigravity Agentic Workflow**:
-  - Autonomous reasoning, static decompilation tracing, mathematical modeling, and documentation bundling.
-  - Custom Source 2 skill ([`.agents/skills/source2-sdk/`](.agents/skills/source2-sdk/)) providing ground-truth memory structures, AlliedModders `s2sdk` virtual method tables, and Valve Developer Community (VDC) architecture references.
-- **NSA Ghidra + Ghidra MCP Server Bridge**:
-  - Centralized Ghidra project database (`CS2.gpr`) synchronizing disassembly, symbol tables, and data types across all 34 Counter-Strike 2 binaries.
-  - High-throughput bi-directional MCP server allowing the AI agent to:
-    - Query symbols, decompile functions, trace cross-references (`xrefs`), and inspect control-flow graphs directly on demand.
-    - Analyze virtual method tables (VTables) and reconstruct clean-room C++ implementations without manual copy-paste bottlenecks.
-    - Extract, pad, and verify canonical IDA/Ghidra byte signatures (AOB) against baseline binaries.
-
----
-
-## 🔍 Reverse Engineering Methodology
+## Reverse Engineering Methodology
 
 Our reverse-engineering approach is strictly **static binary analysis** and **clean-room reconstruction**:
 
@@ -104,7 +88,7 @@ Our reverse-engineering approach is strictly **static binary analysis** and **cl
 
 ---
 
-## 🧩 Architecture: `sdk/` vs `game/` Integration
+## Architecture: `sdk/` vs `game/` Integration
 
 The repository implements a two-tier, zero-copy architecture that integrates public headers with modular engine services:
 
@@ -142,9 +126,8 @@ flowchart LR
 
 ---
 
-## 📚 External Reference Frameworks & Skills
+## External Reference Frameworks & Skills
 
 To accelerate reverse-engineering precision and cross-reference stripped binary VTables:
 - **[AlliedModders s2sdk](https://github.com/alliedmodders/s2sdk)**: Unofficial Source 2 SDK providing community-maintained C++ header structures, entity handle bitmasks (`0x7FFF` index, 17-bit serial), SchemaSystem classes, and virtual method orders across `tier0`, `engine2`, `entity2`, `schemasystem`, and `vphysics2`.
 - **[Valve Developer Community: Source 2](https://developer.valvesoftware.com/wiki/Source_2)**: Architectural documentation covering sub-tick input sampling, Rubikon physics, Sound Operator System (SOS), Panorama UI, and compiled asset structures.
-- **Antigravity Custom Skill (`source2-sdk`)**: Formalized into [`.agents/skills/source2-sdk/SKILL.md`](.agents/skills/source2-sdk/SKILL.md) for automated lookup of VTable indices, struct offsets, and memory signatures.
