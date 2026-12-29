@@ -1,86 +1,115 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Valve Source 2 Reconstructed SDK Architecture &amp; C++20 Header Suite</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>Valve Source 2 Reconstructed SDK Architecture &amp; C++20 Header Suite</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>Valve Source 2 Reconstructed SDK Architecture &amp; C++20 Header Suite</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>Valve Source 2 Reconstructed SDK Architecture &amp; C++20 Header Suite</h1>
 <h2>Executive Summary</h2>
-<p>To support reverse engineering, simulation testing, and modding on Counter-Strike 2, we authoritatively reversed and reconstructed a production-ready, compilable <strong>C++20 SDK</strong> directly from the synchronized x64 PE binaries (<code>2026-10-25_26144732</code>).</p>
+<p>To support reverse engineering, simulation testing, and modding on Counter-Strike 2, we authoritatively reversed and reconstructed a production-ready, compilable <strong>C++20 SDK</strong> directly from the synchronized x64 PE binaries (<code>2026-12-17_27459479</code>).</p>
 <p>The resulting SDK header suite resides under <code>sdk/</code> and enforces strict memory-safety and layout guarantees:</p>
 <ul><li><strong><code>sdk/interfaces_registry.hpp</code></strong>: Multi-binary <code>CreateInterface</code> registry linked list walk, engine clients, cvar managers, memory allocators, and subsystem interface definitions with verified virtual method table RVAs.</li><li><strong><code>sdk/schema_system.hpp</code></strong>: Authoritative runtime reflection structures (<code>CSchemaType</code>, <code>SchemaClassFieldData_t</code>, <code>CSchemaClassInfo</code>, <code>CSchemaSystemTypeScope</code>) with compile-time MurmurHash2 routines.</li><li><strong><code>sdk/entity_system.hpp</code></strong>: 2D entity chunk page-table architecture (<code>m_EntityChunks</code>), <code>0x70</code>-byte <code>CEntityIdentity</code> layout, <code>CEntityHandle</code> 15-bit index / 17-bit serial bitfields, and local player resolvers.</li><li><strong><code>sdk/client_classes.hpp</code></strong>: Fully resolved client-side class layouts (<code>C_BaseEntity</code>, <code>C_BaseModelEntity</code>, <code>CCSPlayerController</code>, <code>C_CSPlayerPawn</code>, <code>CSkeletonInstance</code>, <code>CModelState</code>, weapon/item/observer services, <code>C_PlantedC4</code>) with zero unverified <code>void*</code> placeholders.</li></ul>
 <p>All headers are compiled cleanly with <strong>MSVC v19.51+ (<code>/std:c++20 /EHsc /W4 /WX</code>)</strong> and validated via <code>static_assert(sizeof(...) == ...)</code> and <code>static_assert(offsetof(...) == ...)</code>.</p>
@@ -88,12 +117,12 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <h2>1. Phase 0: Multi-Binary <code>CreateInterface</code> Registry Walk</h2>
 <h3>1.1 Linked List Topology (<code>InterfaceReg</code>)</h3>
 <p>Every Source 2 engine module exports <code>CreateInterface(const char<em> pName, int</em> pReturnCode)</code>. The export walks an internal singly-linked list of <code>InterfaceReg</code> nodes:</p>
-<pre class="code" data-lang="mermaid"><code>flowchart LR
+<pre><code>flowchart LR
     Head[&quot;s_pInterfaceRegs (BSS)&quot;] --&gt; Node1[&quot;InterfaceReg Node 1\nm_pName: &#x27;Source2EngineToClient001&#x27;\nm_CreateFn: 0x78ab0&quot;]
     Node1 --&gt; Node2[&quot;InterfaceReg Node 2\nm_pName: &#x27;NetworkClientService_001&#x27;\nm_CreateFn: 0x1bf4b0&quot;]
     Node2 --&gt; Node3[&quot;InterfaceReg Node 3\nm_pName: &#x27;GameResourceServiceClientV001&#x27;\nm_CreateFn: 0x1ab6e0&quot;]
     Node3 --&gt; NodeN[&quot;... -&gt; nullptr&quot;]</code></pre>
-<pre class="code" data-lang="cpp"><code>using InstantiateInterfaceFn = void* (*)();
+<pre><code>using InstantiateInterfaceFn = void* (*)();
 
 struct InterfaceReg {
     InstantiateInterfaceFn m_CreateFn; // +0x00: Function returning interface pointer
@@ -101,16 +130,33 @@ struct InterfaceReg {
     InterfaceReg*          m_pNext;    // +0x10: Next registry node in DLL
 };
 static_assert(sizeof(InterfaceReg) == 0x18);</code></pre>
-<h3>1.2 Authoritative Interface Directory (Target Build: 26144732)</h3>
+<h3>1.2 Authoritative Interface Directory (Target Build: 27459479)</h3>
 <p>Discovered via MSVC x64 RTTI Complete Object Locators and <code>CreateInterface</code> export tables:</p>
 <table><thead><tr><th>Binary</th><th>Interface Token</th><th>VTable RVA</th><th>Methods</th><th>Class Symbol / RTTI Descriptor</th></tr></thead><tbody><tr><td><code>engine2.dll</code></td><td><code>Source2EngineToClient001</code></td><td><code>+0x5d5c38</code></td><td>185</td><td><code>.?AVCEngineClient@@</code></td></tr><tr><td><code>engine2.dll</code></td><td><code>NetworkClientService_001</code></td><td><code>+0x613ac8</code></td><td>64</td><td><code>.?AVCNetworkClientService@@</code></td></tr><tr><td><code>engine2.dll</code></td><td><code>GameResourceServiceClientV001</code></td><td><code>+0x60e7c8</code></td><td>182</td><td><code>.?AVCGameResourceService@@</code></td></tr><tr><td><code>engine2.dll</code></td><td><code>EngineServiceMgr001</code></td><td><code>+0x61efb0</code></td><td>249</td><td><code>.?AVCEngineServiceMgr@@</code></td></tr><tr><td><code>engine2.dll</code></td><td><code>Source2EngineToServer001</code></td><td><code>+0x5dd1c0</code></td><td>149</td><td><code>.?AVCEngineServer@@</code></td></tr><tr><td><code>tier0.dll</code></td><td><code>VEngineCvar007</code></td><td><code>+0x313208</code></td><td>48</td><td><code>.?AVCCvar@@</code></td></tr><tr><td><code>tier0.dll</code></td><td><code>g_pMemAlloc</code> (<code>IMemAlloc</code>)</td><td><code>+0x3277d0</code></td><td>85</td><td><code>.?AVCMemAllocStandard@@</code> (Export <code>+0x3ac458</code>)</td></tr><tr><td><code>inputsystem.dll</code></td><td><code>InputSystemVersion001</code></td><td><code>+0x393e0</code></td><td>106</td><td><code>.?AVCInputSystem@@</code></td></tr><tr><td><code>inputsystem.dll</code></td><td><code>InputStackSystemVersion001</code></td><td><code>+0x37910</code></td><td>30</td><td><code>.?AVCInputStackSystem@@</code></td></tr><tr><td><code>filesystem_stdio.dll</code></td><td><code>VFileSystem017</code></td><td><code>+0x1b0ca0</code></td><td>140</td><td><code>.?AVCFileSystem_Stdio@@</code></td></tr><tr><td><code>schemasystem.dll</code></td><td><code>SchemaSystem_001</code></td><td><code>+0x58598</code></td><td>222</td><td><code>.?AVCSchemaSystem@@</code></td></tr><tr><td><code>rendersystemdx11.dll</code></td><td><code>RenderDeviceMgr001</code></td><td><code>+0x3f5f98</code></td><td>58</td><td><code>.?AVCRenderDeviceMgrDx11@@</code></td></tr><tr><td><code>rendersystemdx11.dll</code></td><td><code>RenderDevice001</code></td><td><code>+0x3f40e8</code></td><td>291</td><td><code>.?AVCRenderDeviceDx11@@</code></td></tr><tr><td><code>materialsystem2.dll</code></td><td><code>VMaterialSystem2_001</code></td><td><code>+0x12d920</code></td><td>57</td><td><code>.?AVCMaterialSystem2@@</code></td></tr><tr><td><code>scenesystem.dll</code></td><td><code>SceneSystem_002</code></td><td><code>+0x5f17c0</code></td><td>199</td><td><code>.?AVCSceneSystem@@</code></td></tr><tr><td><code>meshsystem.dll</code></td><td><code>MeshSystem001</code></td><td><code>+0x1548d0</code></td><td>47</td><td><code>.?AVCMeshSystem@@</code></td></tr><tr><td><code>animationsystem.dll</code></td><td><code>AnimationSystem_001</code></td><td><code>+0x7232e0</code></td><td>224</td><td><code>.?AVCAnimationSystem@@</code></td></tr><tr><td><code>worldrenderer.dll</code></td><td><code>WorldRendererMgr001</code></td><td><code>+0x1a61c0</code></td><td>104</td><td><code>.?AVCWorldRendererMgr@@</code></td></tr><tr><td><code>particles.dll</code></td><td><code>ParticleSystemMgr003</code></td><td><code>+0x4d7ff0</code></td><td>64</td><td><code>.?AVCParticleSystemMgr@@</code></td></tr><tr><td><code>vphysics2.dll</code></td><td><code>VPhysics2Interface_001</code></td><td><code>+0x3fbf50</code></td><td>178</td><td><code>.?AVCVPhysics2Interface@@</code></td></tr><tr><td><code>networksystem.dll</code></td><td><code>NetworkSystemVersion001</code></td><td><code>+0x23a798</code></td><td>64</td><td><code>.?AVCNetworkSystem@@</code></td></tr><tr><td><code>soundsystem.dll</code></td><td><code>SoundSystem001</code></td><td><code>+0x4918c8</code></td><td>135</td><td><code>.?AVCSoundSystem@@</code></td></tr><tr><td><code>panorama.dll</code></td><td><code>PanoramaUIEngine001</code></td><td><code>+0x4c22e0</code></td><td>18</td><td><code>.?AVCPanoramaUIEngine@@</code></td></tr><tr><td><code>pulse_system.dll</code></td><td><code>PulseSystem_001</code></td><td><code>+0x19cf98</code></td><td>77</td><td><code>.?AVCPulseSystem@@</code></td></tr><tr><td><code>localize.dll</code></td><td><code>Localize_001</code></td><td><code>+0x4d058</code></td><td>115</td><td><code>.?AVCLocalize@@</code></td></tr><tr><td><code>matchmaking.dll</code></td><td><code>MatchFramework_001</code></td><td><code>+0x1604f8</code></td><td>30</td><td><code>.?AVCMatchFramework@@</code></td></tr><tr><td><code>client.dll</code></td><td><code>Source2Client002</code></td><td><code>+0x1c65030</code></td><td>240</td><td><code>.?AVCSource2Client@@</code></td></tr><tr><td><code>server.dll</code></td><td><code>Source2Server001</code></td><td><code>+0x1996698</code></td><td>105</td><td><code>.?AVCSource2Server@@</code></td></tr></tbody></table>
 <hr>
+<h3>1.3 Two Layers: <code>game/</code> and <code>sdk/</code></h3>
+<p>The repository keeps the same structures in two places on purpose. <code>sdk/</code> is a facade, <code>game/</code> is the record of what the binaries actually do; where they disagree, <code>game/</code> wins.</p>
+<table><thead><tr><th>Layer</th><th>Role</th><th>Size</th><th>Depends on</th></tr></thead><tbody><tr><td><code>game/</code></td><td>reconstruction per binary (<code>client.dll</code>, <code>server.dll</code>, <code>particles.dll</code>, ...), what the engine actually does</td><td>123 files, 26 757 lines</td><td>4 <code>sdk/</code> headers (data types it reuses)</td></tr><tr><td><code>sdk/</code></td><td>flat, header-only API for a consumer: one <code>#include &quot;cs2_sdk.hpp&quot;</code>, phases 0..7</td><td>27 files, 7 857 lines</td><td>nothing</td></tr><tr><td><code>sdk/game_bridge.hpp</code></td><td>the only unit that knows both: 44 <code>#include &quot;../game/...&quot;</code> lines and <code>sdk::X</code> &lt;-&gt; <code>shared::X</code> conversion</td><td>1 file</td><td><code>game/</code> + <code>sdk/</code></td></tr></tbody></table>
+<p>The dependency is therefore <strong>not</strong> one-way, and the exceptions are few enough to list: <code>game/</code> pulls a type out of <code>sdk/</code> in four places — <code>game/client/inventory_schema.h</code> (<code>sdk/item_schema.hpp</code>), <code>game/navsystem/pathfinder.h</code> (<code>sdk/navmesh.hpp</code>), <code>game/networksystem/entity_delta_codec.h</code> (<code>sdk/netmessages.hpp</code>) and <code>game/panorama/panorama_engine.h</code> (<code>../../sdk/panorama.hpp</code>). In each case the reconstructed header builds on already-declared <code>sdk::</code> types (<code>CEconItemDefinition</code>, <code>CNavMesh</code>, <code>CSVCMsg_PacketEntities</code>, <code>CUIPanel</code>) instead of restating them. The namespaces differ (<code>cs2::sdk</code> vs <code>cs2::navsystem</code>, <code>cs2::shared</code>, ...), so both directions compile clean: <code>g++ -std=c++20 -fsyntax-only -D__fastcall= -I. &lt;header&gt;</code> passes for all of them, including <code>sdk/game_bridge.hpp</code> and <code>sdk/cs2_sdk.hpp</code> as standalone translation units.</p>
+<p>That inversion is the thing to watch: the day a <code>game/</code> header starts <em>defining</em> behaviour in terms of <code>sdk/</code> rather than just naming a struct, the facade has become a dependency and it has to be cut. A consumer writes against <code>sdk::</code> and crosses into engine structures at the boundary:</p>
+<pre><code>#include &quot;sdk/cs2_sdk.hpp&quot;
+#include &quot;game/shared/schema_classes/schema_classes.h&quot;
+
+const sdk::CEntityHandle sdkHandle{42, 1};
+const shared::CEntityHandle gameHandle = bridge::ToGame(sdkHandle);
+assert(gameHandle.GetEntryIndex() == 42 &amp;&amp; gameHandle.GetSerialNumber() == 1);</code></pre>
+<p><code>game/</code> is authoritative. Where the two layers disagree, <code>sdk/</code> is what gets fixed.</p>
+<h3>Duplication inventory</h3>
+<p>Measured over the tree: <strong>81 type names are declared in both layers</strong>, 18 of those are declared more than once inside a layer (<code>CGameEntitySystem</code> 3x across <code>game/client/entity_system.h</code>, <code>sdk/entity_system.hpp</code>, <code>sdk/interfaces_registry.hpp</code>; <code>CCSPlayerController</code> 3x; <code>CEntityHandle</code> 4x counting <code>sdk</code>), and 45 differ in member or constant naming. The differences are naming-level, not layout-level:</p>
+<table><thead><tr><th>type</th><th><code>sdk/</code></th><th><code>game/</code></th><th>layout</th></tr></thead><tbody><tr><td><code>CEntityHandle</code></td><td>4</td><td>4</td><td>identical size; <code>m_Value</code> + 15/17 bitfield vs <code>m_uValue</code> + <code>ENT_ENTRY_MASK</code></td></tr><tr><td><code>Vector3</code> / <code>QAngle</code></td><td>12 / 12</td><td>12 / 12</td><td>identical</td></tr><tr><td><code>CTransform</code></td><td>32</td><td>32</td><td>identical</td></tr><tr><td><code>VMatrix</code></td><td>64</td><td>64</td><td>identical</td></tr></tbody></table>
+<p>One part of the facade carries no weight yet: <code>sdk/include/**</code> (14 files, 2 483 lines, 32 % of <code>sdk/</code>) is a per-subsystem alias layer whose headers only do <code>#include &quot;game/.../x.h&quot;</code> plus <code>namespace sdk::x = ...</code>. Nothing includes them — only docs 21-25 link to them by path. They stay as long as the documentation points at them, but they are the first thing to drop if <code>sdk/</code> has to shrink.</p>
+<p>So layout drift is not currently a problem, and <code>docs/simulators/test_sdk_game_integration.cpp</code> now asserts it at compile time (<code>static_assert(sizeof(sdk::X) == sizeof(shared::X))</code> for the five bridge types) instead of leaving it to a comment. Name drift remains: <code>sdk/</code> and <code>game/</code> spell the same fields differently (<code>m_Value</code> vs <code>m_uValue</code>, <code>kEntEntryMask</code> vs <code>ENT_ENTRY_MASK</code>), which is why the bridge maps them by hand rather than by <code>reinterpret_cast</code>.</p>
 <h2>2. Phase 1: Runtime SchemaSystem (<code>schemasystem.dll</code>)</h2>
 <h3>2.1 Virtual Methods &amp; MurmurHash2 Lookups</h3>
 <p><code>ISchemaSystem</code> allows runtime query of any class or member descriptor registered by loaded DLLs:</p>
 <ul><li><strong><code>ISchemaSystem::FindTypeScopeForModule</code></strong>:</li><li>Slot 13 (RVA <code>0x11350</code>): Resolves module type scope by ASCII name string (<code>&quot;client.dll&quot;</code>).</li><li>Slot 14 (RVA <code>0x11510</code>): Overloaded query accepting pre-hashed scope identifiers.</li><li><strong><code>CSchemaSystemTypeScope::FindDeclaredClass</code></strong>:</li><li>Slot 2 (RVA <code>0x162B0</code>): Indirect resolution storing into <code>CSchemaClassBinding</code>.</li><li>Slot 24 (RVA <code>0x10460</code>): Hash lookup in scope table (<code>this + 0x560</code>).</li><li>Slot 25 (RVA <code>0x10380</code>): Computes 32-bit MurmurHash2 (<code>seed = len ^ 0xbaadfeed</code>, <code>m = 0x5bd1e995</code>) and calls Slot 24.</li></ul>
 <h3>2.2 Reconstructed Schema Layouts</h3>
-<pre class="code" data-lang="cpp"><code>struct SchemaClassFieldData_t {
+<pre><code>struct SchemaClassFieldData_t {
     const char*   m_pszName;                   // +0x00: Field name string
     CSchemaType*  m_pType;                     // +0x08: Runtime type descriptor
     std::int32_t  m_nSingleInheritanceOffset;  // +0x10: Byte offset within class instance
@@ -139,7 +185,7 @@ static_assert(sizeof(CSchemaClassInfo) == 0x68);</code></pre>
 <h2>3. Phase 1: Client Entity System Architecture (<code>client.dll</code>)</h2>
 <h3>3.1 2D Chunk Page-Table Resolution Arithmetic</h3>
 <p>Source 2 manages up to 32,768 entities (<code>0x8000</code>) without contiguous monolithic array reallocations by maintaining a two-level chunked page table at <code>CGameEntitySystem + 0x10</code>:</p>
-<pre class="code" data-lang="mermaid"><code>flowchart TD
+<pre><code>flowchart TD
     Handle[&quot;CEntityHandle (32-bit)\nIndex: handle &amp; 0x7FFF\nSerial: handle &gt;&gt; 15&quot;]
     Handle --&gt; Split{&quot;Index Splitting&quot;}
     Split --&gt;|&quot;chunk = index &gt;&gt; 9 (0..63)&quot;| ChunkIdx[&quot;m_EntityChunks[chunk] (+0x10)&quot;]
@@ -152,7 +198,7 @@ static_assert(sizeof(CSchemaClassInfo) == 0x68);</code></pre>
     Validate --&gt;|Mismatch| Null[&quot;nullptr (Entity Stale / Desynced)&quot;]</code></pre>
 <h3>3.2 <code>CEntityIdentity</code> Structure (<code>0x70</code> Bytes)</h3>
 <p>Disassembled from <code>client.dll + 0x15d1be</code> (<code>imul rax, rdx, 0x70</code>):</p>
-<pre class="code" data-lang="cpp"><code>class CEntityIdentity {
+<pre><code>class CEntityIdentity {
 public:
     CEntityInstance*  m_pEntity;              // +0x00: Instantiated entity object
     void*             m_pClassInfo;           // +0x08: Schema class info descriptor
@@ -188,7 +234,7 @@ static_assert(sizeof(CEntityIdentity) == 0x70);</code></pre>
 <h2>5. Phase 2: Camera, Models, Rendering &amp; Materials (<code>sdk/render_scene_material.hpp</code>)</h2>
 <h3>5.1 4x4 View-Projection Matrix (<code>VMatrix</code>) &amp; World-to-Screen</h3>
 <ul><li><strong>Global ViewMatrix Array</strong>: <code>client.dll + 0x256cfe0</code> (VA: <code>0x18256cfe0</code>)</li><li><strong>Engine ViewMatrix Helper</strong>: Disassembled at <code>client.dll + 0xc14fb0</code>:</li></ul>
-<pre class="code" data-lang="asm"><code>  movsxd rax, ecx           ; ecx = view index (0 = local player view)
+<pre><code>  movsxd rax, ecx           ; ecx = view index (0 = local player view)
   lea rcx, [rip + 0x1958026]; 0x18256cfe0 (&amp;g_pViewMatrix[0])
   shl rax, 6                ; rax = index * 64 bytes (sizeof(VMatrix))
   add rax, rcx              ; rax = &amp;g_pViewMatrix[index]
@@ -208,7 +254,7 @@ static_assert(sizeof(CEntityIdentity) == 0x70);</code></pre>
 <ul><li><strong>Global Instance Pointer</strong>: <code>client.dll + 0x0223dc00</code> (VA: <code>0x18223dc00</code>)</li><li><strong>Static Instance</strong>: <code>client.dll + 0x0257d780</code> (VA: <code>0x18257d780</code>)</li><li><strong>Canonical Getter</strong>: <code>GetCSGOInput()</code> at <code>client.dll + 0x00ce37a0</code></li><li><strong>Class VTable</strong>: <code>client.dll + 0x01c9fa58</code> (33 virtual slots; destructor at Slot 0 <code>client.dll + 0x00cde340</code>)</li><li><strong>Allocation Footprint</strong>: Exactly <code>0xc20</code> bytes (3,104 bytes in decimal)</li><li><strong>Sub-Tick Storage Buffer</strong>:</li><li><code>m_nSubtickMoveStepCount</code>: <code>+0x284</code> (number of hardware/motion input slices recorded in current frame)</li><li><code>m_SubtickMoveSteps</code>: <code>+0x288</code> (fixed capacity 32 elements, 32 bytes per step, total <code>0x400</code> / 1,024 bytes)</li><li><code>m_angViewAngles</code>: <code>+0x688</code> (<code>QAngle</code>)</li><li><code>m_flSubtickAccumulator</code>: <code>+0x918</code> (<code>float</code>)</li><li><strong>Circular Command Buffer Hierarchy</strong>:</li><li>Command Manager maintains 150 circular command slots (<code>0x96</code>) of 152 bytes (<code>0x98</code> per <code>CUserCmd</code>) indexed via <code>sequence_number % 150</code>.</li><li>Sub-tick history ring buffer tracks 64 circular slots indexed via <code>seq &amp; 0x3F</code>.</li></ul>
 <h3>6.2 <code>CreateMove</code> Virtual Dispatcher &amp; Signature</h3>
 <ul><li><strong>VTable Slot</strong>: <strong>Slot 5</strong> (<code>vtable[5]</code>)</li><li><strong>Method RVA</strong>: <code>client.dll + 0x00b66c20</code> (VA: <code>0x180b66c20</code>)</li><li><strong>Calling Convention &amp; Signature</strong>:</li></ul>
-<pre class="code" data-lang="cpp"><code>  bool __fastcall CCSGOInput::CreateMove(
+<pre><code>  bool __fastcall CCSGOInput::CreateMove(
       CCSGOInput* this,           // rcx: Singleton instance pointer
       std::int32_t nSlot,         // edx: Split-screen player slot (0 = primary)
       bool bActive                // r8b: Input activation flag
@@ -245,7 +291,7 @@ static_assert(sizeof(CEntityIdentity) == 0x70);</code></pre>
 <p>The reconstructed master SDK umbrella (<code>sdk/cs2_sdk.hpp</code>) brings together all reversed phases:</p>
 <ul><li>Phase 0: <code>interfaces_registry.hpp</code> (28 subsystem interfaces)</li><li>Phase 1: <code>schema_system.hpp</code>, <code>entity_system.hpp</code>, <code>client_classes.hpp</code></li><li>Phase 2: <code>render_scene_material.hpp</code> (VMatrix, CViewRender, hitboxes)</li><li>Phase 3: <code>input_usercmd.hpp</code> (CCSGOInput, CUserCmd, Protobuf wire format, subtick)</li><li>Phase 4: <code>trace_events_aux.hpp</code> (CGameTraceManager, IGameEventManager2, SoundOpSystem, VData)</li></ul>
 <p>All headers compile cleanly with strict compiler flags under standard MSVC C++20:</p>
-<pre class="code" data-lang="cmd"><code>cl /std:c++20 /EHsc /W4 /WX /c test_master_sdk.cpp</code></pre>
+<pre><code>cl /std:c++20 /EHsc /W4 /WX /c test_master_sdk.cpp</code></pre>
 <p>Every struct is backed by compile-time <code>static_assert(sizeof(...) == ...)</code> and <code>static_assert(offsetof(...) == ...)</code>, guaranteeing 100% byte-accurate alignment and zero undefined behavior.</p>
 <hr>
 <h2>9. Seamless SDK (<code>sdk/</code>) &amp; Engine Subsystems (<code>game/</code>) Integration</h2>
@@ -257,10 +303,10 @@ static_assert(sizeof(CEntityIdentity) == 0x70);</code></pre>
 <h3>9.2 Verification Harness</h3>
 <p>The full end-to-end integration is verified via:</p>
 <ul><li><strong>Test Runner</strong>: <a href="simulators/test_sdk_game_integration.cpp"><code>docs/simulators/test_sdk_game_integration.cpp</code></a></li><li><strong>Build Script</strong>: <a href="simulators/build_sdk_game_integration.bat"><code>docs/simulators/build_sdk_game_integration.bat</code></a></li></ul>
-<pre class="code" data-lang="cmd"><code>cd docs/simulators
+<pre><code>cd docs/simulators
 build_sdk_game_integration.bat</code></pre>
 <p>Output:</p>
-<pre class="code"><code>=================================================================
+<pre><code>=================================================================
  VALVE SOURCE 2: Master SDK and Game Subsystem Integration (C++20)
 =================================================================
 [Test 1] Testing Bi-directional Math &amp; Handle Adapters...
@@ -276,6 +322,4 @@ build_sdk_game_integration.bat</code></pre>
 
 =================================================================
  ALL SDK &amp; GAME SUBSYSTEM INTEGRATION TESTS PASSED (100% C++20)!
-=================================================================</code></pre></article>
-
-</body></html>
+=================================================================</code></pre></article></main></body></html>

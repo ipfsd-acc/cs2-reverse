@@ -1,90 +1,119 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Counter-Strike 2 (Source 2) - Data-Driven Particle Architecture &amp; Compute Operators (`particles.dll`)</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>Counter-Strike 2 (Source 2) - Data-Driven Particle Architecture &amp; Compute Operators (particles.dll)</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>Counter-Strike 2 (Source 2) - Data-Driven Particle Architecture &amp; Compute Operators (<code>particles.dll</code>)</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>Counter-Strike 2 (Source 2) - Data-Driven Particle Architecture &amp; Compute Operators (<code>particles.dll</code>)</h1>
 <blockquote><strong>Binary Target</strong>: <code>particles.dll</code> (Base Address: <code>0x180000000</code>, Subsystem: <code>CParticleSystemMgr</code>) <strong>Key Subsystems</strong>: <code>CParticleCollection</code>, <code>CParticleSystemDefinition</code>, <code>IParticleEmitter</code>, <code>IParticleInitializer</code>, <code>IParticleOperator</code>, <code>IParticleRenderer</code> <strong>Mathematical Formulations</strong>: Symplectic Euler ODE Integration, Divergence-Free 3D Curl Turbulence Vector Fields ($\nabla \cdot \mathbf{v}_{\text{curl}} = 0$), Toroidal Vortex Ring Angular Momentum &amp; Circulation ($\Gamma$), Rubikon Half-Space &amp; 3D AABB Bounding Restitution &amp; Friction Impulse <strong>Verification Status</strong>: 11 / 11 Test Suites Verified with MSVC x64 (<code>/std:c++20 /O2 /EHsc /W4 /WX</code>) (<a href="simulators/cs2_particle_engine_sim.cpp"><code>cs2_particle_engine_sim.cpp</code></a>)</blockquote>
 <hr>
 <h2>1. Subsystem Architecture &amp; Execution Model</h2>
 <p>In Source 2 (<code>particles.dll</code>), visual dynamics—such as muzzle flashes, vapor trails, bullet impacts, debris dispersion, and smoke bursts—are simulated via a fully data-driven, graph-directed particle engine. Unlike legacy engines where particle dynamics were hard-coded into dedicated entity classes, Source 2 decouples particle definitions into declarative resource definitions (<code>.vpcf</code> files compiled into compiled binary blocks), evaluated frame-by-frame or sub-tick by sub-tick by modular operator pipelines.</p>
 <h3>1.1 Architectural Topology</h3>
-<pre class="code" data-lang="mermaid"><code>flowchart TD
+<pre><code>flowchart TD
     subgraph Host [&quot;Game Client / Server Subsystems&quot;]
         EHandle[&quot;Entity Attachment / World Spatial Query&quot;]
         DeltaT[&quot;Sub-Tick dt Elapsed Time&quot;]
@@ -123,7 +152,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <h2>2. Structure of Arrays (SoA) SIMD Memory Layout</h2>
 <h3>2.1 The Cache Penalty of Legacy AoS</h3>
 <p>Legacy engines (including Source 1 early branches) organized particles using an <strong>Array of Structures (AoS)</strong>:</p>
-<pre class="code" data-lang="cpp"><code>// Legacy Array of Structures (AoS) - Cache Inefficient
+<pre><code>// Legacy Array of Structures (AoS) - Cache Inefficient
 struct LegacyParticle_t {
     Vector3 m_vPosition;     // 12 bytes
     Vector3 m_vVelocity;     // 12 bytes
@@ -136,7 +165,7 @@ struct LegacyParticle_t {
 <p>When an operator updates only velocity or position, the CPU is forced to load all 52 bytes of each particle into cache lines (L1/L2), resulting in over 70% cache line bandwidth waste. Furthermore, hardware SIMD vector units (AVX2 256-bit or AVX-512 512-bit) cannot stream contiguous coordinates without expensive gather/scatter vector instructions.</p>
 <h3>2.2 Source 2 Aligned Structure of Arrays (SoA)</h3>
 <p><code>CParticleCollection</code> in <code>particles.dll</code> organizes particle attributes into contiguous, independently aligned channel arrays. Each channel stream is padded and aligned to <strong>64-byte boundaries</strong> (matching x86-64 CPU cache lines and AVX-512 register widths).</p>
-<pre class="code"><code>+-----------------------------------------------------------------------------------------+
+<pre><code>+-----------------------------------------------------------------------------------------+
 | Channel 0:  m_pPosX          | [ x_0,  x_1,  x_2,  x_3, ...  x_N ] (64-byte aligned)   |
 | Channel 1:  m_pPosY          | [ y_0,  y_1,  y_2,  y_3, ...  y_N ] (64-byte aligned)   |
 | Channel 2:  m_pPosZ          | [ z_0,  z_1,  z_2,  z_3, ...  z_N ] (64-byte aligned)   |
@@ -203,7 +232,7 @@ struct LegacyParticle_t {
 <p>$$\alpha(u) = \begin{cases} \frac{u}{u_{\text{fade\_in}}} \cdot \alpha_0 &amp; 0 \le u &lt; u_{\text{fade\_in}} \\[6pt] \alpha_0 &amp; u_{\text{fade\_in}} \le u \le u_{\text{fade\_out}} \\[6pt] \frac{1 - u}{1 - u_{\text{fade\_out}}} \cdot \alpha_0 &amp; u_{\text{fade\_out}} &lt; u &lt; 1.0 \\[6pt] 0 &amp; u \ge 1.0 \quad (\text{Expired}) \end{cases}$$</p>
 <h4>$O(1)$ Array Compaction (Zero Dynamic Reallocation)</h4>
 <p>When a particle reaches $u \ge 1.0$, removing it must not incur an $O(N)$ memory shift. <code>CParticleCollection::KillParticle</code> executes an unordered swap with the last active element:</p>
-<pre class="code"><code>Before Kill(index = 2):
+<pre><code>Before Kill(index = 2):
 Index:     0       1      [2]      3       4 (Last)
 Tag:     [100]   [200]  [DEAD]   [400]   [500]      (m_nActive = 5)
 
@@ -214,7 +243,7 @@ Tag:     [100]   [200]   [500]   [400]              (m_nActive = 4)</code></pre>
 <hr>
 <h2>4. Hardware Dynamic Vertex Buffer Layout</h2>
 <p>For GPU submission, <code>CParticleRendererSprite</code> transforms active SoA particles into camera-facing billboard quad vertex streams.</p>
-<pre class="code" data-lang="cpp"><code>#pragma pack(push, 1)
+<pre><code>#pragma pack(push, 1)
 struct ParticleQuadVertex {
     Vector3D  m_vPosition;  // 12 bytes (x, y, z world coordinates)
     Vector2D  m_vTexCoord;  // 8 bytes (u, v texture coordinates)
@@ -233,15 +262,13 @@ static_assert(sizeof(ParticleQuadVertex) == 36, &quot;ParticleQuadVertex must be
 <p>The particle system engine is verified by <a href="simulators/cs2_particle_engine_sim.cpp"><code>cs2_particle_engine_sim.cpp</code></a>, executable via <a href="simulators/build_particle_engine_sim.bat"><code>build_particle_engine_sim.bat</code></a>.</p>
 <table><thead><tr><th>Test Suite</th><th>Subsystem Verified</th><th>Mathematical / Physical Invariant</th><th>Result</th></tr></thead><tbody><tr><td><strong>Test 1</strong></td><td>Memory Allocation</td><td>16 SoA channel pointers strictly satisfy 64-byte AVX-512 alignment</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 2</strong></td><td>Emitter Dynamics</td><td>Single burst emission &amp; continuous rate fractional accumulator ($\Delta t = 5\text{ms}$)</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 3</strong></td><td>Stochastic Initializers</td><td>Radius, 3D velocity bounding box, RGBA tints, and lifetime distributions</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 4</strong></td><td>Numerical ODE Integrator</td><td>Symplectic Euler convergence to discrete terminal velocity equilibrium ($v = -1591.93\text{ in/s}$)</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 5</strong></td><td>3D Curl Turbulence</td><td>Finite difference numerical divergence $\nabla \cdot (\nabla \times \mathbf{\Psi}) &lt; 10^{-3}$ at 4 spatial probes</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 6</strong></td><td>Planar Restitution</td><td>Half-space boundary penetration resolution, normal bounce ($e = 0.5$), and friction ($1 - \mu = 0.75$)</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 7</strong></td><td>Particle Compaction</td><td>Lifetime expiration with $O(1)$ swap-with-last compaction and zero array corruption</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 8</strong></td><td>Dynamic Vertex Stream</td><td>Billboard quad generation ($4 \times N$ vertices, $6 \times N$ indices, UV alignment)</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 9</strong></td><td>End-to-End Graph Step</td><td>Full composite simulation step loop evaluated at 60 Hz across 30 ticks</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 10</strong></td><td>Toroidal Vortex Ring</td><td>Smoothed Biot-Savart circular core circulation ($\Gamma = 120$) &amp; azimuthal angular swirl</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 11</strong></td><td>3D AABB Bounding Box</td><td>Multi-planar confinement, restitution velocity reflection ($e = 0.5$), and friction attenuation</td><td><strong>PASS</strong></td></tr></tbody></table>
 <h3>Execution Command:</h3>
-<pre class="code" data-lang="cmd"><code>cd docs\simulators
+<pre><code>cd docs\simulators
 build_particle_engine_sim.bat</code></pre>
 <p><em>(Compiles cleanly with MSVC x64 <code>/O2 /std:c++20 /EHsc /W4 /WX</code>, executes all 11 test suites, and deletes binaries post-run).</em></p>
 <p>Additional unit verification is provided in <code>tests/test_cs2_particle_engine_sim.cpp</code>, automated via:</p>
-<pre class="code" data-lang="cmd"><code>cd tests
+<pre><code>cd tests
 build_particle_engine_sim_test.bat</code></pre>
 <hr>
 <h2>6. Clean-Room C++20 Header Reference</h2>
 <p>The authoritative SDK components reside under <code>game/particles/</code>:</p>
-<ul><li>Header: <a href="../game/particles/particle_system.h"><code>game/particles/particle_system.h</code></a></li><li>Implementation: <a href="../game/particles/particle_system.cpp"><code>game/particles/particle_system.cpp</code></a></li><li>Standalone Simulator: <a href="simulators/cs2_particle_engine_sim.cpp"><code>docs/simulators/cs2_particle_engine_sim.cpp</code></a></li><li>Standalone Unit Test Suite: <a href="../tests/test_cs2_particle_engine_sim.cpp"><code>tests/test_cs2_particle_engine_sim.cpp</code></a></li><li>Build Automation: <a href="simulators/build_particle_engine_sim.bat"><code>docs/simulators/build_particle_engine_sim.bat</code></a> and <a href="../tests/build_particle_engine_sim_test.bat"><code>tests/build_particle_engine_sim_test.bat</code></a></li></ul></article>
-
-</body></html>
+<ul><li>Header: <a href="../game/particles/particle_system.h"><code>game/particles/particle_system.h</code></a></li><li>Implementation: <a href="../game/particles/particle_system.cpp"><code>game/particles/particle_system.cpp</code></a></li><li>Standalone Simulator: <a href="simulators/cs2_particle_engine_sim.cpp"><code>docs/simulators/cs2_particle_engine_sim.cpp</code></a></li><li>Standalone Unit Test Suite: <a href="../tests/test_cs2_particle_engine_sim.cpp"><code>tests/test_cs2_particle_engine_sim.cpp</code></a></li><li>Build Automation: <a href="simulators/build_particle_engine_sim.bat"><code>docs/simulators/build_particle_engine_sim.bat</code></a> and <a href="../tests/build_particle_engine_sim_test.bat"><code>tests/build_particle_engine_sim_test.bat</code></a></li></ul></article></main></body></html>

@@ -1,84 +1,113 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Valve Source 2 (CS2) ConVar Registration, Flags &amp; Networked Replication Pipeline</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>Valve Source 2 (CS2) ConVar Registration, Flags &amp; Networked Replication Pipeline</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>Valve Source 2 (CS2) ConVar Registration, Flags &amp; Networked Replication Pipeline</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>Valve Source 2 (CS2) ConVar Registration, Flags &amp; Networked Replication Pipeline</h1>
 <h2>Executive Summary</h2>
 <p>Through static binary reverse engineering of <code>tier0.dll</code>, <code>engine2.dll</code>, and <code>networksystem.dll</code>, we reconstructed the architecture of Valve&#x27;s <strong>Source 2 ConVar Subsystem</strong>.</p>
 <p>ConVars (Console Variables) and ConCommands in Source 2 provide the runtime configuration, debugging controls, developer tools, and game rule definitions across the engine. Key components include:</p>
@@ -89,7 +118,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <table><thead><tr><th>Flag Name</th><th>Hex Value</th><th>Bit Shift</th><th>Functional Description</th></tr></thead><tbody><tr><td><code>FCVAR_NONE</code></td><td><code>0x00000000</code></td><td>-</td><td>No flags active</td></tr><tr><td><code>FCVAR_UNREGISTERED</code></td><td><code>0x00000001</code></td><td>Bit 0</td><td>Not registered in global registry</td></tr><tr><td><code>FCVAR_DEVELOPMENTONLY</code></td><td><code>0x00000002</code></td><td>Bit 1</td><td>Hidden and blocked in release public builds</td></tr><tr><td><code>FCVAR_GAMEDLL</code></td><td><code>0x00000004</code></td><td>Bit 2</td><td>Defined by game server (<code>server.dll</code>)</td></tr><tr><td><code>FCVAR_CLIENTDLL</code></td><td><code>0x00000008</code></td><td>Bit 3</td><td>Defined by game client (<code>client.dll</code>)</td></tr><tr><td><code>FCVAR_HIDDEN</code></td><td><code>0x00000010</code></td><td>Bit 4</td><td>Hidden from auto-complete / search in console</td></tr><tr><td><code>FCVAR_PROTECTED</code></td><td><code>0x00000020</code></td><td>Bit 5</td><td>Sensitive string (rcon password); omitted from query logs</td></tr><tr><td><code>FCVAR_SPONLY</code></td><td><code>0x00000040</code></td><td>Bit 6</td><td>Single-player only; cannot be changed in multiplayer</td></tr><tr><td><code>FCVAR_ARCHIVE</code></td><td><code>0x00000080</code></td><td>Bit 7</td><td>Automatically saved to user <code>.vcfg</code> configuration files</td></tr><tr><td><code>FCVAR_NOTIFY</code></td><td><code>0x00000100</code></td><td>Bit 8</td><td>Server broadcasts a chat notification on value change</td></tr><tr><td><code>FCVAR_USERINFO</code></td><td><code>0x00000200</code></td><td>Bit 9</td><td>Replicated to server as part of client userinfo</td></tr><tr><td><code>FCVAR_PRINTABLEONLY</code></td><td><code>0x00000400</code></td><td>Bit 10</td><td>Displays in help strings and <code>find</code> listings</td></tr><tr><td><code>FCVAR_UNLOGGED</code></td><td><code>0x00000800</code></td><td>Bit 11</td><td>Value changes are suppressed from server log files</td></tr><tr><td><code>FCVAR_NEVER_AS_STRING</code></td><td><code>0x00001000</code></td><td>Bit 12</td><td>Never rendered or logged as raw string</td></tr><tr><td><strong><code>FCVAR_REPLICATED</code></strong></td><td><strong><code>0x00002000</code></strong></td><td><strong>Bit 13</strong></td><td><strong>Authoritative server-side sync; client cannot modify locally</strong></td></tr><tr><td><strong><code>FCVAR_CHEAT</code></strong></td><td><strong><code>0x00004000</code></strong></td><td><strong>Bit 14</strong></td><td><strong>Requires <code>sv_cheats 1</code> on active server to execute</strong></td></tr><tr><td><code>FCVAR_PER_USER</code></td><td><code>0x00008000</code></td><td>Bit 15</td><td>Individual per-split-screen user setting</td></tr><tr><td><code>FCVAR_DEMO</code></td><td><code>0x00010000</code></td><td>Bit 16</td><td>Recorded in game demo record streams</td></tr><tr><td><code>FCVAR_DONTRECORD</code></td><td><code>0x00020000</code></td><td>Bit 17</td><td>Suppressed from game demo recordings</td></tr><tr><td><code>FCVAR_NOT_CONNECTED</code></td><td><code>0x00400000</code></td><td>Bit 22</td><td>Blocked from modification while connected to an online game</td></tr><tr><td><code>FCVAR_SERVER_CAN_EXEC</code></td><td><code>0x10000000</code></td><td>Bit 28</td><td>Server is permitted to execute this command on client</td></tr><tr><td><code>FCVAR_CLIENT_CAN_EXEC</code></td><td><code>0x20000000</code></td><td>Bit 29</td><td>Client is permitted to execute this command on server</td></tr><tr><td><code>FCVAR_SERVER_NO_QUERY</code></td><td><code>0x40000000</code></td><td>Bit 30</td><td>Server is forbidden from querying this variable&#x27;s value</td></tr></tbody></table>
 <hr>
 <h2>2. ConVar Registry Topology &amp; Name Hashing</h2>
-<pre class="code" data-lang="mermaid"><code>flowchart TD
+<pre><code>flowchart TD
     Engine[&quot;engine2.dll&quot;] --&gt; ICvar[&quot;ICvar Interface (VEngineCvar007)&quot;]
     Tier0[&quot;tier0.dll&quot;] --&gt; CCvar[&quot;CCvar Implementation (VTable: 0x180313208)&quot;]
     ICvar -.-&gt; CCvar
@@ -101,7 +130,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
     HashBuckets --&gt; CVar4[&quot;ConVar: sensitivity (Flags: ARCHIVE)&quot;]</code></pre>
 <h3>2.1 String Hashing with $\pi$ Seed (<code>0x31415926</code>)</h3>
 <p>Disassembled from <code>tier0.dll</code> at <code>0x18006c6b0</code> (<code>CCvar::FindVar</code>):</p>
-<pre class="code" data-lang="asm"><code>41 b8 26 59 41 31    mov r8d, 0x31415926    ; Seed = 3.1415926 (pi digits)
+<pre><code>41 b8 26 59 41 31    mov r8d, 0x31415926    ; Seed = 3.1415926 (pi digits)
 e8 19 b4 ff ff       call HashStringCaseless</code></pre>
 <ol><li>Takes the ASCII ConVar identifier string.</li><li>Performs caseless lowercasing (<code>A-Z</code> $\to$ <code>a-z</code>).</li><li>Evaluates:</li></ol>
 <p>$$H_{i} = (H_{i-1} \ll 5) + H_{i-1} + C_i \quad (\text{with } H_0 = 0\text{x31415926})$$</p>
@@ -111,7 +140,7 @@ e8 19 b4 ff ff       call HashStringCaseless</code></pre>
 <p>When the server updates an <code>FCVAR_REPLICATED</code> ConVar (or sends initial server configuration to a connecting client), it dispatches <code>net_SetConVar</code> (NetMessage ID <code>0x06</code> in <code>NET_Messages</code>).</p>
 <h3>3.1 Protobuf Descriptors</h3>
 <p>Extracted from <code>networksystem.dll</code>:</p>
-<pre class="code" data-lang="protobuf"><code>message CMsg_CVars {
+<pre><code>message CMsg_CVars {
     message CVar {
         optional string name = 1;
         optional string value = 2;
@@ -123,7 +152,7 @@ message CNETMsg_SetConVar {
     optional CMsg_CVars convars = 1; // Field 1: Batched list of modified ConVars
 }</code></pre>
 <h3>3.2 Wire Sequence Diagram</h3>
-<pre class="code" data-lang="mermaid"><code>sequenceDiagram
+<pre><code>sequenceDiagram
     autonumber
     participant ServerAdmin as &quot;Server / Admin Console&quot;
     participant ServerCVar as &quot;Server CCvar Registry&quot;
@@ -147,7 +176,7 @@ message CNETMsg_SetConVar {
 <hr>
 <h2>4. Decompiled Client-Side Gatekeeper (<code>FUN_1800825e0</code>)</h2>
 <p>Reconstructed directly from <code>engine2.dll</code> at <code>0x1800825e0</code>:</p>
-<pre class="code" data-lang="c"><code>undefined8 FUN_1800825e0(longlong param_1, longlong param_2)
+<pre><code>undefined8 FUN_1800825e0(longlong param_1, longlong param_2)
 {
     // param_2 points to CNETMsg_SetConVar
     ppuVar3 = *(undefined ***)(param_2 + 0x48); // CMsg_CVars
@@ -185,12 +214,12 @@ message CNETMsg_SetConVar {
 <h2>5. Anti-Tamper ConVar Challenge Protocol</h2>
 <p>To ensure clients do not bypass replication using memory hooks or local modification, the server can issue challenge queries at any time:</p>
 <ol><li><strong>Server Query</strong>: <code>CSVCMsg_GetCvarValue</code> (NetMessage ID <code>0x3A</code>):</li></ol>
-<pre class="code" data-lang="protobuf"><code>   message CSVCMsg_GetCvarValue {
+<pre><code>   message CSVCMsg_GetCvarValue {
        optional int32 cookie = 1;
        optional string cvar_name = 2;
    }</code></pre>
 <ol><li><strong>Client Response</strong>: <code>CCLCMsg_RespondCvarValue</code> (NetMessage ID <code>0x19</code>):</li></ol>
-<pre class="code" data-lang="protobuf"><code>   message CCLCMsg_RespondCvarValue {
+<pre><code>   message CCLCMsg_RespondCvarValue {
        optional int32 cookie = 1;
        optional int32 status_code = 2; // EQueryCvarValueStatus
        optional string name = 3;
@@ -200,7 +229,7 @@ message CNETMsg_SetConVar {
 <hr>
 <h2>6. Standalone Verification Simulation</h2>
 <p>Our standalone C++20 simulator (<a href="simulators/cs2_convar_replication_sim.cpp"><code>simulators/cs2_convar_replication_sim.cpp</code></a>) was compiled with MSVC 64-bit C++20 (<code>/std:c++20 /O2 /EHsc /W4</code>) and verified:</p>
-<pre class="code"><code>[Step 1] Initialized CVar Registries (Hash Seed: 0x31415926):
+<pre><code>[Step 1] Initialized CVar Registries (Hash Seed: 0x31415926):
   * Registered &#x27;sv_cheats&#x27;    (Flags: FCVAR_NOTIFY | FCVAR_REPLICATED [Bit 13])
   * Registered &#x27;sv_gravity&#x27;   (Flags: FCVAR_NOTIFY | FCVAR_REPLICATED [Bit 13])
   * Registered &#x27;r_drawothermodels&#x27; (Flags: FCVAR_CHEAT [Bit 14])
@@ -228,6 +257,4 @@ message CNETMsg_SetConVar {
   Client sends CCLCMsg_RespondCvarValue: Cookie = 1337, Status = 0 (eQueryCvarValueStatus_ValueIntact), Name = &#x27;sv_cheats&#x27;, Value = &#x27;0&#x27;
   [PASS] Server verified client ConVar integrity successfully!
 
-[Step 6] Verification Complete: All ConVar flags, SetConVar bit-13 checks, and query challenges verified with 100% accuracy.</code></pre></article>
-
-</body></html>
+[Step 6] Verification Complete: All ConVar flags, SetConVar bit-13 checks, and query challenges verified with 100% accuracy.</code></pre></article></main></body></html>

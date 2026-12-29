@@ -1,90 +1,119 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GhidraMCP Architecture Extensions &amp; Source 2 Analysis Toolkit</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>GhidraMCP Architecture Extensions &amp; Source 2 Analysis Toolkit</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>GhidraMCP Architecture Extensions &amp; Source 2 Analysis Toolkit</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>GhidraMCP Architecture Extensions &amp; Source 2 Analysis Toolkit</h1>
 <h2>1. Executive Summary &amp; Problem Statement</h2>
 <p>While standard <strong>GhidraMCP</strong> provides low-latency REST access to a running Ghidra instance and avoids file lock collisions (<code>.lock</code>) on Counter-Strike 2 project databases, it exhibits fundamental limitations for advanced reverse engineering:</p>
 <table><thead><tr><th>Architectural Gap in Standard GhidraMCP</th><th>Impact on Source 2 Reverse Engineering</th><th>Custom Toolkit Solution</th></tr></thead><tbody><tr><td><strong>No C++ Header / Struct Injection</strong></td><td>Decompiler displays raw pointer arithmetic (<code><em>(int</em>)(a1 + 0x30)</code>) rather than struct fields.</td><td><code>inject_source2_types.py</code> &amp; <code>batch_inject_schemas.py</code> inject pure Source 2 vectors, handles, and complete schema classes with explicit padding into Ghidra&#x27;s <code>DataTypeManager</code>.</td></tr><tr><td><strong>Untyped Function Signatures</strong></td><td>Functions default to <code>undefined8 FUN_180...()</code>, obfuscating return types, arguments, and <code>__fastcall</code> registers.</td><td><code>sync_function_prototypes.py</code> applies authoritative C++ prototypes and calling conventions to all 46 canonical functions.</td></tr><tr><td><strong>No Call Graph or XRef Queries</strong></td><td>Finding callers, callees, or string references requires manual GUI clicks or complex scripts.</td><td><code>trace_xrefs.py</code> performs sub-second incoming/outgoing cross-reference queries and string xref tracing via inline Java execution.</td></tr><tr><td><strong>Manual VTable Porting Bottlenecks</strong></td><td>Class hierarchies and virtual method tables must be manually located or hardcoded per build.</td><td><code>scan_rtti_vtables.py</code> scans PE <code>.rdata</code> for MSVC x64 RTTI descriptors, discovering all polymorphic classes, VTable RVAs, and slot counts in $O(N)$ time.</td></tr><tr><td><strong>Fragmented Script Invocation</strong></td><td>Analysts must invoke multiple disjoint scripts across 11+ game modules.</td><td><code>cs2_ghidra_toolkit.py</code> unifies status inspection, type injection, prototype synchronization, RTTI scanning, and xref tracing under a single CLI.</td></tr></tbody></table>
 <hr>
 <h2>2. Source 2 Ghidra Toolkit Architecture</h2>
-<pre class="code" data-lang="mermaid"><code>flowchart TD
+<pre><code>flowchart TD
     CLI[&quot;cs2_ghidra_toolkit.py (Unified CLI)&quot;]
     
     subgraph Core Engines
@@ -124,9 +153,9 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <h2>3. Tool Capabilities &amp; Usage Reference</h2>
 <h3>3.1 Status &amp; Diagnostics: <code>status</code></h3>
 <p>Inspects connection status, open program, image base, memory range, and catalog counts:</p>
-<pre class="code" data-lang="bash"><code>python tools/ghidra/cs2_ghidra_toolkit.py status</code></pre>
+<pre><code>python tools/ghidra/cs2_ghidra_toolkit.py status</code></pre>
 <p><strong>Sample Output</strong>:</p>
-<pre class="code" data-lang="text"><code>==========================================================================================
+<pre><code>==========================================================================================
   GHIDRA MCP BRIDGE STATUS REPORT
 ==========================================================================================
 [+] Status: ONLINE (Connected: GhidraMCP plugin running with program &#x27;vphysics2.dll&#x27;)
@@ -144,7 +173,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <h3>3.2 Data Type &amp; Struct Injection: <code>inject-types</code></h3>
 <p>Populates Ghidra&#x27;s <code>DataTypeManager</code> with foundational Source 2 structures and standard integer types:</p>
 <ul><li><strong>Vectors &amp; Angles</strong>: <code>Vector2D</code>, <code>Vector</code>, <code>Vector4D</code>, <code>QAngle</code>, <code>Quaternion</code>, <code>Matrix3x4_t</code>, <code>CTransform</code>.</li><li><strong>Entity Handles</strong>: <code>CEntityIndex</code> (<code>uint32_t</code>), <code>CEntityHandle</code> (<code>uint32_t</code>).</li><li><strong>Containers</strong>: <code>CUtlStringToken</code>, <code>CUtlString</code>, <code>CUtlMemory</code>, <code>CUtlVector</code>.</li><li><strong>Physics</strong>: <code>Ray_t</code>, <code>RaycastHit_t</code>.</li><li><strong>C99 Standard Types</strong>: <code>uint8_t</code>, <code>uint16_t</code>, <code>uint32_t</code>, <code>uint64_t</code>, <code>int8_t</code>, <code>int16_t</code>, <code>int32_t</code>, <code>int64_t</code>.</li></ul>
-<pre class="code" data-lang="bash"><code># Inject into currently active binary
+<pre><code># Inject into currently active binary
 python tools/ghidra/cs2_ghidra_toolkit.py inject-types --binary vphysics2.dll
 
 # Inject across all 11 core binaries
@@ -153,11 +182,11 @@ python tools/ghidra/cs2_ghidra_toolkit.py inject-types --all</code></pre>
 <h3>3.3 Batch Schema Class &amp; Struct Injection: <code>inject-schemas</code></h3>
 <p>Parses dumped Source 2 schemas from <code>data/extracted_schemas/*.json</code> (e.g. <code>client.dll.json</code>, <code>server.dll.json</code>, <code>engine2.dll.json</code>), resolves full inheritance hierarchies (<code>CEntityInstance -&gt; C_BaseEntity -&gt; C_BaseModelEntity -&gt; C_BasePlayerPawn -&gt; C_CSPlayerPawn</code>), computes exact runtime byte offsets, and inserts explicit padding bytes (<code>char pad_XXXX[N];</code>) between non-contiguous fields.</p>
 <p><strong>Problem Addressed</strong>: Without struct memory layouts registered in Ghidra, decompiled functions display opaque pointer arithmetic:</p>
-<pre class="code" data-lang="c"><code>// Before Schema Injection:
+<pre><code>// Before Schema Injection:
 *(int *)(param_1 + 0x34c) = 100;
 *(float *)(param_1 + 0x350) = 0.0f;</code></pre>
 <p>After batch injection into Ghidra&#x27;s <code>DataTypeManager</code>:</p>
-<pre class="code" data-lang="c"><code>// After Schema Injection:
+<pre><code>// After Schema Injection:
 param_1-&gt;m_iHealth = 100;
 param_1-&gt;m_flDamageAccumulator = 0.0f;</code></pre>
 <p><strong>Key Capabilities</strong>:</p>
@@ -165,7 +194,7 @@ param_1-&gt;m_flDamageAccumulator = 0.0f;</code></pre>
 <p><strong>Core High-Priority Target Classes</strong>:</p>
 <ul><li><code>C_BaseEntity</code>, <code>C_BaseModelEntity</code>, <code>C_CSPlayerPawn</code>, <code>CCSPlayerController</code></li><li><code>CCollisionProperty</code>, <code>CPlayer_MovementServices</code>, <code>C_CSWeaponBaseGun</code>, <code>CGameSceneNode</code></li><li><code>C_BasePlayerPawn</code>, <code>CEntityInstance</code>, <code>C_EconItemView</code>, <code>C_AttributeContainer</code></li></ul>
 <p><strong>CLI Usage</strong>:</p>
-<pre class="code" data-lang="bash"><code># Inject core high-priority schema classes into active Ghidra program
+<pre><code># Inject core high-priority schema classes into active Ghidra program
 python tools/ghidra/cs2_ghidra_toolkit.py --inject-schemas
 
 # Target a specific binary (e.g. server.dll or client.dll)
@@ -182,7 +211,7 @@ python tools/ghidra/cs2_ghidra_toolkit.py inject-schemas --all-classes</code></p
 <hr>
 <h3>3.4 Function Prototype Synchronizer: <code>sync-prototypes</code></h3>
 <p>Applies authoritative C++ return types, parameter types, and <code>__fastcall</code> calling conventions to all reversed functions from <code>data/function_signatures.json</code>.</p>
-<pre class="code" data-lang="bash"><code># Apply prototypes across all binaries
+<pre><code># Apply prototypes across all binaries
 python tools/ghidra/cs2_ghidra_toolkit.py sync-prototypes --all
 
 # Target a specific binary
@@ -193,13 +222,13 @@ python tools/ghidra/cs2_ghidra_toolkit.py sync-prototypes --binary server.dll</c
 <h3>3.5 MSVC x64 RTTI Scanner &amp; VTable Auto-Discovery: <code>scan-rtti</code></h3>
 <p>Scans the <code>.rdata</code> section for MSVC 64-bit <code>RTTICompleteObjectLocator</code> descriptors: $$\text{Signature} == 1 \quad \land \quad p\text{Self} == \text{RVA}(\text{Locator})$$</p>
 <p>Automatically demangles the class name from <code>TypeDescriptor</code> (<code>.?AV&lt;ClassName&gt;@@</code>), locates the referencing VTable pointer array at $(\text{ptr} + 8)$, counts executable virtual method slots in <code>.text</code>, and labels symbols and bookmarks in Ghidra.</p>
-<pre class="code" data-lang="bash"><code># Scan active binary and print summary report
+<pre><code># Scan active binary and print summary report
 python tools/ghidra/cs2_ghidra_toolkit.py scan-rtti --binary vphysics2.dll
 
 # Scan, annotate symbols/bookmarks into Ghidra, and export JSON
 python tools/ghidra/scan_rtti_vtables.py --binary vphysics2.dll --annotate --export-json vphysics2_vtables.json</code></pre>
 <p><strong>Sample Output</strong>:</p>
-<pre class="code" data-lang="text"><code>==========================================================================================================
+<pre><code>==========================================================================================================
   MSVC x64 RTTI &amp; VTABLE SCAN REPORT: vphysics2.dll
   Total Polymorphic Classes Recovered: 245
 ==========================================================================================================
@@ -217,7 +246,7 @@ python tools/ghidra/scan_rtti_vtables.py --binary vphysics2.dll --annotate --exp
 <hr>
 <h3>3.6 Cross-Reference &amp; Call Graph Tracer: <code>trace-xrefs</code></h3>
 <p>Queries incoming callers, outgoing callees, and string references in real-time without leaving the CLI:</p>
-<pre class="code" data-lang="bash"><code># Query callers and callees for a symbol
+<pre><code># Query callers and callees for a symbol
 python tools/ghidra/cs2_ghidra_toolkit.py trace-xrefs --target ConvexPolyhedronRaycast
 
 # Query by memory address
@@ -226,7 +255,7 @@ python tools/ghidra/cs2_ghidra_toolkit.py trace-xrefs --target 0x18016caf0
 # Search for a string literal and all functions referencing it
 python tools/ghidra/cs2_ghidra_toolkit.py trace-xrefs --string &quot;Molotov extinguished&quot;</code></pre>
 <p><strong>Sample Output</strong>:</p>
-<pre class="code" data-lang="text"><code>==========================================================================================
+<pre><code>==========================================================================================
   TARGET: ConvexPolyhedronRaycast (ConvexPolyhedronRaycast)
   Address: 0x1802544a0 | RVA: 0x2544a0
 ==========================================================================================
@@ -241,13 +270,11 @@ python tools/ghidra/cs2_ghidra_toolkit.py trace-xrefs --string &quot;Molotov ext
 <hr>
 <h3>3.7 Full End-to-End Synchronization: <code>full-sync</code></h3>
 <p>Executes the complete pipeline (Open -&gt; Inject Types -&gt; Synchronize Prototypes -&gt; Scan &amp; Label RTTI VTables -&gt; Save Program) across all specified or core binaries in batch mode:</p>
-<pre class="code" data-lang="bash"><code># Full sync on all 13 core CS2 binaries
+<pre><code># Full sync on all 13 core CS2 binaries
 python tools/ghidra/cs2_ghidra_toolkit.py full-sync
 
 # Full sync on a specific binary
 python tools/ghidra/cs2_ghidra_toolkit.py full-sync --binary server.dll</code></pre>
 <hr>
 <h2>4. Performance &amp; Reliability Invariants</h2>
-<ol><li><strong>Transaction Safety</strong>: All modifications to Ghidra&#x27;s AST, <code>DataTypeManager</code>, and <code>SymbolTable</code> are wrapped in atomic transactions (<code>startTransaction</code> / <code>endTransaction</code>).</li><li><strong>Lock Independence</strong>: Executes strictly through GhidraMCP&#x27;s in-memory REST bridge, preventing SQLite and repository <code>.lock</code> contention with the Ghidra GUI.</li><li><strong>Sub-Second Latency</strong>: Inverted index lookups in Java allow RTTI and VTable discovery across 500,000+ <code>.rdata</code> bytes in under 2 seconds per binary.</li><li><strong>Zero Binaries in Git</strong>: All tools output structured JSON or modify the local Ghidra project database; no compiled binaries are committed.</li></ol></article>
-
-</body></html>
+<ol><li><strong>Transaction Safety</strong>: All modifications to Ghidra&#x27;s AST, <code>DataTypeManager</code>, and <code>SymbolTable</code> are wrapped in atomic transactions (<code>startTransaction</code> / <code>endTransaction</code>).</li><li><strong>Lock Independence</strong>: Executes strictly through GhidraMCP&#x27;s in-memory REST bridge, preventing SQLite and repository <code>.lock</code> contention with the Ghidra GUI.</li><li><strong>Sub-Second Latency</strong>: Inverted index lookups in Java allow RTTI and VTable discovery across 500,000+ <code>.rdata</code> bytes in under 2 seconds per binary.</li><li><strong>Zero Binaries in Git</strong>: All tools output structured JSON or modify the local Ghidra project database; no compiled binaries are committed.</li></ol></article></main></body></html>

@@ -1,0 +1,31 @@
+From 43391ca6be1eb5dc6641b008ac0aa00c738ab2aa Mon Sep 17 00:00:00 2001
+From: Hanzkii <hanzkii@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 12:43:58 +0000
+Subject: [PATCH 4/4] site: drop the legacy window.__DATA__ payload on the
+ patch path
+
+The first inline build left a script tag outside the markers; the patch path kept
+copying it forward, which is what made index.html 12.45 MB instead of 6.32 MB.
+---
+ site/build_site.py | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/site/build_site.py b/site/build_site.py
+index 65f6917..780bf1e 100644
+--- a/site/build_site.py
++++ b/site/build_site.py
+@@ -726,6 +726,11 @@ def render_index(out_dir, title, config, data, force_template):
+                                      patched, count=1)
+                 print("script     : app script in index.html replaced (renderer changed)")
+ 
++        legacy_payload = re.compile(r"<script>\s*window\.__DATA__\s*=.*?</script>", re.S)
++        if legacy_payload.search(patched):
++            patched = legacy_payload.sub(lambda _: "", patched)
++            print("payload    : removed the legacy window.__DATA__ block left by an older build")
++
+         existing_style = extract_block(patched, META_START, META_END)
+         if STYLE.strip() not in existing_style:
+             patched = replace_block(patched, META_START, META_END, "\n<style>%s</style>\n" % STYLE)
+-- 
+2.47.3
+

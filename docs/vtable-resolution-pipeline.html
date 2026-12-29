@@ -1,84 +1,113 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Source 2 VTable &amp; RTTI Auto-Resolution Pipeline</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>Source 2 VTable &amp; RTTI Auto-Resolution Pipeline</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>Source 2 VTable &amp; RTTI Auto-Resolution Pipeline</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>Source 2 VTable &amp; RTTI Auto-Resolution Pipeline</h1>
 <p>This document details the automated reverse-engineering methodology, memory structures, and orchestration toolchain used to reconstruct stripped virtual method tables (VTables) across Counter-Strike 2 compiled PE binaries (<code>client.dll</code>, <code>server.dll</code>, <code>engine2.dll</code>, <code>schemasystem.dll</code>, <code>tier0.dll</code>, etc.).</p>
 <hr>
 <h2>1. Architectural Overview &amp; The Stripped Binary Challenge</h2>
@@ -86,7 +115,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p>However, dynamic polymorphism in modern C++ requires runtime dispatcher tables:</p>
 <ol><li><strong>Virtual Method Tables (VTables)</strong>: Contiguous arrays of 64-bit function pointers residing in the read-only initialized data section (<code>.rdata</code>).</li><li><strong>MSVC Run-Time Type Information (RTTI)</strong>: Metadata generated for polymorphic types to support <code>dynamic_cast</code>, <code>typeid</code>, and C++ exception handling (<code>/GR</code>).</li><li><strong>Engine Interface Registrations (<code>CreateInterface</code>)</strong>: Singly-linked list of <code>InterfaceReg</code> nodes exposing public engine subsystems.</li><li><strong>Runtime Schema Reflection (<code>SchemaSystem</code>)</strong>: Type descriptors detailing class sizes, field offsets, and inheritance hierarchies.</li></ol>
 <p>The <strong>Source 2 VTable Resolver Toolchain</strong> automates the end-to-end extraction, demangling, canonical SDK correlation, and Ghidra program annotation across all core game modules.</p>
-<pre class="code"><code>+-----------------------------------------------------------------------------------------+
+<pre><code>+-----------------------------------------------------------------------------------------+
 |                                Source 2 PE Module (.rdata)                              |
 |                                                                                         |
 |   +---------------------------------------+      +----------------------------------+   |
@@ -111,7 +140,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p>On 64-bit Windows under MSVC ABI, every polymorphic class instance contains a virtual method table pointer (<code>vptr</code>) at offset <code>+0x00</code> (or offset <code>+N</code> for multiple inheritance bases).</p>
 <h3>2.1 Complete Object Locator (<code>_RTTICompleteObjectLocator</code>)</h3>
 <p>Immediately preceding every valid polymorphic vtable array in <code>.rdata</code> (at <code>vtable_address - 0x08</code>), the compiler places a 64-bit absolute virtual address (VA) pointing to the class&#x27;s <code>_RTTICompleteObjectLocator</code>:</p>
-<pre class="code" data-lang="cpp"><code>struct _RTTICompleteObjectLocator {
+<pre><code>struct _RTTICompleteObjectLocator {
     uint32_t signature;          // +0x00: 0 for 32-bit x86, 1 for 64-bit x86-64
     uint32_t offset;             // +0x04: Byte offset of this vtable within complete class
     uint32_t cdOffset;           // +0x08: Constructor displacement offset (0 for normal single/multiple inheritance)
@@ -122,7 +151,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 static_assert(sizeof(_RTTICompleteObjectLocator) == 0x18, &quot;COL size must be 24 bytes in x64&quot;);</code></pre>
 <h3>2.2 Type Descriptor (<code>_RTTITypeDescriptor</code>)</h3>
 <p>The <code>TypeDescriptor</code> contains the mangled class name:</p>
-<pre class="code" data-lang="cpp"><code>struct _RTTITypeDescriptor {
+<pre><code>struct _RTTITypeDescriptor {
     void* pVFTable;              // +0x00: Pointer to type_info virtual table in .rdata
     void* spare;                 // +0x08: Reserved runtime pointer (nullptr in static PE)
     char  name[];                // +0x10: Null-terminated mangled ASCII string
@@ -134,13 +163,13 @@ static_assert(sizeof(_RTTICompleteObjectLocator) == 0x18, &quot;COL size must be
 <p>When a Source 2 class inherits from multiple base classes, MSVC creates multiple vtables within the object layout.</p>
 <h3>3.1 Memory Layout of Multiple Inheritance Objects</h3>
 <p>Consider a derived class inheriting from two polymorphic interfaces:</p>
-<pre class="code" data-lang="cpp"><code>class CCSPlayerPawn : public C_BasePlayerPawn, public IEntityListener {
+<pre><code>class CCSPlayerPawn : public C_BasePlayerPawn, public IEntityListener {
     // Primary vtable (offset +0x0) covers C_BasePlayerPawn and all its ancestors
     // Secondary vtable (offset +0xE28) covers IEntityListener methods
 };</code></pre>
 <p>In memory:</p>
 <ul><li><strong>Primary VTable</strong>: Offset <code>0x0</code>. In the COL, <code>offset == 0</code>. Calls to primary virtual methods receive the instance pointer directly in <code>rcx</code>.</li><li><strong>Secondary VTable</strong>: Offset <code>+0xE28</code> (or base offset). In the COL, <code>offset == 0x0E28</code>. When calling through an <code>IEntityListener*</code> interface pointer, <code>rcx</code> points to <code>pInstance + 0xE28</code>.</li></ul>
-<pre class="code"><code>Instance Memory [CCSPlayerPawn]
+<pre><code>Instance Memory [CCSPlayerPawn]
 +0x0000: vptr_primary (Points to CCSPlayerPawn primary vtable)
 +0x0008: C_BaseEntity / C_BasePlayerPawn member fields...
 ...
@@ -148,7 +177,7 @@ static_assert(sizeof(_RTTICompleteObjectLocator) == 0x18, &quot;COL size must be
 +0x0E30: IEntityListener member fields / remaining derived fields...</code></pre>
 <h3>3.2 Adjustor Thunks (Fixup Stubs)</h3>
 <p>When the derived class overrides a virtual method declared in a secondary base interface, calling that method requires fixing <code>this</code> back from <code>pInstance + offset</code> to <code>pInstance</code>. The compiler generates an <strong>Adjustor Thunk</strong> in <code>.text</code>:</p>
-<pre class="code" data-lang="nasm"><code>; Adjustor thunk in .text:
+<pre><code>; Adjustor thunk in .text:
 sub   rcx, 0xE28         ; Adjust &#x27;this&#x27; pointer from secondary base to complete class
 jmp   CCSPlayerPawn::OnEntityEvent ; Tail-call the actual implementation</code></pre>
 <p>The VTable Resolver identifies secondary vtables via <code>col.offset &gt; 0</code> and names them accordingly: <code>&lt;ClassName&gt;+0x&lt;HexOffset&gt;::vtable[&lt;Slot&gt;]</code>.</p>
@@ -164,7 +193,7 @@ jmp   CCSPlayerPawn::OnEntityEvent ; Tail-call the actual implementation</code><
 <h2>5. Toolchain Components &amp; Usage</h2>
 <p>The toolchain is implemented in pure standard Python 3 and Java for Ghidra, with zero external pip dependencies.</p>
 <h3>5.1 Component Architecture</h3>
-<pre class="code"><code>tools/
+<pre><code>tools/
 ├── ghidra/
 │   ├── Source2_VTableResolver.java  # Ghidra post-script (Headless &amp; GUI)
 │   ├── resolve_vtables.py           # CLI orchestrator &amp; offline fast scanner
@@ -174,7 +203,7 @@ data/
 └── vtables.json                     # Canonical structured VTable metadata database</code></pre>
 <h3>5.2 Standalone Offline Scan Mode</h3>
 <p>Scans compiled PE binaries directly using pure-Python standard library <code>struct</code> unpacking at over 2,000 vtables per second:</p>
-<pre class="code" data-lang="bash"><code># Scan all core CS2 binaries in the latest archive
+<pre><code># Scan all core CS2 binaries in the latest archive
 python tools/ghidra/resolve_vtables.py
 
 # Scan a specific binary
@@ -183,7 +212,7 @@ python tools/ghidra/resolve_vtables.py --binary engine2.dll
 # Scan binaries from an explicit archive folder
 python tools/ghidra/resolve_vtables.py --archive-dir versions/archive/2026-11-11_26598758/</code></pre>
 <h4>Typical Scan Performance Output:</h4>
-<pre class="code"><code>=================================================================
+<pre><code>=================================================================
  SOURCE 2 OFFLINE VTABLE RESOLVER
 =================================================================
  Binary Archive: versions/archive/2026-11-11_26598758
@@ -206,7 +235,7 @@ python tools/ghidra/resolve_vtables.py --archive-dir versions/archive/2026-11-11
 =================================================================</code></pre>
 <h3>5.3 Ghidra Headless Analyzer Mode</h3>
 <p>Orchestrates Ghidra&#x27;s <code>analyzeHeadless.bat</code> across the project database to create namespaces, label functions, and apply plate comments:</p>
-<pre class="code" data-lang="bash"><code>python tools/ghidra/resolve_vtables.py --headless ^
+<pre><code>python tools/ghidra/resolve_vtables.py --headless ^
   --ghidra-home &quot;%GHIDRA_HOME%&quot; ^
   --project-dir &quot;%CS2_DISASSEMBLY_DIR%&quot; ^
   --project-name &quot;CS2&quot; ^
@@ -217,7 +246,7 @@ python tools/ghidra/resolve_vtables.py --archive-dir versions/archive/2026-11-11
 <hr>
 <h2>6. Structured Metadata Schema (<code>data/vtables.json</code>)</h2>
 <p>The output metadata file <code>data/vtables.json</code> provides a standardized schema for consumption by simulators, SDK generators, and diff engines:</p>
-<pre class="code" data-lang="json"><code>[
+<pre><code>[
   {
     &quot;class_name&quot;: &quot;CEngineClient&quot;,
     &quot;raw_mangled&quot;: &quot;.?AVCEngineClient@@&quot;,
@@ -257,7 +286,5 @@ python tools/ghidra/resolve_vtables.py --archive-dir versions/archive/2026-11-11
 <h2>7. Update Protocol &amp; Differential Verification</h2>
 <p>With every CS2 update:</p>
 <ol><li>Updated binaries are ingested into <code>versions/archive/&lt;DATE&gt;_&lt;BUILD_ID&gt;/</code>.</li><li><code>python tools/ghidra/resolve_vtables.py</code> re-scans the new binaries.</li><li>The diff engine identifies:</li><li>Added/removed virtual method slots (method count shifts).</li><li>RVA delta displacements across versions.</li><li>Newly introduced polymorphic classes in <code>.rdata</code>.</li><li>Documentation bundle and portal data are regenerated via:</li></ol>
-<pre class="code" data-lang="bash"><code>   python tools/generate_docs_bundle.py
-   python tools/generate_portal_data.py</code></pre></article>
-
-</body></html>
+<pre><code>   python tools/generate_docs_bundle.py
+   python tools/generate_portal_data.py</code></pre></article></main></body></html>

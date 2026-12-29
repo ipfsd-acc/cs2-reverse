@@ -1,91 +1,120 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Counter-Strike 2 (Source 2) - Particle Feature-Conditional Expression Engine (`particles.dll`)</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>Counter-Strike 2 (Source 2) - Particle Feature-Conditional Expression Engine (particles.dll)</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>Counter-Strike 2 (Source 2) - Particle Feature-Conditional Expression Engine (<code>particles.dll</code>)</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>Counter-Strike 2 (Source 2) - Particle Feature-Conditional Expression Engine (<code>particles.dll</code>)</h1>
 <blockquote><strong>Binary Target</strong>: <code>particles.dll</code> (Base Address: <code>0x180000000</code>, Subsystem: <code>CParticleSystemDefinition</code>) <strong>Condition Strings</strong>: <code>0x1804E2F00</code>, <code>0x1804E3028</code>, <code>0x180522A3F</code>, <code>0x180522A60</code>, <code>0x1804F0817</code> <strong>Branch-Name Table</strong>: <code>engine2.dll</code> <code>.data:0x1806B1630</code> (10 entries) <strong>Grammar</strong>: ANTLR3-generated lexer and parser, 53 token types <strong>Evaluator</strong>: <code>ConditionExpression::Compile</code> <code>0x18044AD80</code>, lexer <code>mTokens</code> <code>0x18044C960</code> <strong>Verification Status</strong>: 13 / 13 Test Suites Verified with MSVC x64 (<code>/std:c++20 /O2 /EHsc /W4 /WX</code>) (<a href="simulators/cs2_particle_feature_conditional_sim.cpp"><code>cs2_particle_feature_conditional_sim.cpp</code></a>)</blockquote>
 <hr>
 <h2>1. Subsystem Overview</h2>
 <p>Every authorable field of a <code>CParticleSystemDefinition</code> carries a short textual condition that gates the field&#x27;s runtime behaviour and its editor tooltip. The conditions are stored next to the field metadata, in the same <code>.rdata</code> blob as the tooltips themselves:</p>
 <table><thead><tr><th>Address</th><th>String</th></tr></thead><tbody><tr><td><code>0x1804E2E38</code></td><td><code>Simulation Options</code></td></tr><tr><td><code>0x1804E2E50</code> … <code>0x1804E2EE0</code></td><td>field tooltips (<code>minimum CPU level</code>, <code>time to sleep when not drawn</code>, …)</td></tr><tr><td><code>0x1804E2F00</code></td><td><code>mod != hlx</code></td></tr><tr><td><code>0x1804E2F10</code></td><td><code>simulated on the GPU</code> (the field this condition gates)</td></tr><tr><td><code>0x1804E3028</code></td><td><code>m_nViewModelEffect == INHERITABLE_BOOL_TRUE</code></td></tr><tr><td><code>0x1804E30C8</code></td><td><code>Rendering Options</code></td></tr><tr><td><code>0x180522A3F</code></td><td>`!m_bCastShadows \</td><td>\</td><td>mod == csgo`</td></tr><tr><td><code>0x180522A60</code></td><td>`m_bCastShadows \</td><td>\</td><td>m_nLightType == PARTICLE_LIGHT_TYPE_FX \</td><td>\</td><td>mod == csgo`</td></tr><tr><td><code>0x1804F0817</code></td><td><code>mod != dota</code>, <code>mod == dota</code>, <code>mod != dota &amp;&amp; mod != hlx</code></td></tr></tbody></table>
 <p>The evaluator is therefore a small expression virtual machine: parse once per definition, evaluate against the definition&#x27;s current field values and the active branch.</p>
-<pre class="code" data-lang="mermaid"><code>flowchart LR
+<pre><code>flowchart LR
     VPCF[&quot;.vpcf definition\nfield + condition string&quot;] --&gt; Cache[&quot;ConditionCache\n(parse once per string)&quot;]
     Cache --&gt; AST[&quot;AST\n(Literal / Field / ! / == / &amp;&amp; / ||)&quot;]
     Fields[&quot;Definition field values\n(bool / int / enum / string)&quot;] --&gt; Eval
@@ -96,7 +125,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <h2>2. Operands</h2>
 <table><thead><tr><th>Operand form</th><th>Resolution</th></tr></thead><tbody><tr><td><code>true</code> / <code>false</code></td><td>boolean literal, caseless</td></tr><tr><td><code>mod</code></td><td>active branch name, a <strong>string</strong> operand</td></tr><tr><td>definition field (<code>m_bCastShadows</code>, <code>m_nLightType</code>, <code>m_nViewModelEffect</code>)</td><td>typed value: <code>bool</code>, <code>int</code>, <code>float</code>, <code>enum</code>, <code>string</code>; names resolved caselessly like KV3 keys</td></tr><tr><td>integer literal</td><td>decimal or <code>0x</code> hex</td></tr><tr><td>quoted string (<code>&#x27;csgo&#x27;</code>, <code>&quot;csgo&quot;</code>)</td><td>string literal</td></tr><tr><td>anything else (<code>INHERITABLE_BOOL_TRUE</code>, <code>PARTICLE_LIGHT_TYPE_FX</code>, <code>hlx</code>, <code>csgo</code>)</td><td><strong>unresolved text</strong>, meaningful only inside a comparison — as a symbolic constant when compared against an enum, as a branch name when compared against <code>mod</code></td></tr></tbody></table>
 <p><code>mod</code> is supplied by the engine&#x27;s branch-name table, <code>engine2.dll</code> <code>.data:0x1806B1630</code>:</p>
-<pre class="code"><code>left4dead2, cs2, csgo, cstrike, dod, hl1mp, tf, hl2mp, dota, citadel</code></pre>
+<pre><code>left4dead2, cs2, csgo, cstrike, dod, hl1mp, tf, hl2mp, dota, citadel</code></pre>
 <p>A condition naming a branch that is absent from the table (e.g. <code>mod != hlx</code>) is permanently true in a CS2 build: the path is compiled in and unreachable rather than absent.</p>
 <p>Variables whose name starts with <code>$</code> are rejected before evaluation: the compiler walks the symbol table and reports <code>Disallowed variable name: %s</code> (<code>0x18048AF48</code>). <code>$</code> names are reserved for engine-provided variables and cannot appear in a definition condition, so such a string never gates anything.</p>
 <h2>3. Grammar</h2>
@@ -104,7 +133,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <table><thead><tr><th>Evidence</th><th>Address (build 27459479)</th></tr></thead><tbody><tr><td><code>ConditionLexer::mTokens</code> (1151 bytes, entered through a vtable)</td><td><code>0x18044C960</code></td></tr><tr><td><code>tokenNames[]</code>, 53 entries, token types 4..52</td><td><code>.data:0x180597F40</code></td></tr><tr><td>ANTLR <code>NoViableAltException</code> template `&quot;1:1: Tokens : ( T__40</td><td>... )&quot;`</td><td><code>0x1804CC2E0</code></td></tr><tr><td><code>&quot;lexer-&gt;mTokens(): Error: No lexer rules were added&quot;</code></td><td><code>0x1804CF790</code></td></tr></tbody></table>
 <p><code>mTokens</code> classifies one character at a time and returns the lexer alternative number; on input it cannot match it records error code <code>3</code> and position, then returns <code>-1</code>. That <code>-1</code> is the fail-closed path described in §5.</p>
 <p>The parse entry point names its top-level rule explicitly, which fixes the grammar root:</p>
-<pre class="code" data-lang="asm"><code>lea     r8, aExpr            ; &quot;expr&quot;
+<pre><code>lea     r8, aExpr            ; &quot;expr&quot;
 mov     r9d, 0A8h            ; rule slot inside the parser object
 call    ConditionExpression::Compile</code></pre>
 <table><thead><tr><th>Unit</th><th>Address</th><th>Role</th></tr></thead><tbody><tr><td><code>ExpressionCompiler::Compile</code></td><td><code>0x18044AA90</code></td><td>builds a text <code>CUtlBuffer</code> over the source, compiles rule <code>expr</code>, then rejects <code>$</code> variables</td></tr><tr><td><code>ConditionExpression::Compile</code></td><td><code>0x18044AD80</code></td><td>input stream, lexer, token stream, parser, rule invocation, error-count check</td></tr><tr><td><code>ConditionLexerNew</code></td><td><code>0x18044FCF0</code></td><td>allocates the lexer recognizer</td></tr><tr><td><code>ConditionTokenStreamNew</code></td><td><code>0x180455940</code></td><td>allocates the token stream</td></tr><tr><td><code>ConditionParserNew</code></td><td><code>0x180453220</code></td><td>allocates the parser recognizer and installs <code>tokenNames[]</code></td></tr><tr><td><code>ConditionParser::expr</code></td><td><code>0x180452D00</code></td><td>rule at slot <code>+0xA8</code>, the grammar root</td></tr></tbody></table>
@@ -122,7 +151,7 @@ call    ConditionExpression::Compile</code></pre>
 <p>Consequence for the punctuation tokens: <code>COMMA</code> (<code>0x10</code>) is tested by <code>arguments</code> and <code>TOK_COLON</code> (<code>0x11</code>) by <code>ternary</code>, but <code>OPEN_BRACE</code> (18), <code>CLOSE_BRACE</code> (19), <code>OPEN_BRACKET</code> (20), <code>CLOSE_BRACKET</code> (21) and <code>SEMICOLON</code> (22) are tested by no rule at all. The lexer emits them, the parser never accepts them, so a condition containing <code>[</code>, <code>]</code>, <code>{</code>, <code>}</code> or <code>;</code> fails to parse and gates to false.</p>
 <h3>Expression tree</h3>
 <p>The parser does not fold to a boolean while parsing: it builds typed nodes. <code>primary</code> calls <code>0x180450010</code>, which is the <code>CGenericExpr_StringLiteral</code> factory:</p>
-<pre class="code" data-lang="asm"><code>lea     rcx, ??_7CGenericExpr_StringLiteral@@6B@   ; node vftable
+<pre><code>lea     rcx, ??_7CGenericExpr_StringLiteral@@6B@   ; node vftable
 mov     [rbx], rcx
 mov     dword ptr [rbx+8], 3                        ; node kind, 3 = string literal
 call    CBufferString copy                          ; +0x10: the literal value
@@ -133,45 +162,68 @@ mov     [rbx+20h], edi                              ; +0x20: auxiliary field</co
 <p>Node sizes come from the destructors themselves: each ends in <code>operator delete(this, size)</code> (<code>sub_1800D06C0</code>), and <code>EDX</code> holds the size.</p>
 <table><thead><tr><th>Class</th><th><code>sizeof</code></th><th>Layout</th></tr></thead><tbody><tr><td><code>CGenericExprPart</code></td><td><code>0x10</code></td><td><code>+0x00</code> vftable, <code>+0x08</code> node kind</td></tr><tr><td><code>CGenericExpr_Binary</code></td><td><code>0x28</code></td><td><code>+0x10</code> operator code, <code>+0x18</code> left, <code>+0x20</code> right</td></tr><tr><td><code>CGenericExpr_TernaryConditional</code></td><td><code>0x28</code></td><td><code>+0x10</code> condition, <code>+0x18</code> then-branch, <code>+0x20</code> else-branch</td></tr><tr><td><code>CGenericExpr_Property</code></td><td><code>0x28</code></td><td><code>+0x10</code> base expression, <code>+0x18</code> property name (<code>CBufferString</code>)</td></tr><tr><td><code>CGenericExpr_FunctionCall</code></td><td><code>0x40</code></td><td><code>+0x10</code> function name (<code>CBufferString</code>), <code>+0x20</code> argument vector</td></tr></tbody></table>
 <h3>Value model</h3>
-<p><code>additive</code> (<code>0x180450F30</code>) shows the whole sequence, and every other binary level has the same shape:</p>
-<pre class="code" data-lang="asm"><code>mov     ecx, 10h                  ; temp node: sizeof CGenericExprPart
+<p>Every binary level has the same shape; <code>additive</code> (<code>0x180450F30</code>) is the reference. A level routine allocates a 0x10 <code>CGenericExprPart</code>, parks its <strong>operator code</strong> in that temp node&#x27;s kind slot, then builds the real 0x28 node with <code>kind = 1</code> (<code>2</code> for the ternary level) and copies the code into <code>+0x10</code>:</p>
+<pre><code>cmp     eax, 1Bh                  ; token id of &#x27;?&#x27;
+jz      short l_ternary
+mov     dword ptr [rbx+8], 1      ; kind = 1 (binary level)
+jmp     short l_build
+l_ternary:
+mov     dword ptr [rbx+8], 2      ; kind = 2 (ternary)
+l_build:
+mov     ecx, 10h                  ; temp: sizeof CGenericExprPart
 call    MemAlloc_AllocFunc
-mov     dword ptr [rsi+8], &lt;op&gt;   ; the operator is parked in the temp node&#x27;s kind slot
+mov     dword ptr [rax+8], 4      ; temp.kind := OPERATOR CODE (&#x27;+&#x27; = 4)
 ...
-mov     ecx, 28h                  ; the real node: sizeof CGenericExpr_Binary
-call    sub_1800D06A0             ; node allocator
+mov     ecx, 28h                  ; sizeof CGenericExpr_Binary
+call    sub_1800D06A0             ; operator new
 mov     [rax], r15                ; vftable = CGenericExpr_Binary
-mov     dword ptr [rax+8], 1      ; kind = 1 (Binary)
-mov     [rax+10h], edx            ; operator code, taken from the temp node
+mov     dword ptr [rax+8], 1      ; kind = 1
+mov     [rax+10h], edx            ; operator code, copied from the temp node
 mov     [rax+18h], left
 mov     [rax+20h], right</code></pre>
-<p>The operator set is filtered before the loop: <code>LA(1) - 0x0D</code> must be <code>0</code> or <code>0x20</code>, i.e. only <code>NEGATIVE_TOK</code> (<code>0x0D</code>) and <code>&#x27;+&#x27;</code> (<code>0x2D</code>) keep <code>additive</code> looping. Inside, <code>&#x27;+&#x27;</code> stores opcode <code>4</code> and <code>NEGATIVE_TOK</code> stores <code>5</code>, which fixes the numbering.</p>
-<p>Node kinds, from the constructors:</p>
-<table><thead><tr><th>kind</th><th>node</th></tr></thead><tbody><tr><td><code>0</code></td><td><code>CGenericExprPart</code> placeholder (also the temp node above)</td></tr><tr><td><code>1</code></td><td><code>CGenericExpr_Binary</code></td></tr><tr><td><code>2</code></td><td><code>CGenericExpr_TernaryConditional</code></td></tr><tr><td><code>3</code></td><td><code>CGenericExpr_StringLiteral</code></td></tr><tr><td><code>4</code>..<code>7</code></td><td><code>CGenericExpr_BoolLiteral</code> / <code>IntLiteral</code> / <code>FloatLiteral</code> / <code>VariableReference</code> (order not yet pinned)</td></tr><tr><td><code>8</code></td><td><code>CGenericExpr_Property</code></td></tr><tr><td><code>9</code></td><td><code>CGenericExpr_FunctionCall</code></td></tr></tbody></table>
-<p>Operator codes, assembled from the per-rule scans and ordered by precedence:</p>
-<table><thead><tr><th>code</th><th>operator</th><th>code</th><th>operator</th></tr></thead><tbody><tr><td><code>1</code> <code>2</code> <code>3</code></td><td><code>*</code> <code>/</code> <code>%</code></td><td><code>10</code> <code>11</code></td><td><code>==</code> <code>!=</code></td></tr><tr><td><code>4</code> <code>5</code></td><td><code>+</code> <code>-</code></td><td><code>12</code></td><td><code>&amp;&amp;</code></td></tr><tr><td><code>6</code> <code>7</code> <code>8</code> <code>9</code></td><td><code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td><td><code>13</code></td><td>`\</td><td>\</td><td>`</td></tr></tbody></table>
-<p>The codes are <strong>not</strong> token types (<code>&amp;&amp;</code> is token <code>14</code> but opcode <code>12</code>), so the engine has its own operator enumeration. Still open: the <code>4</code>..<code>7</code> ordering of the primary literals, and the two unary codes for <code>&#x27;!&#x27;</code> and unary <code>-</code>.</p>
-<p>Beware when scanning: the temp node stores the operator in its <code>+8</code>, which used to be read as a node kind. <code>tools/ida/find_node_kinds.py</code> prints both <code>[this+8]</code> and <code>[this+0x10]</code> stores, and a value seen in a binary rule body is an operator, not a kind.</p>
-<p>One <code>CGenericExpr_Binary</code> class serves all six binary levels, so the operator itself is a field, not a type. The values of the node-kind field (<code>+0x8</code>, <code>3</code> for a string literal) and of that operator field are not decoded yet; they are only needed if the evaluator is widened beyond the boolean subset.</p>
+<p>The engine <strong>does</strong> keep its own operator numbering, and the pairing is now proven operator by operator rather than inferred from rule order. <code>tools/ida/dump_operator_codes.py</code> walks the control-flow graph of each level routine and reports, per block that stores a code, the token loaded into <code>edx</code> on the way into the node constructor (<code>call qword ptr [rax+20h]</code>) and the immediate stored into <code>[this+8]</code> right after it, so both halves of the pairing come from the same block:</p>
+<table><thead><tr><th>code</th><th>token</th><th>operator</th><th>level routine</th><th>block</th></tr></thead><tbody><tr><td><code>1</code></td><td><code>0x2A</code></td><td><code>*</code></td><td><code>multiplicative</code></td><td><code>0x180451C3D</code></td></tr><tr><td><code>2</code></td><td><code>0x2B</code></td><td><code>/</code></td><td><code>multiplicative</code></td><td><code>0x180451C06</code></td></tr><tr><td><code>3</code></td><td><code>0x2C</code></td><td><code>%</code></td><td><code>multiplicative</code></td><td><code>0x180451BCF</code></td></tr><tr><td><code>4</code></td><td><code>0x2D</code></td><td><code>+</code></td><td><code>additive</code></td><td><code>0x180451086</code></td></tr><tr><td><code>5</code></td><td><code>0x0D</code></td><td><code>-</code> (<code>NEGATIVE_TOK</code>)</td><td><code>additive</code></td><td><code>0x1804510C1</code></td></tr><tr><td><code>6</code></td><td><code>0x2E</code></td><td><code>&lt;</code></td><td><code>relational</code></td><td><code>0x180452BF5</code></td></tr><tr><td><code>7</code></td><td><code>0x2F</code></td><td><code>&gt;</code></td><td><code>relational</code></td><td><code>0x180452BBB</code></td></tr><tr><td><code>8</code></td><td><code>0x30</code></td><td><code>&lt;=</code></td><td><code>relational</code></td><td><code>0x180452B81</code></td></tr><tr><td><code>9</code></td><td><code>0x31</code></td><td><code>&gt;=</code></td><td><code>relational</code></td><td><code>0x180452B44</code></td></tr><tr><td><code>10</code></td><td><code>0x32</code></td><td><code>==</code></td><td><code>equality</code></td><td><code>0x1804515D1</code></td></tr><tr><td><code>11</code></td><td><code>0x33</code></td><td><code>!=</code></td><td><code>equality</code></td><td><code>0x180451597</code></td></tr></tbody></table>
+<p>Every path has the same shape, which is why the pairs are trustworthy:</p>
+<pre><code>lea     r8, off_1805982C8       ; static per-operator descriptor
+mov     edx, 2Ah                ; operator token
+call    qword ptr [rax+20h]     ; virtual node constructor
+mov     rcx, [rax+8]            ; ... node -&gt; part
+mov     rax, [rcx+10h]
+cmp     byte ptr [rax], 1       ; node kind check
+mov     dword ptr [r8+8], 1     ; code 1 for &#x27;*&#x27;</code></pre>
+<p>The code follows the token with two offsets, and the seam is where <code>-</code> sits: codes <code>1..4</code> are tokens <code>0x2A</code>..<code>0x2D</code> (code = token − <code>0x29</code>), code <code>5</code> is <code>NEGATIVE_TOK</code> (<code>0x0D</code>), and codes <code>6..11</code> are tokens <code>0x2E</code>..<code>0x33</code> (code = token − <code>0x28</code>). The lexer emits <code>NEGATIVE_TOK</code> instead of a dash character, so <code>-</code> is the one operator whose code cannot be derived from its source text — it is inserted between <code>+</code> and <code>&lt;</code> and shifts everything above it.</p>
+<p>The descriptor loaded into <code>r8</code> is <strong>not</strong> an operator name: <code>tools/ida/dump_operator_names.py</code> shows eleven static records of <code>0x18</code> bytes holding a self pointer, a <code>1</code>, a <code>0</code> and two per-operator words (<code>0x3FD0</code>/<code>0x200</code> for <code>*</code>, <code>+</code>, <code>&lt;</code>, <code>==</code>; <code>0x2000</code>/<code>0x2000</code> for <code>-</code>; <code>2</code>/<code>0x1C00</code> for <code>%</code>), with no string anywhere in the record or behind its pointers. The token is therefore the only witness for an operator&#x27;s identity, and the table above is what it says.</p>
+<p><code>&amp;&amp;</code> and <code>||</code> have no operator code of their own: <code>logical_and</code> and <code>logical_or</code> write only the node kind <code>1</code> and dispatch through a temporary <code>CGenericExprPart</code>, so <code>12</code> / <code>13</code> do not exist. They are distinct node kinds, not arithmetic operators.</p>
+<p><strong>Two earlier revisions of this section were wrong and are withdrawn.</strong> The first published the code table above but with the per-level pairing guessed from rule order; the second retracted the table entirely, claiming <code>+0x10</code> receives a <em>token category</em> fetched with <code>imul eax, eax, 10</code> and <code>[ctx+rdx+30h]</code>. The scan settles it: the codes <code>1..11</code> cannot be token categories (tokens are <code>0xD</code> to <code>0x34</code>), they are written as immediates in the level routines, and no <code>imul</code> appears in any of the level routines at all. The <code>imul</code> / <code>[ctx+rdx+30h]</code> path may exist in another routine, but it is not what fills the operator field.</p>
+<p>Beware when scanning: a value seen at <code>[this+8]</code> inside a binary level is an operator code, not a node kind, and <code>1</code> in the same list is the real node&#x27;s kind, because the level routine writes both.</p>
+<p>One <code>CGenericExpr_Binary</code> class serves all six binary levels, so the operator is a field, not a type.</p>
 <h3>Subset implemented here</h3>
-<p>The parser accepts a full C-like expression language; the conditions actually shipped in this build stay inside the boolean core of it:</p>
-<pre class="code" data-lang="text"><code>expression := or_expr
-or_expr    := and_expr ( &#x27;||&#x27; and_expr )*
-and_expr   := equality ( &#x27;&amp;&amp;&#x27; equality )*
-equality   := unary ( (&#x27;==&#x27; | &#x27;!=&#x27;) unary )*
-unary      := &#x27;!&#x27; unary | primary
-primary    := &#x27;(&#x27; expression &#x27;)&#x27; | literal | identifier
-literal    := &#x27;true&#x27; | &#x27;false&#x27; | integer | &#x27;...&#x27; | &quot;...&quot; | float
-identifier := [A-Za-z_][A-Za-z0-9_]* ( &#x27;::&#x27; [A-Za-z_][A-Za-z0-9_]* )*
-integer    := [0-9][A-Za-z0-9_]*        (decimal or 0x hex)</code></pre>
-<p>Precedence, tightest first: <code>!</code> -&gt; <code>==</code> / <code>!=</code> -&gt; <code>&amp;&amp;</code> -&gt; <code>||</code>. Single pass, no backtracking; a syntax error invalidates the condition instead of throwing.</p>
-<p><code>ternary</code>, <code>relational</code>, <code>additive</code>, <code>multiplicative</code> and <code>postfix</code> exist in the grammar but not in this evaluator: a condition using <code>? :</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>%</code> or <code>.</code> is rejected (invalid -&gt; gate false) rather than approximated. Widening to them requires the value model and the coercion rule for non-boolean results, which are not recovered yet.</p>
+<p>The reference implementation follows the whole ladder of §3, one parse function per rule:</p>
+<pre><code>expression      := ternary
+ternary         := or_expr [ &#x27;?&#x27; ternary &#x27;:&#x27; ternary ]
+or_expr         := and_expr ( &#x27;||&#x27; and_expr )*
+and_expr        := equality ( &#x27;&amp;&amp;&#x27; equality )*
+equality        := relational ( (&#x27;==&#x27; | &#x27;!=&#x27;) relational )*
+relational      := additive ( (&#x27;&lt;&#x27; | &#x27;&gt;&#x27; | &#x27;&lt;=&#x27; | &#x27;&gt;=&#x27;) additive )*
+additive        := multiplicative ( (&#x27;+&#x27; | &#x27;-&#x27;) multiplicative )*
+multiplicative  := unary ( (&#x27;*&#x27; | &#x27;/&#x27; | &#x27;%&#x27;) unary )*
+unary           := (&#x27;!&#x27; | &#x27;-&#x27;) unary | primary
+primary         := &#x27;(&#x27; expression &#x27;)&#x27; | literal | identifier
+literal         := &#x27;true&#x27; | &#x27;false&#x27; | integer | float | &#x27;...&#x27; | &quot;...&quot;
+identifier      := [A-Za-z_][A-Za-z0-9_]* ( &#x27;::&#x27; [A-Za-z_][A-Za-z0-9_]* )*
+integer         := [0-9][A-Za-z0-9_]*                 (decimal or 0x hex)
+float           := [0-9]+ &#x27;.&#x27; [0-9]+ [ (&#x27;e&#x27;|&#x27;E&#x27;) [&#x27;+&#x27;|&#x27;-&#x27;] [0-9]+ ]</code></pre>
+<p>Precedence, tightest first: <code>!</code> <code>-</code> (prefix) -&gt; <code>*</code> <code>/</code> <code>%</code> -&gt; <code>+</code> <code>-</code> -&gt; <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code> -&gt; <code>==</code> <code>!=</code> -&gt; <code>&amp;&amp;</code> -&gt; <code>||</code> -&gt; <code>? :</code>. Single pass, no backtracking; a syntax error invalidates the condition instead of throwing.</p>
+<p>The operator codes of the implementation are the codes of the DLL, declared as <code>enum class OperatorCode</code> in the public header, with <code>FeatureCondition::OperatorCodeFor()</code> / <code>OperatorName()</code> so the verification suite asserts the numbering instead of trusting a comment.</p>
+<p>Evaluation rules, all fail-closed — nothing here guesses:</p>
+<table><thead><tr><th>construct</th><th>rule</th></tr></thead><tbody><tr><td><code>+</code> <code>-</code> <code>*</code></td><td>integer when both operands are integers, float when either is a float</td></tr><tr><td><code>/</code></td><td>integer division for two integers, float division otherwise; divisor <code>0</code> yields <code>Unknown</code></td></tr><tr><td><code>%</code></td><td>integral only: a float operand or a <code>0</code> divisor yields <code>Unknown</code></td></tr><tr><td><code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td><td>numeric comparison; any non-numeric operand yields <code>Unknown</code></td></tr><tr><td>arithmetic on non-numbers</td><td><code>Bool</code>, <code>String</code>, <code>Enum</code>, <code>Unresolved</code> are not numbers -&gt; <code>Unknown</code></td></tr><tr><td><code>-x</code></td><td>numeric negation; non-numeric operand -&gt; <code>Unknown</code></td></tr><tr><td><code>c ? a : b</code></td><td><code>c</code> true -&gt; <code>a</code>, false -&gt; <code>b</code>; <code>c</code> unknown -&gt; the value only if both branches agree, else <code>Unknown</code></td></tr></tbody></table>
+<p><code>.member</code> (postfix, node kind <code>8</code>) stays out of scope: its semantics are not recovered, so a condition containing <code>.</code> outside a number literal is rejected (invalid -&gt; gate false) rather than approximated. The same applies to <code>[</code>, <code>]</code>, <code>{</code>, <code>}</code> and <code>;</code>, which the lexer emits and no rule consumes.</p>
 <h2>4. Comparison Semantics</h2>
 <table><thead><tr><th>Left operand</th><th>Right operand</th><th>Result</th></tr></thead><tbody><tr><td><code>string</code></td><td><code>string</code></td><td>caseless text compare</td></tr><tr><td><code>string</code></td><td>unresolved text</td><td>caseless text compare (<code>mod == csgo</code>)</td></tr><tr><td><code>enum</code></td><td>unresolved text</td><td>name compare (<code>m_nLightType == PARTICLE_LIGHT_TYPE_FX</code>)</td></tr><tr><td><code>enum</code></td><td><code>enum</code></td><td>names first, then ordinals</td></tr><tr><td><code>enum</code></td><td><code>int</code></td><td>ordinal compare</td></tr><tr><td><code>bool</code></td><td><code>bool</code></td><td>value compare</td></tr><tr><td><code>bool</code></td><td><code>int</code> / <code>float</code> / <code>enum</code></td><td>boolean numericised to <code>0</code> / <code>1</code></td></tr><tr><td><code>int</code> / <code>float</code></td><td><code>int</code> / <code>float</code></td><td>numeric compare</td></tr><tr><td>unresolved text</td><td>number</td><td><code>Unknown</code> — a bare name carries no number</td></tr><tr><td>any</td><td><code>Invalid</code></td><td><code>Unknown</code></td></tr></tbody></table>
 <p><code>INHERITABLE_BOOL_*</code> is a tri-state: <code>UNSET</code> is <strong>not</strong> equal to <code>INHERITABLE_BOOL_TRUE</code>, which is what makes <code>m_nViewModelEffect == INHERITABLE_BOOL_TRUE</code> usable as a gate.</p>
 <h2>5. Three-Valued Logic and Fail-Closed Gating</h2>
 <p>Undecidable operands propagate as an explicit third truth value instead of an error:</p>
-<pre class="code"><code>TriNot(Unknown)         = Unknown
+<pre><code>TriNot(Unknown)         = Unknown
 TriAnd(False, x)        = False        TriAnd(True, True)   = True     otherwise Unknown
 TriOr (True,  x)        = True         TriOr (False, False)= False    otherwise Unknown
 Gate()                  = (Evaluate() == True)</code></pre>
@@ -185,18 +237,19 @@ Gate()                  = (Evaluate() == True)</code></pre>
 <p><code>FeatureCondition</code> is immutable after <code>Compile()</code> and safe to cache per raw condition string; <code>IConditionContext</code> is the single extension point for field storage, keeping the evaluator independent of how a definition is laid out in memory.</p>
 <h2>8. Verification Suite &amp; Test Results</h2>
 <p><a href="simulators/cs2_particle_feature_conditional_sim.cpp"><code>cs2_particle_feature_conditional_sim.cpp</code></a>, executed via <a href="simulators/build_feature_conditional_sim.bat"><code>build_feature_conditional_sim.bat</code></a>.</p>
-<table><thead><tr><th>Test Suite</th><th>Area Verified</th><th>Invariant</th><th>Result</th></tr></thead><tbody><tr><td><strong>Test 1</strong></td><td>Branch operand</td><td><code>mod != hlx</code> true on <code>cs2</code>, false on <code>hlx</code>; caseless spelling</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 2</strong></td><td>Conjunction precedence</td><td>two-branch exclusion (<code>mod != csgo &amp;&amp; mod != hlx</code>): false for each excluded branch, true for the rest</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 3</strong></td><td>Shadow default</td><td>`!m_bCastShadows \</td><td>\</td><td>mod == csgo` across the three branch/shadow combinations</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 4</strong></td><td>Three-term chain</td><td>light-type / shadow / branch disjunction, all four operand paths</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 5</strong></td><td>Inheritable tri-state</td><td><code>UNSET</code> and <code>FALSE</code> are not <code>TRUE</code>; name and ordinal comparison</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 6</strong></td><td>Short-circuit</td><td><code>&amp;&amp;</code> stops at 1 lookup, `</td><td></td><td>` evaluates both, measured by counters</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 7</strong></td><td>Fail-closed</td><td>four unknown-operand forms never gate to <code>true</code></td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 8</strong></td><td>Symbolic constants</td><td>name match, mismatch, <code>0x</code> ordinal compare</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 9</strong></td><td>String literals</td><td>single/double quotes, reversed operand order, caseless</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 10</strong></td><td>Malformed input</td><td>8 broken conditions rejected with an error offset, no crash</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 11</strong></td><td>Whitespace &amp; nesting</td><td>tabs/newlines, deep parentheses, `a \</td><td>\</td><td>b &amp;&amp; c` grouping</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 12</strong></td><td>Branch table</td><td>all 10 entries: <code>mod != hlx</code> true everywhere, <code>mod == csgo</code> unique</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 13</strong></td><td>Condition cache</td><td>parse once per distinct string, stable identity, cached programs still evaluate</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 14</strong></td><td>Lexer token facts</td><td><code>LITERAL_TRUE</code> / <code>LITERAL_FALSE</code> are literals, not field lookups; <code>SCOPE_QUALIFIER</code> (<code>::</code>) joins a name; quoted forms agree; <code>$</code>-prefixed variables rejected</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 15</strong></td><td>Grammar gap is rejected</td><td><code>? :</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>+</code>, <code>*</code>, <code>.member</code> parse in the engine&#x27;s grammar but are rejected here, never approximated; <code>[</code>, <code>{</code>, <code>;</code> are rejected by the engine too</td><td><strong>PASS</strong></td></tr></tbody></table>
+<table><thead><tr><th>Test Suite</th><th>Area Verified</th><th>Invariant</th><th>Result</th></tr></thead><tbody><tr><td><strong>Test 1</strong></td><td>Branch operand</td><td><code>mod != hlx</code> true on <code>cs2</code>, false on <code>hlx</code>; caseless spelling</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 2</strong></td><td>Conjunction precedence</td><td>two-branch exclusion (<code>mod != csgo &amp;&amp; mod != hlx</code>): false for each excluded branch, true for the rest</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 3</strong></td><td>Shadow default</td><td>`!m_bCastShadows \</td><td>\</td><td>mod == csgo` across the three branch/shadow combinations</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 4</strong></td><td>Three-term chain</td><td>light-type / shadow / branch disjunction, all four operand paths</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 5</strong></td><td>Inheritable tri-state</td><td><code>UNSET</code> and <code>FALSE</code> are not <code>TRUE</code>; name and ordinal comparison</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 6</strong></td><td>Short-circuit</td><td><code>&amp;&amp;</code> stops at 1 lookup, `</td><td></td><td>` evaluates both, measured by counters</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 7</strong></td><td>Fail-closed</td><td>four unknown-operand forms never gate to <code>true</code></td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 8</strong></td><td>Symbolic constants</td><td>name match, mismatch, <code>0x</code> ordinal compare</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 9</strong></td><td>String literals</td><td>single/double quotes, reversed operand order, caseless</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 10</strong></td><td>Malformed input</td><td>8 broken conditions rejected with an error offset, no crash</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 11</strong></td><td>Whitespace &amp; nesting</td><td>tabs/newlines, deep parentheses, `a \</td><td>\</td><td>b &amp;&amp; c` grouping</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 12</strong></td><td>Branch table</td><td>all 10 entries: <code>mod != hlx</code> true everywhere, <code>mod == csgo</code> unique</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 13</strong></td><td>Condition cache</td><td>parse once per distinct string, stable identity, cached programs still evaluate</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 14</strong></td><td>Lexer token facts</td><td><code>LITERAL_TRUE</code> / <code>LITERAL_FALSE</code> are literals, not field lookups; <code>SCOPE_QUALIFIER</code> (<code>::</code>) joins a name; quoted forms agree; <code>$</code>-prefixed variables rejected</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 15</strong></td><td>Out of scope is rejected</td><td><code>.member</code>, <code>[</code>, <code>{</code>, <code>;</code> are still rejected and gate to false</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 16</strong></td><td>Operator codes</td><td>the eleven codes <code>1..11</code> of §3 with their source text, <code>None</code> for unknown text, name round-trip</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 17</strong></td><td>Arithmetic</td><td><code>*</code> <code>/</code> <code>%</code> bind tighter than <code>+</code> <code>-</code>; integer vs float division; left associativity; prefix <code>-</code>; field arithmetic</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 18</strong></td><td>Relational</td><td><code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code> on integers, floats and fields; <code>&lt;=</code> is not read as <code>&lt;</code> plus <code>=</code></td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 19</strong></td><td>Arithmetic fails closed</td><td>division and remainder by zero, float remainder, <code>Bool</code> and <code>String</code> operands, unknown operand, <code>1 / 0 == 0</code> stays <code>Unknown</code></td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 20</strong></td><td>Ternary</td><td><code>? :</code> selection, ternary inside a comparison, unknown condition with agreeing and disagreeing branches, missing <code>:</code></td><td><strong>PASS</strong></td></tr></tbody></table>
 <h3>Execution Command</h3>
-<pre class="code" data-lang="bat"><code>cd docs\simulators
+<pre><code>cd docs\simulators
 build_feature_conditional_sim.bat</code></pre>
-<pre class="code" data-lang="text"><code> Checks passed: 74 / 74
- ALL 15 / 15 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!</code></pre>
+<pre><code> Checks passed: 119 / 119
+ ALL 20 / 20 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!</code></pre>
+<p>The suite counter is dynamic: it prints the number of <code>RunTest*</code> cases it actually ran, so adding a case cannot leave a stale total behind.</p>
 <h2>9. Reconstructed Behaviour Not Verified From Bytes</h2>
 <p>Lexing is verified from bytes (§3): token inventory, caseless <code>ID</code>, the <code>true</code> / <code>false</code> keywords, the <code>-1</code> fail-closed return and the error record. What remains reconstructed is the evaluation layer above the parser, each item isolated behind the public API:</p>
 <ol><li>Kleene semantics for undecidable operands, and propagation of <code>Unknown</code> through <code>!</code>, <code>&amp;&amp;</code>, <code>||</code>.</li><li>Short-circuit evaluation of <code>&amp;&amp;</code> / <code>||</code> (observed through lookup counters, not through bytes).</li><li>Caseless comparison of identifier spellings and string values at evaluation time.</li><li><code>InheritableBool</code> ordinals (<code>UNSET = 0</code>, <code>FALSE = 1</code>, <code>TRUE = 2</code>); they only affect <code>== &lt;number&gt;</code></li></ol>
 <p>forms, never name-based comparisons.</p>
-<ol><li>Parse trees for <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, the arithmetic operators and the ternary <code>? :</code> — the grammar</li></ol>
-<p>accepts them, no shipped condition uses them, so they are rejected rather than implemented.</p>
-<ol><li>One compiled condition per distinct condition string, cached per definition.</li></ol></article>
-
-</body></html>
+<ol><li>Parse trees for <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>, the arithmetic operators and the ternary <code>? :</code> are now built</li></ol>
+<p>and evaluated, but the <em>value model</em> behind them is reconstructed, not read from bytes: integer vs float promotion, integer division truncation, <code>%</code> refusing float operands, division by zero and non-numeric operands yielding <code>Unknown</code>, and the &quot;both branches must agree&quot; rule for a ternary with an undecidable condition. No shipped condition in this build uses these operators, so no shipped behaviour contradicts the reconstruction.</p>
+<ol><li><code>.member</code> (postfix, node kind <code>8</code>) semantics: the node class and its kind are recovered, the</li></ol>
+<p>resolution rule is not, so the reference implementation rejects it.</p>
+<ol><li>One compiled condition per distinct condition string, cached per definition.</li></ol></article></main></body></html>

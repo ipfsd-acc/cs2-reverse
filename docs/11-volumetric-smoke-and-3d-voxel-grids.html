@@ -1,90 +1,119 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Source 2 (CS2) Volumetric Smoke Grenade &amp; 3D Voxel Grid Simulation</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>Source 2 (CS2) Volumetric Smoke Grenade &amp; 3D Voxel Grid Simulation</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>Source 2 (CS2) Volumetric Smoke Grenade &amp; 3D Voxel Grid Simulation</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>Source 2 (CS2) Volumetric Smoke Grenade &amp; 3D Voxel Grid Simulation</h1>
 <h2>Executive Summary</h2>
 <p>Through static reverse engineering of <code>server.dll</code> and <code>client.dll</code> using <strong>Ghidra</strong>, we uncovered the internal architecture of Counter-Strike 2&#x27;s <strong>server-authoritative 3D volumetric voxel smoke simulation</strong>. Key findings include:</p>
 <ol><li><strong>32x32x32 Voxel Volume Matrix</strong>: Every smoke grenade allocates a continuous bounding volume of $640 \times 640 \times 640 \text{ Source units}$ centered at <code>m_vSmokeDetonationPos</code>. The bounding box is divided into $32 \times 32 \times 32 = 32,768$ cubic voxels ($20.0 \times 20.0 \times 20.0 \text{ units}$ per voxel).</li><li><strong>3D Morton Space-Filling Curve (Z-Order Curve)</strong>: Voxel coordinates $(X, Y, Z)$ are bit-interleaved into a 15-bit Morton index (<code>Part1By2</code>). This optimizes CPU cache spatial locality during 3D raymarching and radial physics queries.</li><li><strong>Double-Buffered 512-Word Bitmask</strong>: Voxel occupancy is tracked using a 512-element array of 64-bit integers ($512 \times 64 = 32,768 \text{ bits}$) that toggles active buffers (<code>1 - m_nActiveBuffer</code>) to avoid race conditions.</li><li><strong>Authoritative Line-of-Sight Raymarching (<code>FUN_1809b82f0</code> / <code>FUN_1809cd690</code>)</strong>: Line-of-sight tests traverse active smoke clouds with a 3D Digital Differential Analyzer (DDA). The engine asserts an exact <strong><code>0.20f</code></strong> density occlusion threshold: once accumulated optical depth reaches $0.20$, the ray returns <code>1.0f</code> (completely blind). Baseline RVA was <code>0x009b7f50</code> / <code>0x009cd500</code>, updated in Build 26598758 to <code>0x009b82f0</code> / <code>0x009cd690</code>.</li><li><strong>Dynamic Environmental Interaction</strong>:</li><li><strong>Bullet Carve-Out</strong>: Projectile rays carve cylindrical voids along bullet trajectories, instantly lowering optical depth and restoring line-of-sight.</li><li><strong>HE Grenade Shockwave</strong>: Explosive blasts clear a spherical core of voxels and displace adjacent smoke voxels radially outwards by $+30.0 \text{ units}$ while applying a dispersion cooldown timer (29 ticks / $0.45\text{s}$).</li><li><strong>10-Byte Sparse Wire Protocol (<code>FUN_1809b1bd0</code>)</strong>: Rather than streaming 32 KB of dense voxel floats every tick, the server transmits a sparse delta list composed of a 2-byte word index and an 8-byte 64-bit occupancy mask, saving over <strong>98%</strong> network bandwidth.</li></ol>
 <hr>
 <h2>1. Voxel Grid Mathematical Formulation</h2>
-<pre class="code"><code>+-------------------------------------------------------------+
+<pre><code>+-------------------------------------------------------------+
 |                Smoke Grenade Detonation                     |
 |                Detonation Center: (X0, Y0, Z0)              |
 |          Total Bounding Box: 640 x 640 x 640 units          |
@@ -113,7 +142,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p>In <code>server.dll</code> (<code>FUN_1809c8e50</code>), coordinates are encoded into Morton space using bit-dilation:</p>
 <p>$$\text{Morton3D}(X, Y, Z) = \text{Dilation3D}(X) \mid (\text{Dilation3D}(Y) \ll 1) \mid (\text{Dilation3D}(Z) \ll 2)$$</p>
 <p>Where:</p>
-<pre class="code" data-lang="cpp"><code>uint32_t Part1By2(uint32_t x) {
+<pre><code>uint32_t Part1By2(uint32_t x) {
     x &amp;= 0x0000001f;                  // 5-bit coordinate (0..31)
     x = (x | (x &lt;&lt; 8)) &amp; 0x300f00f;   // 000000xx00000000000000000000xxxx
     x = (x ^ (x &lt;&lt; 4)) &amp; 0x30c30c3;   // 000000xx0000xxxx0000xxxx0000xxxx
@@ -129,7 +158,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <h2>3. Disassembly Analysis: Key Engine Functions</h2>
 <h3>3.1 Voxel Allocation &amp; Spawn (<code>FUN_1809cba30</code> / <code>0x1809cba30</code>, baseline <code>0x1809cb810</code>)</h3>
 <p>Occupies Slot 9 in <code>CSmokeGrenadeProjectile</code>&#x27;s primary VTable (<code>0x1818e0e08</code>):</p>
-<pre class="code" data-lang="c"><code>void CSmokeGrenadeProjectile::Spawn(CSmokeGrenadeProjectile* this) {
+<pre><code>void CSmokeGrenadeProjectile::Spawn(CSmokeGrenadeProjectile* this) {
     CUtlVector&lt;uint8_t&gt;* pVoxelData = &amp;this-&gt;m_VoxelFrameData; // +0x0b90
     if (pVoxelData-&gt;m_Size != 0x0C00) { // 0x0C00 = 3072 bytes
         // Resizes memory buffer to hold exactly 3,072 bytes
@@ -143,7 +172,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 }</code></pre>
 <h3>3.2 Authoritative Line of Sight (<code>FUN_1809b82f0</code> / <code>0x1809b82f0</code>, baseline <code>0x1809b7f50</code>)</h3>
 <p>Evaluates whether a player or bot can see between two world points <code>start</code> and <code>end</code>:</p>
-<pre class="code" data-lang="c"><code>float LineOfSightThroughSmoke(Vector* start, Vector* end, Vector* hitPoint) {
+<pre><code>float LineOfSightThroughSmoke(Vector* start, Vector* end, Vector* hitPoint) {
     float accumulatedDensity = 0.0f;
     CSmokeGrenadeProjectile* pSmoke = g_pActiveSmokeGrenades; // 0x181fa12b8
 
@@ -164,7 +193,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
     return std::clamp(accumulatedDensity / 0.20f, 0.0f, 1.0f);
 }</code></pre>
 <h3>3.3 Dynamic Environmental Carve-Out Mechanics</h3>
-<pre class="code" data-lang="mermaid"><code>sequenceDiagram
+<pre><code>sequenceDiagram
     autonumber
     participant Weapon as &quot;Bullet Ray / HE Grenade&quot;
     participant Server as &quot;server.dll (Tick Loop)&quot;
@@ -185,7 +214,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <hr>
 <h2>4. Sparse Wire Protocol (Network Serialization)</h2>
 <p>Source 2 avoids streaming 32,768 dense floats every tick. In <code>FUN_1809b1bd0</code>, the server transmits only active/modified words:</p>
-<pre class="code" data-lang="cpp"><code>#pragma pack(push, 1)
+<pre><code>#pragma pack(push, 1)
 struct SparseVoxelWordPB {
     uint16_t m_nWordIndex;  // 2 bytes: Which uint64 word (0..511)
     uint64_t m_nBitmask;    // 8 bytes: 64 active voxel bits
@@ -195,6 +224,4 @@ struct SparseVoxelWordPB {
 <hr>
 <h2>5. Standalone Verification Simulator</h2>
 <p>A complete standalone C++20 verification simulator implementing the exact Morton encoding, 32x32x32 voxel grid, bullet carving, HE grenade shockwave displacement, 0.20 density raymarcher, and sparse wire delta serializer is provided in:</p>
-<ul><li><strong>Source</strong>: <a href="simulators/cs2_volumetric_smoke_sim.cpp"><code>simulators/cs2_volumetric_smoke_sim.cpp</code></a></li><li><strong>Compilation</strong>: Compiled with MSVC x64 <code>/O2 /std:c++20 /EHsc</code> via <a href="simulators/build_smoke_sim.bat"><code>simulators/build_smoke_sim.bat</code></a></li><li><strong>Validation</strong>: All 6 verification assertions pass with zero external dependencies.</li></ul></article>
-
-</body></html>
+<ul><li><strong>Source</strong>: <a href="simulators/cs2_volumetric_smoke_sim.cpp"><code>simulators/cs2_volumetric_smoke_sim.cpp</code></a></li><li><strong>Compilation</strong>: Compiled with MSVC x64 <code>/O2 /std:c++20 /EHsc</code> via <a href="simulators/build_smoke_sim.bat"><code>simulators/build_smoke_sim.bat</code></a></li><li><strong>Validation</strong>: All 6 verification assertions pass with zero external dependencies.</li></ul></article></main></body></html>

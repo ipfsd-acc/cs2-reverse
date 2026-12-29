@@ -1,90 +1,119 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Counter-Strike 2 (Source 2) - Authoritative Lag Compensation &amp; Hitbox Backtracking (`server.dll`)</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>Counter-Strike 2 (Source 2) - Authoritative Lag Compensation &amp; Hitbox Backtracking (server.dll)</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>Counter-Strike 2 (Source 2) - Authoritative Lag Compensation &amp; Hitbox Backtracking (<code>server.dll</code>)</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>Counter-Strike 2 (Source 2) - Authoritative Lag Compensation &amp; Hitbox Backtracking (<code>server.dll</code>)</h1>
 <blockquote><strong>Binary Target</strong>: <code>server.dll</code> (Base Address: <code>0x180000000</code>) <strong>Key Routines</strong>: <code>CLagCompensationManager::StartLagCompensation</code> (<code>0x180ed8c00</code> / <code>0x180ed6f10</code>), <code>CLagCompensationManager::FinishLagCompensation</code> (<code>0x180ebf350</code>), <code>CLagCompensationManager::BacktrackPlayer</code> (<code>0x180eced70</code>), <code>CLagCompensationManager::RestoreEntityTo</code> (<code>0x180ed3f10</code>) <strong>Reconstructed Source</strong>: <a href="../game/server/lagcompensation.h"><code>lagcompensation.h</code></a>, <a href="../game/server/lagcompensation.cpp"><code>lagcompensation.cpp</code></a> <strong>Signature Status</strong>: 100% Unique Verified Matches (<code>+0xd340</code> RVA shift from baseline build 25966348 to build 26144732)</blockquote>
 <hr>
 <h2>1. Architectural Overview: Server-Side Lag Compensation Pipeline</h2>
 <p>In Counter-Strike 2, all hit registration, raycasting, and hitbox penetration are evaluated authoritatively on the game server (<code>server.dll</code>). Because network latency causes every connected client to view other players at delayed spatial coordinates, the server implements <strong>Authoritative Lag Compensation</strong> (<code>CLagCompensationManager</code>).</p>
 <p>When a client fires a weapon during a tick, their user command (<code>CUserCmd</code>) encodes both the discrete attack tick base and an analog sub-tick timing fraction. Before executing raycasts or capsule collision queries, <code>server.dll</code> rewinds candidate target pawns back in time to their exact spatial coordinates and skeletal bone poses as perceived by the firing client. Once hitscan evaluation finishes, <code>CLagCompensationManager::FinishLagCompensation</code> restores all pawns back to their current server simulation states.</p>
-<pre class="code" data-lang="mermaid"><code>flowchart TD
+<pre><code>flowchart TD
     subgraph ClientCmdFlow [&quot;Client UserCmd Transmission&quot;]
         UC[&quot;CUserCmd with Sub-Tick Attack Packet&quot;]
         TS[&quot;Extract Tick Base + Sub-Tick Fraction&quot;]
@@ -130,7 +159,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <h3>2.2 Public Entrypoint (<code>CLagCompensationManager::StartLagCompensation</code> @ <code>0x180ed8c00</code>)</h3>
 <p>When a weapon is discharged on the server:</p>
 <ol><li>Validates that the shooting player pawn and <code>CUserCmd</code> are non-null. If null, triggers fatal assertion <code>CLagCompensationManager::StartLagCompensation with NULL CUserCmd!!!</code>.</li><li>Resolves the attacker pawn handle (<code>handle &amp; 0x7FFF</code>) via the global entity system <code>DAT_181f3de78</code>.</li><li>Extracts attack sub-tick timing metadata from the command stream.</li><li>Invokes the virtual execution dispatcher at VTable offset <code>0x08</code> (<code>0x180ed8e80</code>), which enters <code>StartLagCompensationInternal</code> (<code>0x180ed6f10</code>).</li></ol>
-<pre class="code" data-lang="cpp"><code>// Reversed assembly from 0x180ed8c00:
+<pre><code>// Reversed assembly from 0x180ed8c00:
 // 48 85 D2                TEST RDX, RDX           ; Test CUserCmd pointer
 // 0F 84 55 02 00 00       JZ   fatal_null_cmd     ; Jump to fatal error if null
 // 8B 8A 98 0C 00 00       MOV  ECX, [RDX + 0xC98] ; Extract target pawn handle
@@ -145,7 +174,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <hr>
 <h3>2.4 State Restoration (<code>CLagCompensationManager::FinishLagCompensation</code> @ <code>0x180ebf350</code>)</h3>
 <p>Reconstructed directly from decompiled routine <code>FUN_180ebf350</code>:</p>
-<pre class="code" data-lang="cpp"><code>void CLagCompensationManager::FinishLagCompensation() {
+<pre><code>void CLagCompensationManager::FinishLagCompensation() {
     VPROF_BUDGET(&quot;FinishLagCompensation&quot;, &quot;LagCompensation&quot;);
     
     // Check if lag compensation is currently active (offset +0x78 &amp; +0x79)
@@ -202,7 +231,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p>Decompiled from <code>FUN_180ed3f10</code> (line 72):</p>
 <p>$$\|\mathbf{p}_{\text{newer}} - \mathbf{p}_{\text{older}}\|^2 \ge 4096.0\text{ units}^2 \iff \|\Delta \mathbf{p}\| \ge 64.0\text{ units}$$</p>
 <p>If a player travels $64.0\text{ units}$ or more between consecutive simulation ticks (e.g. respawn, teleport trigger, spectator toggle), lag compensation marks the track as discontinuous and disables fractional interpolation across that interval.</p>
-<pre class="code" data-lang="mermaid"><code>graph LR
+<pre><code>graph LR
     subgraph ContinuousTrack [&quot;Continuous Motion Track&quot;]
         R1[&quot;Record T-1 (0, 0, 0)&quot;] --&gt;|&quot;dist = 4.2u (&lt; 64u)&quot;| R2[&quot;Record T (4.2, 0, 0)&quot;]
         R2 --&gt;|&quot;Lerp Fraction = 0.45&quot;| INT[&quot;Interpolated Hitbox (1.89, 0, 0)&quot;]
@@ -221,7 +250,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p>$$\mathbf{M}_{\text{interp}} = \mathbf{M}_{\text{older}} + \left(\mathbf{M}_{\text{newer}} - \mathbf{M}_{\text{older}}\right) \times f$$</p>
 <hr>
 <h3>4.2 History Record Structure (<code>LagRecord_t</code>)</h3>
-<pre class="code" data-lang="cpp"><code>struct LagRecord_t {
+<pre><code>struct LagRecord_t {
     uint32_t tickCount;                              // Server simulation tick index
     float simulationTime;                         // Authoritative timestamp (seconds)
     float subTickFraction;                        // Continuous analog sub-tick offset [0.0, 1.0)
@@ -237,7 +266,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <hr>
 <h2>5. Byte Signatures &amp; Patch Drift Verification</h2>
 <p>Two canonical function signatures in <code>server.dll</code> have been extracted, fingerprinted, and verified across updates using <code>tools/scan_signatures.py</code>:</p>
-<pre class="code" data-lang="json"><code>[
+<pre><code>[
   {
     &quot;id&quot;: &quot;server_lag_compensation_finish&quot;,
     &quot;name&quot;: &quot;CLagCompensationManager::FinishLagCompensation&quot;,
@@ -278,7 +307,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
   }
 ]</code></pre>
 <h3>Verification Scan Results</h3>
-<pre class="code" data-lang="text"><code>===================================================================================================================
+<pre><code>===================================================================================================================
   SOURCE 2 FUNCTION SIGNATURE &amp; OFFSET VERIFICATION REPORT (server.dll)
   Directory: versions/archive/2026-10-25_26144732
   Duration: 0.385s
@@ -291,6 +320,4 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <hr>
 <h2>6. Clean-Room Implementation Inventory</h2>
 <p>The complete lag compensation and backtracking pipeline has been reconstructed under <code>game/server/</code>:</p>
-<ul><li><strong>Header</strong>: <a href="../game/server/lagcompensation.h"><code>game/server/lagcompensation.h</code></a></li><li>Defines <code>LagRecord_t</code>, <code>RestoreSnapshot_t</code>, <code>PawnTrackHistory_t</code>, <code>Matrix3x4</code>, and <code>CLagCompensationServer</code>.</li><li><strong>Implementation</strong>: <a href="../game/server/lagcompensation.cpp"><code>game/server/lagcompensation.cpp</code></a></li><li>Pure C++20 implementations of <code>RecordDataIntoTrack</code>, <code>StartLagCompensation</code>, <code>StartLagCompensationSubTick</code>, <code>BacktrackEntity</code>, <code>RestoreEntityTo</code>, <code>FinishLagCompensation</code>, and SIMD matrix interpolation.</li><li>Zero third-party dependencies; compiled with MSVC x64 <code>/O2 /std:c++20 /EHsc</code>.</li></ul></article>
-
-</body></html>
+<ul><li><strong>Header</strong>: <a href="../game/server/lagcompensation.h"><code>game/server/lagcompensation.h</code></a></li><li>Defines <code>LagRecord_t</code>, <code>RestoreSnapshot_t</code>, <code>PawnTrackHistory_t</code>, <code>Matrix3x4</code>, and <code>CLagCompensationServer</code>.</li><li><strong>Implementation</strong>: <a href="../game/server/lagcompensation.cpp"><code>game/server/lagcompensation.cpp</code></a></li><li>Pure C++20 implementations of <code>RecordDataIntoTrack</code>, <code>StartLagCompensation</code>, <code>StartLagCompensationSubTick</code>, <code>BacktrackEntity</code>, <code>RestoreEntityTo</code>, <code>FinishLagCompensation</code>, and SIMD matrix interpolation.</li><li>Zero third-party dependencies; compiled with MSVC x64 <code>/O2 /std:c++20 /EHsc</code>.</li></ul></article></main></body></html>

@@ -1,84 +1,113 @@
 <!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
+<html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Automated Binary Patch Diffing &amp; Multi-Version Archiving</title>
-<style>
-:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+<title>Automated Binary Patch Diffing &amp; Multi-Version Archiving</title><style>
+:root{--bg:#0d1117;--panel:#131920;--line:#212a34;--text:#c6d0dc;--dim:#78838f;--accent:#4d9fd6}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2b3644 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#2b3644;border-radius:5px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#3a4757}
+::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;overflow:hidden;
+  font:13.5px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
-h1 span{color:var(--dim);font-weight:400}
-.stats{color:var(--dim);font-size:12px}
-.stats b{color:var(--text);font-weight:600}
-input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
-  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
-input[type=search]:focus{border-color:var(--accent)}
-nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
-  position:sticky;top:49px;z-index:4}
+header{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 14px;border-bottom:1px solid var(--line)}
+header .title{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+header .title span{color:var(--dim);font-weight:400}
+header .count{color:var(--dim);font-size:12px;font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+header .count b{color:var(--text);font-weight:600}
+header input{flex:1 1 auto;min-width:120px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;color:var(--text);padding:5px 9px;font:12.5px ui-monospace,Consolas,monospace;outline:none}
+header input:focus{border-color:var(--accent)}
+nav{flex:0 0 auto;display:flex;gap:1px;padding:0 14px;border-bottom:1px solid var(--line)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
-  padding:9px 12px;font:13px inherit;cursor:pointer}
+  padding:8px 11px;font:12.5px inherit;cursor:pointer}
 nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
-.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
-  scrollbar-width:thin}
-.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
-  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
-.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
-.filters button b{color:var(--text);font-weight:600;margin-left:4px}
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
-@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
-  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
-#list{overflow:auto;position:relative;contain:strict}
+#chips{flex:0 0 auto;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;padding:7px 14px;
+  border-bottom:1px solid var(--line)}
+#chips::-webkit-scrollbar{height:8px}
+#chips button{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;
+  color:var(--dim);padding:3px 8px;font:11.5px ui-monospace,Consolas,monospace;cursor:pointer}
+#chips button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+#chips button b{color:var(--text);font-weight:600;margin-left:5px}
+#body{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#body.single{grid-template-columns:minmax(0,1fr)}
+#body.single #listwrap,#body.single #detail{display:none}
+#listwrap{overflow-y:auto;overflow-x:hidden;min-width:0;position:relative}
 #spacer{position:relative;width:100%}
-.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
-  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row{position:absolute;left:0;right:0;height:26px;display:flex;align-items:center;gap:8px;
+  padding:0 14px;border-bottom:1px solid #1a222b;cursor:pointer;overflow:hidden}
 .row:hover{background:var(--panel)}
-.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
-.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
-.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
-#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
-#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
-#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
-#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
-  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
-#detail p{font-size:13px;color:#aab6c4}
-#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
-button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
-  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
-button.copy:hover{border-color:var(--accent)}
-.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.row[aria-selected=true]{background:#16212b;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.row .bin{flex:0 0 auto;width:150px;text-align:right;color:var(--dim);font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.row .rva{flex:0 0 auto;width:82px;text-align:right;color:#5d6a78;font-size:11.5px;
+  font-family:ui-monospace,Consolas,monospace}
+#detail{border-left:1px solid var(--line);overflow-y:auto;overflow-x:hidden;padding:14px 16px;
+  background:#10161d;min-width:0}
+#detail h2{font:13.5px ui-monospace,Consolas,monospace;margin:0 0 3px;word-break:break-word}
+#detail .meta{color:var(--dim);font-size:11.5px;font-family:ui-monospace,Consolas,monospace;
+  margin-bottom:12px;word-break:break-word}
+#detail .label{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);margin:14px 0 5px}
+#detail .pattern{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;
+  font:11.5px/1.7 ui-monospace,Consolas,monospace;color:#94c9ea;word-break:break-all}
+#detail p{font-size:12.5px;color:#a7b3c0;margin:0;word-break:break-word}
+#detail button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:11.5px ui-monospace,Consolas,monospace;padding:3px 8px;cursor:pointer;margin-top:7px}
+#detail button:hover{border-color:var(--accent)}
+.pane{display:none;overflow-y:auto;overflow-x:hidden;padding:16px 18px 28px;min-width:0}
 .pane.on{display:block}
-.pane.wide{grid-column:1 / -1}
-table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
-th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-article{max-width:900px;margin:0 auto}
-article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
-article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
-article h3{font-size:15px;margin:20px 0 8px}
-article p,article li{color:#b6c2d1}
-pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
-  overflow:auto;font-size:12.5px;line-height:1.6}
-pre.code code{color:#9fd2f5}
-:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
-blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
-.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
-  padding:12px 14px;color:var(--text)}
+#body.single .pane.on{grid-column:1}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
-.empty{padding:40px 16px;color:var(--dim)}
-footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
-</style>
-</head><body>
-<article><a href="../index.html">&larr; back</a><h1>Automated Binary Patch Diffing &amp; Multi-Version Archiving</h1>
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:28px 4px;color:var(--dim)}
+article{max-width:880px;margin:0 auto}
+article h1{font-size:20px;margin:0 0 14px}
+article h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+article h3{font-size:14px;margin:18px 0 6px}
+article p,article li{color:#aab6c3}
+article pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:10px;
+  overflow-x:auto;font:12px/1.6 ui-monospace,Consolas,monospace;color:#94c9ea}
+article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font-size:12px;color:#94c9ea}
+article table{margin:10px 0}
+article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
+article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
+footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
+  font-family:ui-monospace,Consolas,monospace}
+</style></head><body style="display:block;overflow:auto">
+<main style="padding:24px"><article><a class="back" href="../index.html">&#8592; back</a><h1>Automated Binary Patch Diffing &amp; Multi-Version Archiving</h1>
 <p><strong>Target Subsystem:</strong> Source 2 Game Update Pipeline &amp; Automated Differential Analysis <strong>Binaries Analyzed:</strong> All 24 Core CS2 Binaries (<code>client.dll</code>, <code>server.dll</code>, <code>engine2.dll</code>, <code>schemasystem.dll</code>, <code>vphysics2.dll</code>, etc.) <strong>Baseline Build Reference:</strong> 15 October 2026 (SteamDB Patch/Build ID: <code>25966348</code>) <strong>Custom Tooling:</strong> <code>tools/cs2_patch_diff.py</code> <strong>Archival Storage:</strong> <code>versions/archive/</code>, <code>versions/profiles/</code>, <code>versions/diffs/</code></p>
 <hr>
 <h2>1. Executive Summary &amp; Why SteamDB Is Insufficient</h2>
@@ -87,7 +116,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p>For reverse engineers, game engine researchers, and simulator developers, <strong>SteamDB does not reveal what actually changed inside the game code</strong>:</p>
 <ol><li><strong>Schema Member Shifts</strong>: If Valve inserts a new 4-byte boolean or integer into <code>C_BaseEntity</code>, all derived classes (<code>C_CSPlayerPawn</code>, <code>CCSPlayerController</code>) shift their subsequent member variable offsets by $+4$ bytes. SteamDB cannot detect this; plugins and memory simulators break immediately without warning.</li><li><strong>New Entity Classes &amp; Logic</strong>: New gameplay mechanics (e.g., volumetric smoke parameters, subtick prediction buffers, weapon recoil seeds) appear first as newly registered Schema classes and fields.</li><li><strong>Engine Interface Factory Bumps</strong>: When interface factory versions change (e.g. <code>Source2ServerConfig001</code> &amp;rarr; <code>Source2ServerConfig002</code>), existing native hooks fail to instantiate.</li><li><strong>ConVar Flags &amp; Replication Security</strong>: Silent security flag additions (e.g. marking a diagnostic variable as <code>FCVAR_CHEAT</code> or <code>FCVAR_REPLICATED</code>) are completely invisible in public patchnotes.</li></ol>
 <p>To solve this, we designed and built an <strong>automated Source 2 Binary Patch &amp; Differential Analysis Engine</strong> (<code>tools/cs2_patch_diff.py</code>). It performs deep, multi-dimensional binary diffing across updates in seconds, tracking every shifted byte offset, new engine interface, modified ConVar, and recompiled PE section.</p>
-<pre class="code" data-lang="mermaid"><code>flowchart TD
+<pre><code>flowchart TD
     Update[&quot;New CS2 Patch Released (Steam Update)&quot;] --&gt; Archive[&quot;Archive Binaries&lt;br/&gt;&lt;code&gt;versions/archive/YYYY-MM-DD_BUILD/&lt;/code&gt;&quot;]
     Archive --&gt; Engine[&quot;PE &amp; Schema Extraction Engine&lt;br/&gt;&lt;code&gt;tools/cs2_patch_diff.py profile&lt;/code&gt;&quot;]
 
@@ -109,7 +138,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <hr>
 <h2>2. Archival Topology &amp; Storage Architecture</h2>
 <p>The repository organizes update artifacts into three distinct tiers:</p>
-<pre class="code"><code>versions/
+<pre><code>versions/
 ├── archive/                               &lt;-- Preserved PE binaries (local only)
 │   └── 2026-10-15_25966348/               &lt;-- Baseline Build (15 Oct 2026, 24 DLLs)
 │       ├── client.dll
@@ -134,7 +163,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <h3>3.1 Static SchemaSystem Extraction Without Execution</h3>
 <p>Source 2 does not use standard C++ RTTI for entity member variables. Instead, it embeds static reflection descriptors directly into the <code>.data</code> and <code>.rdata</code> sections of each DLL.</p>
 <p>Each class descriptor follows the reversed <code>SchemaClassInfoData_t</code> memory layout:</p>
-<pre class="code" data-lang="cpp"><code>struct SchemaClassInfoData_t {
+<pre><code>struct SchemaClassInfoData_t {
     void*                         m_pVTable;                   // +0x00
     const char*                   m_pszName;                   // +0x08 (ASCII class name)
     const char*                   m_pszModuleName;             // +0x10 (Owning DLL name)
@@ -148,7 +177,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
     SchemaBaseClassInfoData_t*    m_pBaseClasses;              // +0x38 (Inheritance tree pointer)
 };</code></pre>
 <p>And each member field follows <code>SchemaClassFieldData_t</code>:</p>
-<pre class="code" data-lang="cpp"><code>struct SchemaClassFieldData_t {
+<pre><code>struct SchemaClassFieldData_t {
     const char*                   m_pszFieldName;              // +0x00 (ASCII member name)
     CSchemaType*                  m_pSchemaType;               // +0x08 (Type descriptor; +0x08 is type name)
     uint32_t                      m_nSingleInheritanceOffset;  // +0x10 (Exact byte offset in struct)
@@ -161,7 +190,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p>If $\Delta_{\text{offset}} \neq 0$, the tool flags the exact offset displacement (e.g. <code>+4 bytes</code>), alerting developers to adjust SDK definitions and C++ simulators.</p>
 <h3>3.3 Engine Interface Factory Discovery</h3>
 <p>Every Source 2 DLL exports <code>CreateInterface</code>. Internally, modules maintain an <code>InterfaceReg</code> singly linked list:</p>
-<pre class="code" data-lang="cpp"><code>struct InterfaceReg {
+<pre><code>struct InterfaceReg {
     InstantiateInterfaceFn        m_CreateFn;                  // +0x00 (Factory function pointer)
     const char*                   m_pName;                     // +0x08 (Interface token, e.g. &quot;Source2ServerConfig001&quot;)
     InterfaceReg*                 m_pNext;                     // +0x10 (Link to next registered interface)
@@ -172,7 +201,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p>When Valve releases a new update (e.g. via Steam):</p>
 <h3>Step 1: Archive &amp; Profile the New Update</h3>
 <p>Run the archiver pointing to the updated game binary folder:</p>
-<pre class="code" data-lang="bash"><code>python tools/cs2_patch_diff.py archive \
+<pre><code>python tools/cs2_patch_diff.py archive \
     --source &quot;&lt;STEAM_LIBRARY&gt;/counter-strikeshared/game/bin/win64&quot; \
     --tag &quot;2026-10-22_26011420&quot; \
     --build-id &quot;26011420&quot; \
@@ -180,7 +209,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <p><em>(This archives the DLLs into <code>versions/archive/</code> and extracts the profile into <code>versions/profiles/</code> in ~25 seconds.)</em></p>
 <h3>Step 2: Run Differential Analysis</h3>
 <p>Compare the previous baseline against the newly extracted build:</p>
-<pre class="code" data-lang="bash"><code>python tools/cs2_patch_diff.py diff 2026-10-15_25966348 2026-10-22_26011420</code></pre>
+<pre><code>python tools/cs2_patch_diff.py diff 2026-10-15_25966348 2026-10-22_26011420</code></pre>
 <p>This generates:</p>
 <ul><li><code>versions/diffs/diff_2026-10-15_25966348_vs_2026-10-21_26087496.json</code> (Structured JSON)</li><li><code>versions/diffs/diff_2026-10-15_25966348_vs_2026-10-21_26087496.md</code> (Formatted Markdown report)</li></ul>
 <h3>Step 3: Review High-Impact Deltas</h3>
@@ -188,7 +217,7 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <ol><li>Did any core entity fields shift (<code>m_hPlayerPawn</code>, <code>m_vSmokeDetonationPos</code>, <code>m_pGameSceneNode</code>)?</li><li>Were new ConVars introduced?</li><li>Did <code>.text</code> code size increase substantially in <code>client.dll</code> or <code>server.dll</code> indicating a new feature?</li></ol>
 <h3>Step 4: Re-Run C++ Simulators for Regression Testing</h3>
 <p>Run the verification simulators to ensure algorithms still achieve 100% parity:</p>
-<pre class="code" data-lang="bash"><code>simulators\build_all.bat</code></pre>
+<pre><code>simulators\build_all.bat</code></pre>
 <hr>
 <h2>5. Baseline Profile Metrics (15 October 2026, Build 25966348)</h2>
 <p>The baseline profile has been extracted and archived in the repository:</p>
@@ -197,6 +226,4 @@ footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f
 <table><thead><tr><th>Binary</th><th>Schema Classes</th><th>Key Subsystems Profiled</th></tr></thead><tbody><tr><td><code>server.dll</code></td><td><strong>951 classes</strong></td><td>Player controller, round possession, smoke projectile, weapon services</td></tr><tr><td><code>client.dll</code></td><td><strong>714 classes</strong></td><td>Client player pawn, view render, skeleton animation, input buffer</td></tr><tr><td><code>animationsystem.dll</code></td><td><strong>621 classes</strong></td><td>Bone transforms, Two-Bone IK pose operators, quaternion blend trees</td></tr><tr><td><code>particles.dll</code></td><td><strong>498 classes</strong></td><td>Volumetric smoke particle operators, bounding box renderers</td></tr><tr><td><code>vphysics2.dll</code></td><td><strong>218 classes</strong></td><td>Rubikon physics lib, convex hull half-spaces, capsule sweeps</td></tr><tr><td><code>soundsystem.dll</code></td><td><strong>172 classes</strong></td><td>Sound events, HRTF occlusion queries, DSP filters</td></tr><tr><td><code>worldrenderer.dll</code></td><td><strong>42 classes</strong></td><td>Scene nodes, visibility culling, mesh clusters</td></tr><tr><td><code>engine2.dll</code></td><td><strong>41 classes</strong></td><td>Event system, network framers, sub-tick command accumulators</td></tr></tbody></table>
 <hr>
 <h2>6. Verification &amp; Portability Standards</h2>
-<ul><li><strong>Zero Third-Party Dependencies:</strong> <code>tools/cs2_patch_diff.py</code> requires only standard Python 3.</li><li><strong>Privacy Compliance (Rule 1):</strong> Uses relative paths (<code>versions/...</code>) and generic environment variables (<code>&lt;STEAM_LIBRARY&gt;</code>). No personal local drive letters or usernames are committed.</li><li><strong>Instant CI/CD Pipeline:</strong> Fully compatible with GitHub Actions and offline batch execution.</li></ul></article>
-
-</body></html>
+<ul><li><strong>Zero Third-Party Dependencies:</strong> <code>tools/cs2_patch_diff.py</code> requires only standard Python 3.</li><li><strong>Privacy Compliance (Rule 1):</strong> Uses relative paths (<code>versions/...</code>) and generic environment variables (<code>&lt;STEAM_LIBRARY&gt;</code>). No personal local drive letters or usernames are committed.</li><li><strong>Instant CI/CD Pipeline:</strong> Fully compatible with GitHub Actions and offline batch execution.</li></ul></article></main></body></html>

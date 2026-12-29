@@ -1,0 +1,65 @@
+From d8de5a495baadb129d596e77e8b58116f88e6373 Mon Sep 17 00:00:00 2001
+From: ipfsd-acc <iplayfromstemdeck@gmail.com>
+Date: Tue, 29 Dec 2026 14:55:06 +0000
+Subject: [PATCH] docs: describe the real game/sdk dependency, not a one-way
+ one
+
+---
+ ..._source2_reconstructed_sdk_architecture.md | 30 ++++++++++++++-----
+ 1 file changed, 23 insertions(+), 7 deletions(-)
+
+diff --git a/docs/20_source2_reconstructed_sdk_architecture.md b/docs/20_source2_reconstructed_sdk_architecture.md
+index 7520fc3..4031551 100644
+--- a/docs/20_source2_reconstructed_sdk_architecture.md
++++ b/docs/20_source2_reconstructed_sdk_architecture.md
+@@ -76,17 +76,28 @@ Discovered via MSVC x64 RTTI Complete Object Locators and `CreateInterface` expo
+ 
+ ### 1.3 Two Layers: `game/` and `sdk/`
+ 
+-The repository keeps the same structures in two places on purpose, and the direction between them is
+-one-way.
++The repository keeps the same structures in two places on purpose. `sdk/` is a facade, `game/` is the
++record of what the binaries actually do; where they disagree, `game/` wins.
+ 
+ | Layer | Role | Size | Depends on |
+ | :--- | :--- | :--- | :--- |
+-| `game/` | reconstruction per binary (`client.dll`, `server.dll`, `particles.dll`, ...), what the engine actually does | 123 files, 26 757 lines | nothing |
++| `game/` | reconstruction per binary (`client.dll`, `server.dll`, `particles.dll`, ...), what the engine actually does | 123 files, 26 757 lines | 4 `sdk/` headers (data types it reuses) |
+ | `sdk/` | flat, header-only API for a consumer: one `#include "cs2_sdk.hpp"`, phases 0..7 | 27 files, 7 857 lines | nothing |
+-| `sdk/game_bridge.hpp` | the only unit that knows both: includes `../game/...` and converts `sdk::X` -> `shared::X` | 1 file | `game/` + `sdk/` |
+-
+-`game/` never includes `sdk/`. A consumer writes against `sdk::` and crosses into engine structures at
+-the boundary:
++| `sdk/game_bridge.hpp` | the only unit that knows both: 44 `#include "../game/..."` lines and `sdk::X` <-> `shared::X` conversion | 1 file | `game/` + `sdk/` |
++
++The dependency is therefore **not** one-way, and the exceptions are few enough to list: `game/` pulls a
++type out of `sdk/` in four places — `game/client/inventory_schema.h` (`sdk/item_schema.hpp`),
++`game/navsystem/pathfinder.h` (`sdk/navmesh.hpp`), `game/networksystem/entity_delta_codec.h`
++(`sdk/netmessages.hpp`) and `game/panorama/panorama_engine.h` (`../../sdk/panorama.hpp`). In each case
++the reconstructed header builds on already-declared `sdk::` types (`CEconItemDefinition`, `CNavMesh`,
++`CSVCMsg_PacketEntities`, `CUIPanel`) instead of restating them. The namespaces differ
++(`cs2::sdk` vs `cs2::navsystem`, `cs2::shared`, ...), so both directions compile clean:
++`g++ -std=c++20 -fsyntax-only -D__fastcall= -I. <header>` passes for all of them, including
++`sdk/game_bridge.hpp` and `sdk/cs2_sdk.hpp` as standalone translation units.
++
++That inversion is the thing to watch: the day a `game/` header starts *defining* behaviour in terms of
++`sdk/` rather than just naming a struct, the facade has become a dependency and it has to be cut. A
++consumer writes against `sdk::` and crosses into engine structures at the boundary:
+ 
+ ```cpp
+ #include "sdk/cs2_sdk.hpp"
+@@ -114,6 +125,11 @@ layout-level:
+ | `CTransform` | 32 | 32 | identical |
+ | `VMatrix` | 64 | 64 | identical |
+ 
++One part of the facade carries no weight yet: `sdk/include/**` (14 files, 2 483 lines, 32 % of `sdk/`)
++is a per-subsystem alias layer whose headers only do `#include "game/.../x.h"` plus
++`namespace sdk::x = ...`. Nothing includes them — only docs 21-25 link to them by path. They stay as
++long as the documentation points at them, but they are the first thing to drop if `sdk/` has to shrink.
++
+ So layout drift is not currently a problem, and `docs/simulators/test_sdk_game_integration.cpp` now
+ asserts it at compile time (`static_assert(sizeof(sdk::X) == sizeof(shared::X))` for the five bridge
+ types) instead of leaving it to a comment. Name drift remains: `sdk/` and `game/` spell the same fields
+-- 
+2.47.3
+
