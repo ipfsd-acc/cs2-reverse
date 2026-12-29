@@ -34,3 +34,7 @@ versions/archive/
 temp/
 tools/temp/
 tmp/
+
+site/data/
+site/dist/
+site/preview/
