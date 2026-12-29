@@ -17,6 +17,9 @@ Read the immediates against the token table: a leaf whose body compares against
 """
 
 import re
+import warnings
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)  # IDA 9.4 deprecates get_func()
 
 import ida_bytes
 import ida_funcs

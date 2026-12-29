@@ -1,3 +1,6 @@
+import warnings
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)  # IDA 9.4 deprecates get_func()
 """Dump the function under the cursor as text.
 
 Prints the function header (range, size, callers), then every instruction with

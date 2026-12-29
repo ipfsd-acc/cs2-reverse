@@ -192,9 +192,28 @@ appends argument pointers with `0x1804509C0`, which is the ordinary `CUtlVector`
 (`m_Size`/`m_Capacity`, `UtlVectorMemory_CalcNewAllocationCount`, `UtlVectorMemory_Alloc`,
 `mov [rax+rbp*8], r14`), so an argument list is `CUtlVector<CGenericExpr*>`.
 
-The classes are RTTI-named, so the full node inventory is recoverable: `tools/ida/find_ast_classes.py`
-lists every `CGenericExpr_*` symbol and string together with the constructor that installs its
-vftable. That inventory is what a value model for `+`, `*`, `?` and `.` would have to be built on.
+The classes are RTTI-named, and `tools/ida/find_ast_classes.py` recovers the whole family: eleven
+node types plus a base. Each rule of the ladder has exactly one node type, which is an independent
+confirmation that the ladder is not an artifact of the call graph.
+
+| Rule | Node type | vftable | Constructor |
+| :--- | :--- | :--- | :--- |
+| `primary` | `CGenericExpr_BoolLiteral` | `0x1804CCA18` | inlined in `primary` |
+| `primary` | `CGenericExpr_IntLiteral` | `0x1804CC9D8` | inlined in `primary` |
+| `primary` | `CGenericExpr_FloatLiteral` | `0x1804CC998` | inlined in `primary` |
+| `primary` | `CGenericExpr_VariableReference` | `0x1804CCA58` | inlined in `primary` |
+| `primary` | `CGenericExpr_StringLiteral` | `0x1804CC958` | `0x180450010` |
+| `postfix` | `CGenericExpr_Property` | `0x1804CCA98` | `0x180450280` |
+| `unary` | `CGenericExpr_Unary` | `0x1804CC800` | `0x1804503C0` |
+| all six binary levels | `CGenericExpr_Binary` | `0x1804CC858` | `0x1804500A0` |
+| `ternary` | `CGenericExpr_TernaryConditional` | `0x1804CC910` | `0x180450340` |
+| `arguments` | `CGenericExpr_FunctionCall` | `0x1804CCAD8` | `0x180450140` |
+| base of all | `CGenericExprPart` | `0x1804CC7D0` | `0x180450070` |
+
+One `CGenericExpr_Binary` class serves all six binary levels, so the operator itself is a field, not
+a type. The values of the node-kind field (`+0x8`, `3` for a string literal) and of that operator
+field are not decoded yet; they are only needed if the evaluator is widened beyond the boolean
+subset.
 
 ### Subset implemented here
 

@@ -1,3 +1,6 @@
+import warnings
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)  # IDA 9.4 deprecates get_func()
 """Enumerate the expression AST node classes of the particles condition engine.
 
 IDA 9.x, particles.dll:
