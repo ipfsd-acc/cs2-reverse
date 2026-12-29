@@ -10,18 +10,19 @@ dump of somebody else's portal and SDK. What survives:
     game/particles/                      our feature-conditional engine
     game/client/usercmd_wire.*           our wire format
     game/networksystem/demo_reader.cpp   our demo reader
-    docs/particle_feature_conditionals.md
-    docs/simulators/                     README + our simulators and build scripts
+    docs/*.md                            written analyses
+    docs/simulators/                     simulators and their build scripts
     tools/ida/ tools/win/                our tooling
     site/build_site.py                   our site generator
     data/function_signatures.json        the signature database
 
 Everything else goes: generated portal/API dumps, import scratch, inherited
-tests and SDK, version profiles and diffs, inherited game sources, flat docs,
-extra simulators, root-level build output.
+tests and SDK, version profiles and diffs, inherited game sources, root-level
+build output.
 
     --safe    only generated + scratch + build output (the old, narrow set)
     --keep-inherited   do not touch tests/ sdk/ versions/ game/
+    --no-game          keep game/ as well
 """
 
 import argparse
@@ -31,13 +32,9 @@ import subprocess
 import sys
 
 # ---------------------------------------------------------------- keep lists
-KEEP_DOCS = {"particle_feature_conditionals.md"}
-KEEP_SIMS = ("cs2_particle_feature_conditional_sim.cpp",
-             "cs2_demo_replay_sim.cpp",
-             "build_all_sims.bat",
-             "build_feature_conditional_sim.bat",
-             "build_demo_replay_sim.bat",
-             "README.md")
+# docs/*.md and docs/simulators/ are project content, never junk: an .md is a
+# written analysis and a .cpp is a simulator that backs it up. Only the
+# generated portal/api dumps and the leftover demo trees get removed.
 KEEP_GAME_FILES = ("game/client/usercmd_wire.cpp",
                    "game/client/usercmd_wire.h",
                    "game/networksystem/demo_reader.cpp",
@@ -110,7 +107,7 @@ def collect(args):
     for path in INHERITED:
         add("inherited", path)
 
-    for name in listdir("game"):
+    for name in ([] if args.no_game else listdir("game")):
         path = "game/" + name
         if path in KEEP_GAME_DIRS or path in KEEP_GAME_FILES:
             continue
@@ -123,19 +120,6 @@ def collect(args):
                         add("inherited-game", full)
         else:
             add("inherited-game", path)
-
-    for name in listdir("docs"):
-        path = "docs/" + name
-        if name in KEEP_DOCS or name in ("simulators",):
-            continue
-        if path in ("docs/api", "docs/assets", "docs/tools", "docs/visualizers"):
-            continue
-        add("flat-docs", path)
-
-    for name in listdir("docs/simulators"):
-        if name in KEEP_SIMS:
-            continue
-        add("extra-sims", "docs/simulators/" + name)
 
     for name in listdir("data"):
         path = "data/" + name
@@ -193,6 +177,8 @@ def main():
     parser.add_argument("--safe", action="store_true", help="old narrow set")
     parser.add_argument("--keep-inherited", action="store_true",
                         help="generated + scratch only, keep tests/sdk/game")
+    parser.add_argument("--no-game", action="store_true",
+                        help="keep game/, still clean tests/sdk/versions")
     args = parser.parse_args()
 
     if not os.path.isdir(".git"):

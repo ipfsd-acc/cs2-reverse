@@ -284,10 +284,14 @@ th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertic
 th{color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
 .mono{font-family:ui-monospace,Consolas,monospace}
 .doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px;align-content:start}
-.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:4px;
-  padding:10px 12px;color:var(--text)}
+.doclist a{display:block;min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;padding:10px 12px;color:var(--text)}
 .doclist a:hover{border-color:var(--accent);text-decoration:none}
-.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:5px}
+.doclist strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  font-weight:600;line-height:1.35;word-break:break-word}
+.doclist strong code{background:none;padding:0;color:#94c9ea;font-size:12px}
+.doclist .sub{color:var(--dim);font-size:11px;font-family:ui-monospace,Consolas,monospace;margin-top:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{padding:28px 4px;color:var(--dim)}
 article{max-width:880px;margin:0 auto}
 article h1{font-size:20px;margin:0 0 14px}
@@ -300,6 +304,22 @@ article :not(pre)>code{background:#18202a;border-radius:3px;padding:1px 4px;font
 article table{margin:10px 0}
 article blockquote{border-left:2px solid var(--line);margin:10px 0;padding:1px 11px;color:var(--dim)}
 article a.back{display:inline-block;margin-bottom:10px;font-size:12px;color:var(--dim)}
+.tree{font:12.5px/1.65 ui-monospace,Consolas,monospace}
+.tree .top{color:var(--dim);font-size:11.5px;margin:0 0 10px}
+.tree .top b{color:var(--text);font-weight:600}
+.tdir{color:var(--text);font-weight:600;padding:1px 0;cursor:pointer;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.tdir:hover{color:#fff}
+.tdir .tw{display:inline-block;width:12px;color:var(--dim)}
+.tdir em,.tfile em{color:var(--dim);font-style:normal;font-weight:400;margin-left:9px;font-size:11px}
+.tchildren{padding-left:14px;margin-left:5px;border-left:1px solid var(--line)}
+.tfile{padding:1px 0;color:#aab6c3;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tfile:hover{color:var(--text)}
+.tfile[aria-expanded=true]{color:var(--accent)}
+.tprev pre{background:#0a0f14;border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin:5px 0 9px;
+  font:11.5px/1.55 ui-monospace,Consolas,monospace;color:#94c9ea;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow-y:auto}
+.tprev .more{color:var(--dim);font-size:11px;margin:0 0 10px}
 footer{flex:0 0 auto;border-top:1px solid var(--line);padding:4px 14px;color:#3d4854;font-size:11px;
   font-family:ui-monospace,Consolas,monospace}
 """
@@ -316,6 +336,7 @@ SHELL = """<header>
   <aside id="detail"><div class="empty">Select a function.</div></aside>
   <div class="pane" id="pane-0"><div class="empty">Loading…</div></div>
   <div class="pane" id="pane-1"><div class="empty">Loading…</div></div>
+  <div class="pane" id="pane-2"><div class="empty">Loading…</div></div>
 </div>
 <footer id="foot"></footer>
 """
@@ -343,9 +364,9 @@ SCRIPT = r"""
   var listwrap = byId("listwrap"), spacer = byId("spacer"), detail = byId("detail"),
       q = byId("q"), count = byId("count"), chips = byId("chips"), body = byId("body"),
       tabs = byId("tabs"), foot = byId("foot");
-  var panes = [byId("pane-0"), byId("pane-1")];
+  var panes = [byId("pane-0"), byId("pane-1"), byId("pane-2")];
   var rows = [], keys = [], visible = [], selected = -1, activeBinary = null, tab = "sigs";
-  var titles = config.tabs || ["Signatures", "Documentation", "Simulators"];
+  var titles = config.tabs || ["Signatures", "Documentation", "Simulators", "Sources"];
 
   function fmt(n){ return n.toLocaleString("ru-RU"); }
   function esc(text){
@@ -450,8 +471,10 @@ SCRIPT = r"""
     chips.style.display = name === "sigs" ? "" : "none";
     panes[0].classList.toggle("on", name === "docs");
     panes[1].classList.toggle("on", name === "sims");
+    panes[2].classList.toggle("on", name === "src");
     if (name === "docs" && !panes[0].dataset.done) loadDocs();
     if (name === "sims" && !panes[1].dataset.done) loadSims();
+    if (name === "src" && !panes[2].dataset.done) loadTree();
   }
 
   function loadDocs(){
@@ -459,7 +482,7 @@ SCRIPT = r"""
     getJson("data/docs.json").then(function(docs){
       panes[0].innerHTML = docs.length
         ? '<div class="doclist">' + docs.map(function(d){
-            return '<a href="' + d.href + '"><strong>' + esc(d.title) + '</strong>' +
+            return '<a href="' + d.href + '"><strong>' + (d.html || esc(d.title)) + '</strong>' +
                    '<div class="sub">' + esc(d.file) + '</div></a>'; }).join("") + '</div>'
         : '<div class="empty">no documents</div>';
     });
@@ -477,7 +500,93 @@ SCRIPT = r"""
     });
   }
 
-  tabs.innerHTML = [["sigs", titles[0]], ["docs", titles[1]], ["sims", titles[2]]]
+  function loadTree(){
+    panes[2].dataset.done = "1";
+    getJson("data/tree.json").then(function(files){
+      var root = {d:{}, f:[]};
+      files.forEach(function(item){
+        var parts = item.p.split("/"), node = root;
+        for (var i = 0; i < parts.length - 1; i++){
+          if (!node.d[parts[i]]) node.d[parts[i]] = {d:{}, f:[]};
+          node = node.d[parts[i]];
+        }
+        node.f.push(item);
+      });
+      function tally(node){
+        var out = {files: node.f.length, lines: 0, bytes: 0};
+        node.f.forEach(function(item){ out.lines += item.l || 0; out.bytes += item.b || 0; });
+        Object.keys(node.d).forEach(function(name){
+          var inner = tally(node.d[name]);
+          out.files += inner.files; out.lines += inner.lines; out.bytes += inner.bytes;
+        });
+        return out;
+      }
+      function tree(node, depth){
+        var out = [];
+        Object.keys(node.d).sort().forEach(function(name){
+          var child = node.d[name], stat = tally(child), open = depth === 0;
+          out.push('<div class="tdir" data-open="' + (open ? 1 : 0) + '"><span class="tw">' +
+                   (open ? '\u25be' : '\u25b8') + '</span>' + esc(name) +
+                   '<em>' + stat.files + ' \u0444\u0430\u0439\u043b(\u043e\u0432) \u00b7 ' +
+                   fmt(stat.lines) + ' \u0441\u0442\u0440\u043e\u043a</em></div>');
+          out.push('<div class="tchildren"' + (open ? '' : ' hidden') + '>' +
+                   tree(child, depth + 1) + '</div>');
+        });
+        node.f.forEach(function(item){
+          var name = item.p.split("/").pop();
+          var lines = item.l ? fmt(item.l) + ' \u0441\u0442\u0440\u043e\u043a' : '';
+          out.push('<div class="titem">' +
+            '<div class="tfile" data-p="' + esc(item.p) + '" aria-expanded="false">' + esc(name) +
+            '<em>' + lines + (item.s ? '' : ' \u00b7 \u043d\u0435\u0442 \u043f\u0440\u0435\u0432\u044c\u044e') +
+            '</em></div>' +
+            '<div class="tprev" hidden></div></div>');
+        });
+        return out.join("");
+      }
+      var total = tally(root);
+      panes[2].innerHTML = '<div class="tree"><div class="top"><b>' + total.files +
+        '</b> \u0444\u0430\u0439\u043b\u043e\u0432 \u00b7 <b>' + fmt(total.lines) +
+        '</b> \u0441\u0442\u0440\u043e\u043a \u00b7 <b>' + (total.bytes / 1048576).toFixed(1) +
+        '</b> MB \u00b7 ' + '<a href="' + (config.repo || "#") + '" target="_blank" rel="noopener">' +
+        '\u0440\u0435\u043f\u043e\u0437\u0438\u0442\u043e\u0440\u0438\u0439</a></div>' +
+        tree(root, 0) + '</div>';
+
+      var byPath = {};
+      files.forEach(function(item){ byPath[item.p] = item; });
+
+      panes[2].addEventListener("click", function(event){
+        var dir = event.target.closest(".tdir");
+        if (dir){
+          var box = dir.nextElementSibling;
+          var open = dir.getAttribute("data-open") !== "0";
+          dir.setAttribute("data-open", open ? "0" : "1");
+          dir.firstChild.textContent = open ? "\u25b8" : "\u25be";
+          box.hidden = open;
+          return;
+        }
+        var file = event.target.closest(".tfile");
+        if (!file) return;
+        var item = byPath[file.getAttribute("data-p")];
+        if (!item) return;
+        var box = file.nextElementSibling;
+        if (!box.hidden){ box.hidden = true; file.setAttribute("aria-expanded", "false"); return; }
+        if (!box.innerHTML){
+          var url = (config.repo || "").replace(/\/$/, "") + "/blob/" +
+                    (config.branch || "main") + "/" + item.p;
+          box.innerHTML = (item.s
+            ? '<pre>' + esc(item.s) + '</pre>'
+            : '<div class="more">\u043f\u0440\u0435\u0432\u044c\u044e \u043d\u0435\u0442 \u2014 \u0444\u0430\u0439\u043b \u0431\u043e\u043b\u044c\u0448\u043e\u0439 \u0438\u043b\u0438 \u0434\u0432\u043e\u0438\u0447\u043d\u044b\u0439</div>') +
+            '<div class="more"><a href="' + url + '" target="_blank" rel="noopener">\u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043d\u0430 GitHub</a></div>';
+        }
+        box.hidden = false;
+        file.setAttribute("aria-expanded", "true");
+      });
+
+    });
+  }
+
+  tabs.innerHTML = [["sigs", titles[0]], ["docs", titles[1]], ["sims", titles[2]],
+                    ["src", titles[3]]]
     .map(function(pair, i){
       return '<button data-tab="' + pair[0] + '"' + (i === 0 ? ' aria-selected="true"' : '') +
              ">" + esc(pair[1]) + "</button>"; }).join("");
@@ -560,7 +669,8 @@ def extract_block(source, start, end):
 def render_index(out_dir, title, config, data, force_template):
     """single hand-editable page: only the config and data blocks are rewritten"""
     path = os.path.join(out_dir, "index.html")
-    data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    style_refreshed = False
     if os.path.exists(path) and not force_template:
         source = open(path, encoding="utf-8").read()
         existing = extract_block(source, CONFIG_START, CONFIG_END)
@@ -583,14 +693,94 @@ def render_index(out_dir, title, config, data, force_template):
         patched = replace_block(patched, DATA_START, DATA_END,
                                 "\n<script type=\"application/json\" id=\"cs2-data\">%s</script>\n"
                                 % data_json)
+        existing_style = extract_block(patched, META_START, META_END)
+        if STYLE.strip() not in existing_style:
+            patched = replace_block(patched, META_START, META_END, "\n<style>%s</style>\n" % STYLE)
+            style_refreshed = True
+        else:
+            style_refreshed = False
         if patched != source:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(patched)
+            if style_refreshed:
+                print("style      : css in index.html refreshed from the generator")
             return path, True
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(document(title, json.dumps(config, ensure_ascii=False, indent=2),
                               data_json, SCRIPT))
     return path, False
+
+
+TREE_SKIP_DIRS = {".git", "__pycache__", ".arena", ".cache", ".pytest_cache", ".ruff_cache",
+                  "node_modules", ".venv", "site/data", "site/dist", "site/preview",
+                  "versions", "versions/archive", "uploads", "build", "dist", "out", "target",
+                  ".agents", ".claude", ".cursor", ".idea", ".vscode"}
+TREE_SKIP_EXT = {".exe", ".obj", ".dll", ".pdb", ".idb", ".lib", ".exp", ".so", ".dem",
+                 ".zip", ".7z", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2"}
+TREE_TEXT_EXT = {".cpp", ".h", ".hpp", ".c", ".cc", ".py", ".bat", ".cmd", ".ps1", ".sh",
+                 ".md", ".txt", ".js", ".css", ".html", ".yml", ".yaml", ".toml", ".proto",
+                 ".json", ".gitignore", ""}
+
+
+def build_tree(args):
+    """source tree of the repository: path, bytes, lines, first N lines of text"""
+    root = args.tree_root
+    files = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        rel = os.path.relpath(dirpath, root).replace(os.sep, "/")
+        rel = "" if rel == "." else rel
+        dirnames[:] = sorted(d for d in dirnames
+                             if ("%s/%s" % (rel, d) if rel else d) not in TREE_SKIP_DIRS
+                             and not d.startswith(".git"))
+        for name in sorted(filenames):
+            path = "%s/%s" % (rel, name) if rel else name
+            if path in TREE_SKIP_DIRS or os.path.splitext(name)[1].lower() in TREE_SKIP_EXT:
+                continue
+            full = os.path.join(dirpath, name)
+            try:
+                size = os.path.getsize(full)
+            except OSError:
+                continue
+            entry = {"p": path, "b": size}
+            if os.path.splitext(name)[1].lower() in TREE_TEXT_EXT and size <= args.preview_bytes:
+                try:
+                    with open(full, encoding="utf-8", errors="replace") as handle:
+                        text = handle.read()
+                    entry["l"] = text.count("\n") + (1 if text and not text.endswith("\n") else 0)
+                    if args.preview_lines:
+                        head = "\n".join(text.splitlines()[:args.preview_lines])
+                        entry["s"] = head
+                except OSError:
+                    pass
+            files.append(entry)
+    files.sort(key=lambda item: item["p"])
+    return files
+
+
+def safe_rmtree(path, attempts=3):
+    """Windows keeps directory handles open (a browser on the old page, an
+    editor); retry instead of aborting the whole build."""
+    for _ in range(attempts):
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.exists(path):
+            return True
+        time.sleep(0.2)
+    for root, dirs, files in os.walk(path, topdown=False):
+        for name in files:
+            try:
+                os.remove(os.path.join(root, name))
+            except OSError:
+                pass
+        for name in dirs:
+            try:
+                os.rmdir(os.path.join(root, name))
+            except OSError:
+                pass
+    try:
+        os.rmdir(path)
+    except OSError:
+        pass
+    return not os.path.exists(path)
 
 
 def build(args):
@@ -605,8 +795,9 @@ def build(args):
     if os.path.isdir(out_dir) and not args.keep:
         for sub in ("docs", "data"):
             path = os.path.join(out_dir, sub)
-            if os.path.isdir(path):
-                shutil.rmtree(path)
+            if os.path.isdir(path) and not safe_rmtree(path):
+                print("warning    : could not clear %s (file in use) -- writing over it" % path,
+                      file=sys.stderr)
         if args.template and os.path.exists(os.path.join(out_dir, "index.html")):
             os.remove(os.path.join(out_dir, "index.html"))
     if args.split:
@@ -637,8 +828,13 @@ def build(args):
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>%s</title><style>%s</style></head><body style="display:block;overflow:auto">
-<main style="padding:24px">%s</main></body></html>""" % (html.escape(title), STYLE, body))
-            docs.append({"title": title, "file": name, "href": "docs/%s.html" % slug})
+<main style="padding:24px">%s</main></body></html>""" % (html.escape(re.sub(r"`", "", title)), STYLE, body))
+            docs.append({
+                "title": re.sub(r"`", "", title),
+                "html": inline(title),
+                "file": name,
+                "href": "docs/%s.html" % slug,
+            })
 
     sims = []
     if os.path.isdir(args.sims):
@@ -652,8 +848,10 @@ def build(args):
                 lines = sum(1 for _ in handle)
             sims.append({"file": name, "build": script, "lines": lines})
 
+    tree = [] if args.no_tree else build_tree(args)
     payload = {
         "data/manifest.json": manifest,
+        "data/tree.json": tree,
         "data/index.json": index,
         "data/docs.json": docs,
         "data/sims.json": sims,
@@ -662,7 +860,7 @@ def build(args):
         payload.update({"data/bins/%s.json" % slug: chunk for slug, chunk in bins.items()})
     if args.split:
         for key, value in (("manifest.json", manifest), ("index.json", index),
-                           ("docs.json", docs), ("sims.json", sims)):
+                           ("docs.json", docs), ("sims.json", sims), ("tree.json", tree)):
             with open(os.path.join(out_dir, "data", key), "w", encoding="utf-8") as handle:
                 json.dump(value, handle, ensure_ascii=False, separators=(",", ":"))
     config = {
@@ -670,8 +868,10 @@ def build(args):
         "subtitle": args.subtitle,
         "build": args.build,
         "generated": manifest["generated"],
-        "tabs": [args.tab_sigs, args.tab_docs, args.tab_sims],
+        "tabs": [args.tab_sigs, args.tab_docs, args.tab_sims, args.tab_src],
         "footer": args.footer,
+        "repo": args.repo,
+        "branch": args.branch,
     }
     path, patched = render_index(out_dir, "%s %s" % (args.title, args.subtitle),
                                  config, payload if not args.split else {}, args.template)
@@ -681,6 +881,8 @@ def build(args):
     print("signatures : %d in %d binaries" % (manifest["total"], len(manifest["binaries"])))
     print("docs       : %d" % len(docs))
     print("simulators : %d" % len(sims))
+    print("sources    : %d files, %.1f KB of previews" % (
+        len(tree), sum(len(item.get("s", "")) for item in tree) / 1024))
     print("index.html : %.2f MB raw / %.2f MB gzip, one request per visit%s" % (
         size / 1048576, gzipped / 1048576, " (blocks updated in place)" if patched else ""))
     if args.split:
@@ -710,6 +912,13 @@ def main():
     parser.add_argument("--tab-sigs", default="Signatures")
     parser.add_argument("--tab-docs", default="Documentation")
     parser.add_argument("--tab-sims", default="Simulators")
+    parser.add_argument("--tab-src", default="Sources")
+    parser.add_argument("--repo", default="https://github.com/ipfsd-acc/cs2-reverse")
+    parser.add_argument("--branch", default="main")
+    parser.add_argument("--tree-root", default=".")
+    parser.add_argument("--preview-lines", type=int, default=40, help="lines kept per source file")
+    parser.add_argument("--preview-bytes", type=int, default=65536, help="skip previews above this")
+    parser.add_argument("--no-tree", action="store_true", help="no source tree tab")
     args = parser.parse_args()
 
     manifest = None
