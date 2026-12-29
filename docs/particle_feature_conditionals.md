@@ -248,45 +248,53 @@ mov     [rax+18h], left
 mov     [rax+20h], right
 ```
 
-The engine **does** keep its own operator numbering, and it is grouped by precedence level. Measured
-with `tools/ida/find_node_kinds.py` over build 27459479 (immediates stored into `[this+8]` per routine):
+The engine **does** keep its own operator numbering, and the pairing is now proven operator by
+operator rather than inferred from rule order. `tools/ida/dump_operator_codes.py` walks the
+control-flow graph of each level routine and reports, per block that stores a code, the token loaded
+into `edx` on the way into the node constructor (`call qword ptr [rax+20h]`) and the immediate stored
+into `[this+8]` right after it, so both halves of the pairing come from the same block:
 
-| level routine | operator codes | node kind | token ids compared in the routine |
-| :--- | :--- | :---: | :--- |
-| `multiplicative` | `1` `2` `3` | `1` | - (dispatched by range, no `cmp` immediates) |
-| `additive` | `4` `5` | `1` | `0xD` (`NEGATIVE_TOK`), `0x2D` (`'+'`) |
-| `relational` | `6` `7` `8` `9` | `1` | - (range dispatched) |
-| `equality` | `10` `11` | `1` | - (range dispatched) |
-| `logical_and` | - (temp store only) | `1` | `0xE` |
-| `logical_or` | - (temp store only) | `1` | `0xF` |
-| `ternary` | - | `2` | `0x34` (`'?'`) |
-| `unary` | - (temp store only) | - | `0xD` (`NEGATIVE_TOK`), `0x29` (`'!'`) |
+| code | token | operator | level routine | block |
+| :---: | :---: | :--- | :--- | :--- |
+| `1` | `0x2A` | `*` | `multiplicative` | `0x180451C3D` |
+| `2` | `0x2B` | `/` | `multiplicative` | `0x180451C06` |
+| `3` | `0x2C` | `%` | `multiplicative` | `0x180451BCF` |
+| `4` | `0x2D` | `+` | `additive` | `0x180451086` |
+| `5` | `0x0D` | `-` (`NEGATIVE_TOK`) | `additive` | `0x1804510C1` |
+| `6` | `0x2E` | `<` | `relational` | `0x180452BF5` |
+| `7` | `0x2F` | `>` | `relational` | `0x180452BBB` |
+| `8` | `0x30` | `<=` | `relational` | `0x180452B81` |
+| `9` | `0x31` | `>=` | `relational` | `0x180452B44` |
+| `10` | `0x32` | `==` | `equality` | `0x1804515D1` |
+| `11` | `0x33` | `!=` | `equality` | `0x180451597` |
 
-Pinned pairing: `additive` is the only level whose code-to-token mapping is proven — token `0x2D`
-(`'+'`) stores code `4`, token `0xD` (`NEGATIVE_TOK`) stores code `5`. Within the other levels the
-code sets are known, the per-operator pairing is not: `*` `/` `%` are `1..3`, `<` `>` `<=` `>=` are
-`6..9`, `==` `!=` are `10..11`. `&&` and `||` write their code through the temp node only, so the scan
-does not see it as an immediate.
+Every path has the same shape, which is why the pairs are trustworthy:
 
-Node kinds, from the constructors and the `??_G` destructors, cross-checked against what each rule
-stores:
+```asm
+lea     r8, off_1805982C8       ; static per-operator descriptor
+mov     edx, 2Ah                ; operator token
+call    qword ptr [rax+20h]     ; virtual node constructor
+mov     rcx, [rax+8]            ; ... node -> part
+mov     rax, [rcx+10h]
+cmp     byte ptr [rax], 1       ; node kind check
+mov     dword ptr [r8+8], 1     ; code 1 for '*'
+```
 
-| kind | node | where it is written |
-| :--- | :--- | :--- |
-| `0` | `CGenericExprPart` placeholder | - |
-| `1` | `CGenericExpr_Binary` | every binary level |
-| `2` | `CGenericExpr_TernaryConditional` | `ternary` |
-| `3` | `CGenericExpr_StringLiteral` | `CGenericExpr_StringLiteral` ctor |
-| `4`..`7` | `CGenericExpr_BoolLiteral` / `IntLiteral` / `FloatLiteral` / `VariableReference` | `primary` (all four appear; pairing open) |
-| `8` | `CGenericExpr_Property` | `postfix` (`cmp 0x28`) |
-| `9` | `CGenericExpr_FunctionCall` | `arguments` (`cmp 0x25`, sentinel `0xFFFFFFFF` for the empty argument vector) |
+The code follows the token with two offsets, and the seam is where `-` sits: codes `1..4` are tokens
+`0x2A`..`0x2D` (code = token − `0x29`), code `5` is `NEGATIVE_TOK` (`0x0D`), and codes `6..11` are
+tokens `0x2E`..`0x33` (code = token − `0x28`). The lexer emits `NEGATIVE_TOK` instead of a dash
+character, so `-` is the one operator whose code cannot be derived from its source text — it is
+inserted between `+` and `<` and shifts everything above it.
 
-Token ids compared elsewhere, useful for the token inventory of §3: `primary` compares `0x2C`, `0x27`,
-`0x31` and a negative immediate (`0xFFFFFFC9`), `postfix` compares `0x28`, `arguments` compares `0x25`
-and `0x10`.
+The descriptor loaded into `r8` is **not** an operator name: `tools/ida/dump_operator_names.py` shows
+eleven static records of `0x18` bytes holding a self pointer, a `1`, a `0` and two per-operator words
+(`0x3FD0`/`0x200` for `*`, `+`, `<`, `==`; `0x2000`/`0x2000` for `-`; `2`/`0x1C00` for `%`), with no
+string anywhere in the record or behind its pointers. The token is therefore the only witness for an
+operator's identity, and the table above is what it says.
 
-Codes and kinds share the numbers `4..5`, but they live on different classes: the temp
-`CGenericExprPart` uses `+8` for an operator code, the literal nodes use `+8` for a literal kind.
+`&&` and `||` have no operator code of their own: `logical_and` and `logical_or` write only the node
+kind `1` and dispatch through a temporary `CGenericExprPart`, so `12` / `13` do not exist. They are
+distinct node kinds, not arithmetic operators.
 
 **Two earlier revisions of this section were wrong and are withdrawn.** The first published the code
 table above but with the per-level pairing guessed from rule order; the second retracted the table
@@ -303,28 +311,48 @@ One `CGenericExpr_Binary` class serves all six binary levels, so the operator is
 
 ### Subset implemented here
 
-The parser accepts a full C-like expression language; the conditions actually shipped in this build
-stay inside the boolean core of it:
+The reference implementation follows the whole ladder of §3, one parse function per rule:
 
 ```text
-expression := or_expr
-or_expr    := and_expr ( '||' and_expr )*
-and_expr   := equality ( '&&' equality )*
-equality   := unary ( ('==' | '!=') unary )*
-unary      := '!' unary | primary
-primary    := '(' expression ')' | literal | identifier
-literal    := 'true' | 'false' | integer | '...' | "..." | float
-identifier := [A-Za-z_][A-Za-z0-9_]* ( '::' [A-Za-z_][A-Za-z0-9_]* )*
-integer    := [0-9][A-Za-z0-9_]*        (decimal or 0x hex)
+expression      := ternary
+ternary         := or_expr [ '?' ternary ':' ternary ]
+or_expr         := and_expr ( '||' and_expr )*
+and_expr        := equality ( '&&' equality )*
+equality        := relational ( ('==' | '!=') relational )*
+relational      := additive ( ('<' | '>' | '<=' | '>=') additive )*
+additive        := multiplicative ( ('+' | '-') multiplicative )*
+multiplicative  := unary ( ('*' | '/' | '%') unary )*
+unary           := ('!' | '-') unary | primary
+primary         := '(' expression ')' | literal | identifier
+literal         := 'true' | 'false' | integer | float | '...' | "..."
+identifier      := [A-Za-z_][A-Za-z0-9_]* ( '::' [A-Za-z_][A-Za-z0-9_]* )*
+integer         := [0-9][A-Za-z0-9_]*                 (decimal or 0x hex)
+float           := [0-9]+ '.' [0-9]+ [ ('e'|'E') ['+'|'-'] [0-9]+ ]
 ```
 
-Precedence, tightest first: `!` -> `==` / `!=` -> `&&` -> `||`. Single pass, no backtracking; a
-syntax error invalidates the condition instead of throwing.
+Precedence, tightest first: `!` `-` (prefix) -> `*` `/` `%` -> `+` `-` -> `<` `>` `<=` `>=` ->
+`==` `!=` -> `&&` -> `||` -> `? :`. Single pass, no backtracking; a syntax error invalidates the
+condition instead of throwing.
 
-`ternary`, `relational`, `additive`, `multiplicative` and `postfix` exist in the grammar but not in
-this evaluator: a condition using `? :`, `<`, `>`, `<=`, `>=`, `+`, `-`, `*`, `/`, `%` or `.` is
-rejected (invalid -> gate false) rather than approximated. Widening to them requires the value model
-and the coercion rule for non-boolean results, which are not recovered yet.
+The operator codes of the implementation are the codes of the DLL, declared as
+`enum class OperatorCode` in the public header, with `FeatureCondition::OperatorCodeFor()` /
+`OperatorName()` so the verification suite asserts the numbering instead of trusting a comment.
+
+Evaluation rules, all fail-closed — nothing here guesses:
+
+| construct | rule |
+| :--- | :--- |
+| `+` `-` `*` | integer when both operands are integers, float when either is a float |
+| `/` | integer division for two integers, float division otherwise; divisor `0` yields `Unknown` |
+| `%` | integral only: a float operand or a `0` divisor yields `Unknown` |
+| `<` `>` `<=` `>=` | numeric comparison; any non-numeric operand yields `Unknown` |
+| arithmetic on non-numbers | `Bool`, `String`, `Enum`, `Unresolved` are not numbers -> `Unknown` |
+| `-x` | numeric negation; non-numeric operand -> `Unknown` |
+| `c ? a : b` | `c` true -> `a`, false -> `b`; `c` unknown -> the value only if both branches agree, else `Unknown` |
+
+`.member` (postfix, node kind `8`) stays out of scope: its semantics are not recovered, so a condition
+containing `.` outside a number literal is rejected (invalid -> gate false) rather than approximated.
+The same applies to `[`, `]`, `{`, `}` and `;`, which the lexer emits and no rule consumes.
 
 ## 4. Comparison Semantics
 
@@ -413,7 +441,12 @@ in memory.
 | **Test 12** | Branch table | all 10 entries: `mod != hlx` true everywhere, `mod == csgo` unique | **PASS** |
 | **Test 13** | Condition cache | parse once per distinct string, stable identity, cached programs still evaluate | **PASS** |
 | **Test 14** | Lexer token facts | `LITERAL_TRUE` / `LITERAL_FALSE` are literals, not field lookups; `SCOPE_QUALIFIER` (`::`) joins a name; quoted forms agree; `$`-prefixed variables rejected | **PASS** |
-| **Test 15** | Grammar gap is rejected | `? :`, `<`, `>=`, `+`, `*`, `.member` parse in the engine's grammar but are rejected here, never approximated; `[`, `{`, `;` are rejected by the engine too | **PASS** |
+| **Test 15** | Out of scope is rejected | `.member`, `[`, `{`, `;` are still rejected and gate to false | **PASS** |
+| **Test 16** | Operator codes | the eleven codes `1..11` of §3 with their source text, `None` for unknown text, name round-trip | **PASS** |
+| **Test 17** | Arithmetic | `*` `/` `%` bind tighter than `+` `-`; integer vs float division; left associativity; prefix `-`; field arithmetic | **PASS** |
+| **Test 18** | Relational | `<` `>` `<=` `>=` on integers, floats and fields; `<=` is not read as `<` plus `=` | **PASS** |
+| **Test 19** | Arithmetic fails closed | division and remainder by zero, float remainder, `Bool` and `String` operands, unknown operand, `1 / 0 == 0` stays `Unknown` | **PASS** |
+| **Test 20** | Ternary | `? :` selection, ternary inside a comparison, unknown condition with agreeing and disagreeing branches, missing `:` | **PASS** |
 
 ### Execution Command
 
@@ -423,9 +456,12 @@ build_feature_conditional_sim.bat
 ```
 
 ```text
- Checks passed: 74 / 74
- ALL 15 / 15 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!
+ Checks passed: 119 / 119
+ ALL 20 / 20 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!
 ```
+
+The suite counter is dynamic: it prints the number of `RunTest*` cases it actually ran, so adding a
+case cannot leave a stale total behind.
 
 ## 9. Reconstructed Behaviour Not Verified From Bytes
 
@@ -438,6 +474,12 @@ the parser, each item isolated behind the public API:
 3. Caseless comparison of identifier spellings and string values at evaluation time.
 4. `InheritableBool` ordinals (`UNSET = 0`, `FALSE = 1`, `TRUE = 2`); they only affect `== <number>`
    forms, never name-based comparisons.
-5. Parse trees for `<`, `>`, `<=`, `>=`, the arithmetic operators and the ternary `? :` — the grammar
-   accepts them, no shipped condition uses them, so they are rejected rather than implemented.
-6. One compiled condition per distinct condition string, cached per definition.
+5. Parse trees for `<`, `>`, `<=`, `>=`, the arithmetic operators and the ternary `? :` are now built
+   and evaluated, but the *value model* behind them is reconstructed, not read from bytes: integer vs
+   float promotion, integer division truncation, `%` refusing float operands, division by zero and
+   non-numeric operands yielding `Unknown`, and the "both branches must agree" rule for a ternary with
+   an undecidable condition. No shipped condition in this build uses these operators, so no shipped
+   behaviour contradicts the reconstruction.
+6. `.member` (postfix, node kind `8`) semantics: the node class and its kind are recovered, the
+   resolution rule is not, so the reference implementation rejects it.
+7. One compiled condition per distinct condition string, cached per definition.

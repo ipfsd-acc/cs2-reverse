@@ -148,7 +148,7 @@ public:
     int Parse() {
         SkipSpace();
         if (AtEnd()) { Fail("empty condition"); return -1; }
-        const int root = ParseOr();
+        const int root = ParseTernary();
         if (failed_) return -1;
         SkipSpace();
         if (!AtEnd()) { Fail("trailing characters after expression"); return -1; }
@@ -210,27 +210,96 @@ private:
         }
     }
 
+    // Ladder of the recovered grammar, one function per rule:
+    //   ternary -> or -> and -> equality -> relational -> additive
+    //           -> multiplicative -> unary -> primary
+    // Each level binds exactly the operator codes particles.dll assigns to it.
+    int ParseTernary() {
+        const int condition = ParseOr();
+        if (failed_) return -1;
+        SkipSpace();
+        if (!LookingAt("?")) return condition;
+        pos_ += 1;
+        const int when_true = ParseTernary();
+        if (failed_) return -1;
+        SkipSpace();
+        if (!LookingAt(":")) { Fail("missing ':' in conditional expression"); return -1; }
+        pos_ += 1;
+        const int when_false = ParseTernary();
+        if (failed_) return -1;
+        FeatureCondition::Node node;
+        node.kind = NodeKind::Ternary;
+        node.lhs = condition;
+        node.rhs = when_true;
+        node.third = when_false;
+        return AddNode(node);
+    }
+
     int ParseEquality() {
+        int left = ParseRelational();
+        for (;;) {
+            SkipSpace();
+            OperatorCode op;
+            if (LookingAt("==")) { pos_ += 2; op = OperatorCode::Equal; }
+            else if (LookingAt("!=")) { pos_ += 2; op = OperatorCode::NotEqual; }
+            else return left;
+            left = MakeBinary(left, op, &Parser::ParseRelational);
+            if (failed_) return -1;
+        }
+    }
+
+    int ParseRelational() {
+        int left = ParseAdditive();
+        for (;;) {
+            SkipSpace();
+            OperatorCode op;
+            // Two-character forms first, so `<=` never parses as `<`.
+            if (LookingAt("<=")) { pos_ += 2; op = OperatorCode::LessEqual; }
+            else if (LookingAt(">=")) { pos_ += 2; op = OperatorCode::GreaterEqual; }
+            else if (LookingAt("<")) { pos_ += 1; op = OperatorCode::Less; }
+            else if (LookingAt(">")) { pos_ += 1; op = OperatorCode::Greater; }
+            else return left;
+            left = MakeBinary(left, op, &Parser::ParseAdditive);
+            if (failed_) return -1;
+        }
+    }
+
+    int ParseAdditive() {
+        int left = ParseMultiplicative();
+        for (;;) {
+            SkipSpace();
+            OperatorCode op;
+            if (LookingAt("+")) { pos_ += 1; op = OperatorCode::Add; }
+            else if (LookingAt("-")) { pos_ += 1; op = OperatorCode::Sub; }
+            else return left;
+            left = MakeBinary(left, op, &Parser::ParseMultiplicative);
+            if (failed_) return -1;
+        }
+    }
+
+    int ParseMultiplicative() {
         int left = ParseUnary();
         for (;;) {
             SkipSpace();
-            bool negate = false;
-            if (LookingAt("==")) {
-                pos_ += 2;
-            } else if (LookingAt("!=")) {
-                pos_ += 2;
-                negate = true;
-            } else {
-                return left;
-            }
-            const int right = ParseUnary();
+            OperatorCode op;
+            if (LookingAt("*")) { pos_ += 1; op = OperatorCode::Mul; }
+            else if (LookingAt("/")) { pos_ += 1; op = OperatorCode::Div; }
+            else if (LookingAt("%")) { pos_ += 1; op = OperatorCode::Mod; }
+            else return left;
+            left = MakeBinary(left, op, &Parser::ParseUnary);
             if (failed_) return -1;
-            FeatureCondition::Node node;
-            node.kind = negate ? NodeKind::NotEquals : NodeKind::Equals;
-            node.lhs = left;
-            node.rhs = right;
-            left = AddNode(node);
         }
+    }
+
+    int MakeBinary(int left, OperatorCode op, int (Parser::*next)()) {
+        const int right = (this->*next)();
+        if (failed_) return -1;
+        FeatureCondition::Node node;
+        node.kind = NodeKind::Binary;
+        node.op = op;
+        node.lhs = left;
+        node.rhs = right;
+        return AddNode(node);
     }
 
     int ParseUnary() {
@@ -244,6 +313,17 @@ private:
             node.lhs = child;
             return AddNode(node);
         }
+        // Prefix `-`: the lexer emits NEGATIVE_TOK for it, so `-x` and `a - x` share the
+        // token and are told apart by position, exactly as in particles.dll.
+        if (Peek() == '-') {
+            ++pos_;
+            const int child = ParseUnary();
+            if (failed_) return -1;
+            FeatureCondition::Node node;
+            node.kind = NodeKind::Negate;
+            node.lhs = child;
+            return AddNode(node);
+        }
         return ParsePrimary();
     }
 
@@ -253,7 +333,7 @@ private:
 
         if (Peek() == '(') {
             ++pos_;
-            const int inner = ParseOr();
+            const int inner = ParseTernary();
             if (failed_) return -1;
             SkipSpace();
             if (Peek() != ')') { Fail("missing ')'"); return -1; }
@@ -285,13 +365,35 @@ private:
 
     int ParseNumberLiteral() {
         const size_t start = pos_;
+        bool is_float = false;
         while (!AtEnd() && IsIdentifierChar(Peek())) ++pos_;
+        if (!AtEnd() && Peek() == '.' && pos_ + 1 < text_.size() &&
+            std::isdigit(static_cast<unsigned char>(text_[pos_ + 1]))) {
+            is_float = true;
+            ++pos_;
+            while (!AtEnd() && std::isdigit(static_cast<unsigned char>(Peek()))) ++pos_;
+        }
+        if (!AtEnd() && (Peek() == 'e' || Peek() == 'E')) {
+            size_t look = pos_ + 1;
+            if (look < text_.size() && (text_[look] == '+' || text_[look] == '-')) ++look;
+            if (look < text_.size() && std::isdigit(static_cast<unsigned char>(text_[look]))) {
+                is_float = true;
+                pos_ = look;
+                while (!AtEnd() && std::isdigit(static_cast<unsigned char>(Peek()))) ++pos_;
+            }
+        }
         const std::string token(text_.substr(start, pos_ - start));
         char* end = nullptr;
-        const long long value = std::strtoll(token.c_str(), &end, 0);
-        if (end == nullptr || *end != '\0') { Fail("bad numeric literal"); return -1; }
         FeatureCondition::Node node;
         node.kind = NodeKind::Literal;
+        if (is_float) {
+            const double value = std::strtod(token.c_str(), &end);
+            if (end == nullptr || *end != '\0') { Fail("bad float literal"); return -1; }
+            node.value = ConditionValue::MakeFloat(value);
+            return AddNode(node);
+        }
+        const long long value = std::strtoll(token.c_str(), &end, 0);
+        if (end == nullptr || *end != '\0') { Fail("bad numeric literal"); return -1; }
         node.value = ConditionValue::MakeInt(static_cast<int64_t>(value));
         return AddNode(node);
     }
@@ -337,6 +439,38 @@ FeatureCondition FeatureCondition::Compile(std::string_view source, std::string*
     if (program.root_ < 0 && error) *error = reason;
     return program;
 }
+
+// ----------------------------------------------------------------------------
+// Numeric coercion
+// ----------------------------------------------------------------------------
+namespace {
+
+struct Numeric {
+    bool is_float = false;
+    int64_t i = 0;
+    double f = 0.0;
+};
+
+// Only Int and Float are numbers. Bool, Enum, String, Unresolved and Invalid are not,
+// so arithmetic on them yields Invalid and therefore Unknown -- never a silent zero.
+bool NumericOf(const ConditionValue& value, Numeric* out) {
+    switch (value.kind) {
+        case ValueKind::Int:
+            out->is_float = false;
+            out->i = value.i;
+            out->f = static_cast<double>(value.i);
+            return true;
+        case ValueKind::Float:
+            out->is_float = true;
+            out->f = value.f;
+            out->i = static_cast<int64_t>(value.f);
+            return true;
+        default:
+            return false;
+    }
+}
+
+}  // namespace
 
 // ----------------------------------------------------------------------------
 // Evaluation
@@ -403,16 +537,107 @@ bool FeatureCondition::EvaluateNode(int index, const IConditionContext& context,
             return true;
         }
 
-        case NodeKind::Equals:
-        case NodeKind::NotEquals: {
+        case NodeKind::Negate: {
+            ConditionValue child;
+            if (!EvaluateNode(node.lhs, context, &child)) return false;
+            Numeric number;
+            if (!NumericOf(child, &number)) { *out = ConditionValue(); return true; }
+            *out = number.is_float ? ConditionValue::MakeFloat(-number.f)
+                                   : ConditionValue::MakeInt(-number.i);
+            return true;
+        }
+
+        case NodeKind::Binary: {
             ConditionValue lhs;
             ConditionValue rhs;
             if (!EvaluateNode(node.lhs, context, &lhs)) return false;
             if (!EvaluateNode(node.rhs, context, &rhs)) return false;
-            Tri equal = ValueEquals(lhs, rhs);
-            if (node.kind == NodeKind::NotEquals) equal = TriNot(equal);
-            if (equal == Tri::Unknown) { *out = ConditionValue(); return true; }
-            *out = ConditionValue::MakeBool(equal == Tri::True);
+            *out = ConditionValue();
+
+            if (node.op == OperatorCode::Equal || node.op == OperatorCode::NotEqual) {
+                Tri equal = ValueEquals(lhs, rhs);
+                if (node.op == OperatorCode::NotEqual) equal = TriNot(equal);
+                if (equal == Tri::Unknown) return true;   // stays Invalid -> Unknown
+                *out = ConditionValue::MakeBool(equal == Tri::True);
+                return true;
+            }
+
+            Numeric a;
+            Numeric b;
+            if (!NumericOf(lhs, &a) || !NumericOf(rhs, &b)) return true;
+
+            const bool as_float = a.is_float || b.is_float;
+            switch (node.op) {
+                case OperatorCode::Add:
+                    *out = as_float ? ConditionValue::MakeFloat(a.f + b.f)
+                                    : ConditionValue::MakeInt(a.i + b.i);
+                    return true;
+                case OperatorCode::Sub:
+                    *out = as_float ? ConditionValue::MakeFloat(a.f - b.f)
+                                    : ConditionValue::MakeInt(a.i - b.i);
+                    return true;
+                case OperatorCode::Mul:
+                    *out = as_float ? ConditionValue::MakeFloat(a.f * b.f)
+                                    : ConditionValue::MakeInt(a.i * b.i);
+                    return true;
+                case OperatorCode::Div:
+                    if (as_float) {
+                        if (b.f == 0.0) return true;      // fail closed, not inf
+                        *out = ConditionValue::MakeFloat(a.f / b.f);
+                        return true;
+                    }
+                    if (b.i == 0) return true;
+                    *out = ConditionValue::MakeInt(a.i / b.i);
+                    return true;
+                case OperatorCode::Mod:
+                    // `%` stays integral: a float operand is not a number for it.
+                    if (a.is_float || b.is_float || b.i == 0) return true;
+                    *out = ConditionValue::MakeInt(a.i % b.i);
+                    return true;
+                case OperatorCode::Less:
+                case OperatorCode::Greater:
+                case OperatorCode::LessEqual:
+                case OperatorCode::GreaterEqual: {
+                    bool result = false;
+                    if (!a.is_float && !b.is_float) {
+                        switch (node.op) {
+                            case OperatorCode::Less: result = a.i < b.i; break;
+                            case OperatorCode::Greater: result = a.i > b.i; break;
+                            case OperatorCode::LessEqual: result = a.i <= b.i; break;
+                            default: result = a.i >= b.i; break;
+                        }
+                    } else {
+                        const double x = a.is_float ? a.f : static_cast<double>(a.i);
+                        const double y = b.is_float ? b.f : static_cast<double>(b.i);
+                        switch (node.op) {
+                            case OperatorCode::Less: result = x < y; break;
+                            case OperatorCode::Greater: result = x > y; break;
+                            case OperatorCode::LessEqual: result = x <= y; break;
+                            default: result = x >= y; break;
+                        }
+                    }
+                    *out = ConditionValue::MakeBool(result);
+                    return true;
+                }
+                default:
+                    return true;
+            }
+        }
+
+        case NodeKind::Ternary: {
+            const Tri condition = TruthyOf(node.lhs, context);
+            if (condition == Tri::True) return EvaluateNode(node.rhs, context, out);
+            if (condition == Tri::False) return EvaluateNode(node.third, context, out);
+            // Unknown condition: only a value both branches agree on can be trusted.
+            ConditionValue when_true;
+            ConditionValue when_false;
+            if (!EvaluateNode(node.rhs, context, &when_true)) return false;
+            if (!EvaluateNode(node.third, context, &when_false)) return false;
+            *out = ConditionValue();
+            if (when_true.IsValid() && when_false.IsValid() &&
+                ValueEquals(when_true, when_false) == Tri::True) {
+                *out = when_true;
+            }
             return true;
         }
 
@@ -444,6 +669,41 @@ ConditionValue DefinitionContext::LookupField(std::string_view lower_name) const
     const auto it = fields_.find(std::string(lower_name));
     if (it == fields_.end()) return ConditionValue();  // ValueKind::Invalid
     return it->second;
+}
+
+// ----------------------------------------------------------------------------
+// Operator table (verified against particles.dll)
+// ----------------------------------------------------------------------------
+OperatorCode FeatureCondition::OperatorCodeFor(std::string_view text) {
+    if (text == "*") return OperatorCode::Mul;
+    if (text == "/") return OperatorCode::Div;
+    if (text == "%") return OperatorCode::Mod;
+    if (text == "+") return OperatorCode::Add;
+    if (text == "-") return OperatorCode::Sub;
+    if (text == "<") return OperatorCode::Less;
+    if (text == ">") return OperatorCode::Greater;
+    if (text == "<=") return OperatorCode::LessEqual;
+    if (text == ">=") return OperatorCode::GreaterEqual;
+    if (text == "==") return OperatorCode::Equal;
+    if (text == "!=") return OperatorCode::NotEqual;
+    return OperatorCode::None;
+}
+
+const char* FeatureCondition::OperatorName(OperatorCode code) {
+    switch (code) {
+        case OperatorCode::Mul: return "*";
+        case OperatorCode::Div: return "/";
+        case OperatorCode::Mod: return "%";
+        case OperatorCode::Add: return "+";
+        case OperatorCode::Sub: return "-";
+        case OperatorCode::Less: return "<";
+        case OperatorCode::Greater: return ">";
+        case OperatorCode::LessEqual: return "<=";
+        case OperatorCode::GreaterEqual: return ">=";
+        case OperatorCode::Equal: return "==";
+        case OperatorCode::NotEqual: return "!=";
+        default: return "";
+    }
 }
 
 // ----------------------------------------------------------------------------

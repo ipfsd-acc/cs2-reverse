@@ -176,6 +176,39 @@ Tri ValueEquals(const ConditionValue& lhs, const ConditionValue& rhs);
 // ----------------------------------------------------------------------------
 // Evaluation context: where field values and the branch name come from
 // ----------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Operator codes
+// ---------------------------------------------------------------------------
+// The numbering is the one particles.dll stores in a binary node (`[this+8]`
+// immediately after the operator token is passed to the node constructor), recovered
+// with tools/ida/dump_operator_codes.py: the code is the operator's position in
+// precedence order, `*` = 1 .. `!=` = 11.
+//
+//   code  token  operator      code  token  operator
+//      1  0x2A   '*'             7  0x2F   '>'
+//      2  0x2B   '/'             8  0x30   '<='
+//      3  0x2C   '%'             9  0x31   '>='
+//      4  0x2D   '+'            10  0x32   '=='
+//      5  0x0D   '-'            11  0x33   '!='
+//      6  0x2E   '<'
+//
+// `-` is the only one whose token is not in the 0x2A..0x33 run: the lexer emits
+// NEGATIVE_TOK (13) for it, which is why the code lands between `+` and `<`.
+enum class OperatorCode : uint8_t {
+    None = 0,
+    Mul = 1,
+    Div = 2,
+    Mod = 3,
+    Add = 4,
+    Sub = 5,
+    Less = 6,
+    Greater = 7,
+    LessEqual = 8,
+    GreaterEqual = 9,
+    Equal = 10,
+    NotEqual = 11,
+};
+
 class IConditionContext {
 public:
     virtual ~IConditionContext() = default;
@@ -206,6 +239,12 @@ public:
     // `error` is non-null, a human readable reason is written there.
     static FeatureCondition Compile(std::string_view source, std::string* error = nullptr);
 
+    // Operator table of particles.dll, exposed so the verification suite can assert
+    // the numbering itself instead of trusting a comment: the code for an operator's
+    // source text, and the source text for a code.
+    static OperatorCode OperatorCodeFor(std::string_view text);
+    static const char* OperatorName(OperatorCode code);
+
     bool IsValid() const;
     bool IsEmpty() const { return source_.empty(); }
     const std::string& Source() const { return source_; }
@@ -222,12 +261,14 @@ public:
 
     // Expression tree node (public so the recursive-descent parser can build it).
     enum class NodeKind : uint8_t {
-        Invalid = 0, Literal, Field, Not, And, Or, Equals, NotEquals
+        Invalid = 0, Literal, Field, Not, Negate, And, Or, Binary, Ternary
     };
     struct Node {
         NodeKind kind = NodeKind::Invalid;
+        OperatorCode op = OperatorCode::None;   // NodeKind::Binary only
         int lhs = -1;
         int rhs = -1;
+        int third = -1;                         // NodeKind::Ternary: the false branch
         ConditionValue value;   // Literal payload
         std::string name;       // operand name, lowercased (for context lookups)
         std::string spelling;   // operand name as written (for symbolic constants)
@@ -253,6 +294,7 @@ public:
     void SetField(std::string_view name, ConditionValue value);
     void SetCaseBool(std::string_view name, bool value) { SetField(name, ConditionValue::MakeBool(value)); }
     void SetCaseInt(std::string_view name, int64_t value) { SetField(name, ConditionValue::MakeInt(value)); }
+    void SetCaseFloat(std::string_view name, double value) { SetField(name, ConditionValue::MakeFloat(value)); }
     void SetCaseInheritable(std::string_view name, InheritableBool value) {
         SetField(name, ConditionValue::MakeInheritable(value));
     }

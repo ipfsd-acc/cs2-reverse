@@ -33,6 +33,7 @@ namespace {
 
 int gPass = 0;
 int gFail = 0;
+int gSuites = 0;
 
 void PrintSeparator(char ch = '=') {
     for (int i = 0; i < 80; ++i) std::cout << ch;
@@ -40,6 +41,7 @@ void PrintSeparator(char ch = '=') {
 }
 
 void PrintTestHeader(int num, const char* title) {
+    ++gSuites;
     std::cout << "\n[Test Case " << num << "] " << title << "\n";
     PrintSeparator('-');
 }
@@ -331,33 +333,158 @@ void RunTest14_LexerTokenFacts() {
 }
 
 // ---------------------------------------------------------------------------
-// Test 15: constructs the recovered grammar accepts but this evaluator rejects.
-// The parse ladder in particles.dll also defines `? :`, `<`, `>`, `<=`, `>=`,
-// `+`, `-`, `*`, `/`, `%` and `.member`. Their evaluation semantics (value
-// model, coercion of non-boolean results) are not recovered, so the evaluator
-// rejects them instead of approximating: invalid -> gate false.
+// Test 15: constructs the grammar defines that this evaluator still rejects.
+// The ladder in particles.dll also accepts `.member` (postfix, node kind 8) and the
+// lexer emits brackets, braces and SEMICOLON that no rule ever consumes. Their
+// evaluation semantics are not recovered, so they are rejected instead of
+// approximated: invalid -> gate false.
 // ---------------------------------------------------------------------------
-void RunTest15_GrammarGapRejected() {
-    PrintTestHeader(15, "Grammar constructs outside the implemented subset are rejected");
+void RunTest15_StillOutOfScope() {
+    PrintTestHeader(15, "Constructs outside the implemented subset are rejected");
     const char* outside[] = {
-        "mod == cs2 ? true : false",   // ternary
-        "m_nLightType >= 2",           // relational
-        "m_flRadius + 1",              // additive
-        "m_flRadius * 2",              // multiplicative
-        "m_bCastShadows.member",       // postfix member access
-        "m_bCastShadows[0]",           // OPEN_BRACKET/CLOSE_BRACKET: lexed, never parsed
-        "{mod:cs2;}",                  // braces and SEMICOLON: lexed, never parsed
+        "m_bCastShadows.member",   // postfix member access, node kind 8
+        "m_bCastShadows[0]",       // OPEN_BRACKET/CLOSE_BRACKET: lexed, never parsed
+        "{mod:cs2;}",              // braces and SEMICOLON: lexed, never parsed
     };
     DefinitionContext cs2("cs2");
+    cs2.SetCaseBool("m_bCastShadows", true);
     for (const char* expr : outside) {
         std::string error;
         const FeatureCondition program = FeatureCondition::Compile(expr, &error);
         const bool rejected = !program.IsValid();
         std::cout << "    \"" << expr << "\" -> " << (rejected ? "rejected" : "ACCEPTED")
                   << (error.empty() ? "" : (" (" + error + ")").c_str()) << '\n';
-        Check("unsupported grammar construct rejected, gates to false",
+        Check("out-of-scope construct rejected, gates to false",
               rejected && !program.Gate(cs2));
     }
+}
+
+// ---------------------------------------------------------------------------
+// Test 16: operator codes. Verified against particles.dll: the code is the
+// operator's position in precedence order and lives in [node+8] right after the
+// operator token is handed to the constructor. `-` carries NEGATIVE_TOK (13),
+// which is why it takes 5 between `+` and `<`.
+// ---------------------------------------------------------------------------
+void RunTest16_OperatorCodes() {
+    PrintTestHeader(16, "Operator codes match the particles.dll numbering");
+    struct Row { const char* text; OperatorCode code; };
+    const Row rows[] = {
+        {"*", OperatorCode::Mul},          {"/", OperatorCode::Div},
+        {"%", OperatorCode::Mod},          {"+", OperatorCode::Add},
+        {"-", OperatorCode::Sub},          {"<", OperatorCode::Less},
+        {">", OperatorCode::Greater},      {"<=", OperatorCode::LessEqual},
+        {">=", OperatorCode::GreaterEqual}, {"==", OperatorCode::Equal},
+        {"!=", OperatorCode::NotEqual},
+    };
+    for (const Row& row : rows) {
+        const OperatorCode code = FeatureCondition::OperatorCodeFor(row.text);
+        const bool ok = code == row.code &&
+                        static_cast<int>(code) == static_cast<int>(row.code);
+        std::cout << "    \"" << row.text << "\" -> code " << static_cast<int>(code) << '\n';
+        Check((std::string("`") + row.text + "` maps to the recovered code").c_str(), ok);
+    }
+    Check("unknown operator text maps to None",
+          FeatureCondition::OperatorCodeFor("%%") == OperatorCode::None);
+    Check("name round-trips through the table",
+          std::string(FeatureCondition::OperatorName(
+              FeatureCondition::OperatorCodeFor(">="))) == ">=");
+}
+
+// ---------------------------------------------------------------------------
+// Test 17: arithmetic levels (multiplicative codes 1..3, additive 4..5).
+// ---------------------------------------------------------------------------
+void RunTest17_Arithmetic() {
+    PrintTestHeader(17, "Arithmetic: `*` `/` `%` bind tighter than `+` `-`");
+    DefinitionContext cs2("cs2");
+    cs2.SetCaseInt("m_nLightType", 3);
+    cs2.SetCaseFloat("m_flRadius", 12.5);
+
+    Check("`1 + 2 * 3 == 7` -> TRUE", Eval("1 + 2 * 3 == 7", cs2) == Tri::True);
+    Check("`(1 + 2) * 3 == 9` -> TRUE", Eval("(1 + 2) * 3 == 9", cs2) == Tri::True);
+    Check("`10 % 3 == 1` -> TRUE", Eval("10 % 3 == 1", cs2) == Tri::True);
+    Check("`7 / 2 == 3` integer division -> TRUE", Eval("7 / 2 == 3", cs2) == Tri::True);
+    Check("`7 / 2.0 == 3.5` float division -> TRUE", Eval("7 / 2.0 == 3.5", cs2) == Tri::True);
+    Check("`2 - 3 - 4 == -5` left associative -> TRUE", Eval("2 - 3 - 4 == -5", cs2) == Tri::True);
+    Check("`-3 + 5 == 2` prefix minus -> TRUE", Eval("-3 + 5 == 2", cs2) == Tri::True);
+    Check("`m_nLightType + 1 == 4` field arithmetic -> TRUE",
+          Eval("m_nLightType + 1 == 4", cs2) == Tri::True);
+    Check("`m_flRadius * 2 == 25.0` -> TRUE", Eval("m_flRadius * 2 == 25.0", cs2) == Tri::True);
+    Check("`1 + 2 > 2` additive binds before relational -> TRUE",
+          Eval("1 + 2 > 2", cs2) == Tri::True);
+}
+
+// ---------------------------------------------------------------------------
+// Test 18: relational level (codes 6..9).
+// ---------------------------------------------------------------------------
+void RunTest18_Relational() {
+    PrintTestHeader(18, "Relational comparisons: `<` `>` `<=` `>=`");
+    DefinitionContext cs2("cs2");
+    cs2.SetCaseInt("m_nLightType", 3);
+    cs2.SetCaseFloat("m_flRadius", 12.5);
+
+    Check("`3 > 2` -> TRUE", Eval("3 > 2", cs2) == Tri::True);
+    Check("`2 > 3` -> FALSE", Eval("2 > 3", cs2) == Tri::False);
+    Check("`3 >= 3` -> TRUE", Eval("3 >= 3", cs2) == Tri::True);
+    Check("`2 <= 1` -> FALSE", Eval("2 <= 1", cs2) == Tri::False);
+    Check("`1 < 2` -> TRUE", Eval("1 < 2", cs2) == Tri::True);
+    Check("`m_nLightType >= 3` -> TRUE", Eval("m_nLightType >= 3", cs2) == Tri::True);
+    Check("`m_nLightType < 4 && mod == cs2` -> TRUE",
+          Eval("m_nLightType < 4 && mod == cs2", cs2) == Tri::True);
+    Check("`m_flRadius <= 12.5` -> TRUE", Eval("m_flRadius <= 12.5", cs2) == Tri::True);
+    Check("`<=` is not read as `<` plus `=`", Eval("3 <= 3", cs2) == Tri::True);
+}
+
+// ---------------------------------------------------------------------------
+// Test 19: arithmetic on anything that is not a number fails closed.
+// ---------------------------------------------------------------------------
+void RunTest19_ArithmeticFailClosed() {
+    PrintTestHeader(19, "Arithmetic on non-numbers or by zero stays UNKNOWN");
+    DefinitionContext cs2("cs2");
+    cs2.SetCaseBool("m_bCastShadows", true);
+    cs2.SetCaseInt("m_nLightType", 3);
+
+    Check("`1 / 0` -> UNKNOWN", Eval("1 / 0", cs2) == Tri::Unknown);
+    Check("`1 % 0` -> UNKNOWN", Eval("1 % 0", cs2) == Tri::Unknown);
+    Check("`1.5 % 2` -> UNKNOWN (remainder stays integral)",
+          Eval("1.5 % 2", cs2) == Tri::Unknown);
+    Check("`m_bCastShadows + 1` -> UNKNOWN (bool is not a number)",
+          Eval("m_bCastShadows + 1", cs2) == Tri::Unknown);
+    Check("`mod + 1` -> UNKNOWN (string is not a number)",
+          Eval("mod + 1", cs2) == Tri::Unknown);
+    Check("`unknown_field > 1` -> UNKNOWN", Eval("unknown_field > 1", cs2) == Tri::Unknown);
+    Check("`1 / 0 == 0` -> UNKNOWN, not FALSE", Eval("1 / 0 == 0", cs2) == Tri::Unknown);
+    Check("an invalid expression never gates a definition",
+          [&] {
+              std::string error;
+              const FeatureCondition program = FeatureCondition::Compile("1 / 0", &error);
+              return program.IsValid() && !program.Gate(cs2) &&
+                     program.Evaluate(cs2) == Tri::Unknown;
+          }());
+    Check("`0 / 5 == 0` still evaluates", Eval("0 / 5 == 0", cs2) == Tri::True);
+}
+
+// ---------------------------------------------------------------------------
+// Test 20: ternary (root of the ladder, `'?'` = 0x34, `TOK_COLON` = 0x11).
+// ---------------------------------------------------------------------------
+void RunTest20_Ternary() {
+    PrintTestHeader(20, "Conditional expression: `cond ? a : b`");
+    DefinitionContext cs2("cs2");
+    DefinitionContext dota("dota");
+
+    Check("`(true ? 1 : 2) == 1` -> TRUE", Eval("(true ? 1 : 2) == 1", cs2) == Tri::True);
+    Check("`(false ? 1 : 2) == 2` -> TRUE", Eval("(false ? 1 : 2) == 2", cs2) == Tri::True);
+    Check("`(mod == cs2 ? 10 : 20) == 10` for cs2 -> TRUE",
+          Eval("(mod == cs2 ? 10 : 20) == 10", cs2) == Tri::True);
+    Check("same expression for dota -> FALSE",
+          Eval("(mod == cs2 ? 10 : 20) == 10", dota) == Tri::False);
+    Check("`mod == cs2 ? true : false` gates for cs2 -> TRUE",
+          Eval("mod == cs2 ? true : false", cs2) == Tri::True);
+    Check("unknown condition with disagreeing branches -> UNKNOWN",
+          Eval("(unknown_field ? 1 : 2) == 1", cs2) == Tri::Unknown);
+    Check("unknown condition with agreeing branches keeps the value -> TRUE",
+          Eval("(unknown_field ? 5 : 5) == 5", cs2) == Tri::True);
+    Check("missing `:` is a parse error",
+          !FeatureCondition::Compile("true ? 1", nullptr).IsValid());
 }
 
 int main() {
@@ -381,12 +508,18 @@ int main() {
     RunTest12_ModNameTable();
     RunTest13_ConditionCache();
     RunTest14_LexerTokenFacts();
-    RunTest15_GrammarGapRejected();
+    RunTest15_StillOutOfScope();
+    RunTest16_OperatorCodes();
+    RunTest17_Arithmetic();
+    RunTest18_Relational();
+    RunTest19_ArithmeticFailClosed();
+    RunTest20_Ternary();
 
     PrintSeparator('=');
     std::cout << "  Checks passed: " << gPass << " / " << (gPass + gFail) << '\n';
     if (gFail == 0) {
-        std::cout << "  ALL 15 / 15 FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!\n";
+        std::cout << "  ALL " << gSuites << " / " << gSuites
+                  << " FEATURE-CONDITIONAL TEST SUITES PASSED SUCCESSFULLY!\n";
     } else {
         std::cout << "  FAILURES: " << gFail << " check(s) failed.\n";
     }
