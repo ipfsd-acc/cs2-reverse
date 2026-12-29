@@ -70,10 +70,17 @@ TARGETS = {
     0x1804503C0: "CGenericExpr_Unary ??_G",
 }
 
-KIND_STORE = re.compile(r"mov\s+dword ptr \[r[a-z0-9]+\+8\],\s*(?:0)?([0-9A-Fa-f]+)h?\b")
+IMM = r"(0?[0-9a-f]+h|[0-9]+)"
+KIND_STORE = re.compile(r"mov\s+dword ptr \[r[a-z0-9]+\+8\],\s*" + IMM)
 TEMP_STORE = re.compile(r"mov\s+(?:dword ptr )?\[r[a-z0-9]+\+8\],\s*e[a-z]{2}\b")
 OP_REG_STORE = re.compile(r"mov\s+(?:dword ptr )?\[r[a-z0-9]+\+10h\],\s*e[a-z]{2}\b")
-CMP_IMM = re.compile(r"cmp\s+e[a-z]{2},\s*(?:0)?([0-9A-Fa-f]+)h\b")
+CMP_IMM = re.compile(r"cmp\s+e[a-z]{2},\s*" + IMM)
+
+
+def parse_imm(text):
+    """IDA prints small immediates in decimal and big ones as `0Ah`"""
+    text = text.strip().lower()
+    return int(text[:-1], 16) if text.endswith("h") else int(text, 10)
 
 
 def scan(ea, label):
@@ -89,13 +96,13 @@ def scan(ea, label):
             continue
         match = KIND_STORE.search(text)
         if match:
-            value = int(match.group(1), 16)
+            value = parse_imm(match.group(1))
             if value not in kinds:
                 kinds.append(value)
             continue
         match = CMP_IMM.search(text)
         if match:
-            value = int(match.group(1), 16)
+            value = parse_imm(match.group(1))
             if value not in cmps:
                 cmps.append(value)
         if TEMP_STORE.search(text):
