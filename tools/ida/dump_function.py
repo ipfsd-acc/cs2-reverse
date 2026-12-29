@@ -12,7 +12,8 @@ import ida_ua
 import ida_xref
 import idc
 
-TARGET = None        # None -> current cursor, otherwise e.g. 0x18044C960
+TARGET = None        # None -> ask (defaults to the cursor), else e.g. 0x18044C960
+ASK_ON_START = True  # False -> always use the cursor, no dialog
 MAX_INSNS = 4000     # safety cap for very large functions
 
 
@@ -53,7 +54,14 @@ def _xrefs_to(ea):
 
 
 def main():
-    anchor = TARGET if TARGET is not None else ida_kernwin.get_screen_ea()
+    anchor = TARGET
+    if anchor is None and ASK_ON_START:
+        # Typing the address here beats moving the cursor: every earlier mistake
+        # was dumping the function the cursor happened to sit on.
+        anchor = ida_kernwin.ask_addr(ida_kernwin.get_screen_ea(),
+                                      "Function to dump (Cancel = cursor)")
+    if anchor is None:
+        anchor = ida_kernwin.get_screen_ea()
     func = ida_funcs.get_func(anchor)
     if func is None:
         print("not inside a function: %X" % anchor)

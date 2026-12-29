@@ -174,6 +174,28 @@ Consequence for the punctuation tokens: `COMMA` (`0x10`) is tested by `arguments
 parser never accepts them, so a condition containing `[`, `]`, `{`, `}` or `;` fails to parse and
 gates to false.
 
+### Expression tree
+
+The parser does not fold to a boolean while parsing: it builds typed nodes. `primary` calls
+`0x180450010`, which is the `CGenericExpr_StringLiteral` factory:
+
+```asm
+lea     rcx, ??_7CGenericExpr_StringLiteral@@6B@   ; node vftable
+mov     [rbx], rcx
+mov     dword ptr [rbx+8], 3                        ; node kind, 3 = string literal
+call    CBufferString copy                          ; +0x10: the literal value
+mov     [rbx+20h], edi                              ; +0x20: auxiliary field
+```
+
+Node layout: `+0x00` vftable, `+0x08` kind, `+0x10` string value, `+0x20` auxiliary. `arguments`
+appends argument pointers with `0x1804509C0`, which is the ordinary `CUtlVector` growth
+(`m_Size`/`m_Capacity`, `UtlVectorMemory_CalcNewAllocationCount`, `UtlVectorMemory_Alloc`,
+`mov [rax+rbp*8], r14`), so an argument list is `CUtlVector<CGenericExpr*>`.
+
+The classes are RTTI-named, so the full node inventory is recoverable: `tools/ida/find_ast_classes.py`
+lists every `CGenericExpr_*` symbol and string together with the constructor that installs its
+vftable. That inventory is what a value model for `+`, `*`, `?` and `.` would have to be built on.
+
 ### Subset implemented here
 
 The parser accepts a full C-like expression language; the conditions actually shipped in this build
@@ -229,7 +251,15 @@ Gate()                  = (Evaluate() == True)
 ```
 
 A condition that cannot be decided **disables** the feature — the engine never enables behaviour it could not
-resolve. `&&` and `||` short-circuit, so the right-hand operand is not evaluated once the left-hand side decided
+resolve.
+
+Fail-closed goes deeper than the evaluator: parse errors are accumulated, not thrown. `0x18044AA20`
+appends `"\n"` and then the message into a `CBufferString` held by the compile context
+(`ctx+0x20`, string at `+0x8`) and sets the "had error" byte at `+0x10`; `ConditionExpression::Compile`
+returns `false` as soon as `Lexer encountered %d error(s)` or `Parser encountered %d error(s)` counts a
+non-zero total, and the empty-string path reports `No input data for '%s'. (Empty buffer.)`. The caller
+therefore gets either a valid tree or `false` plus a newline-separated explanation — never a partially
+built expression. `&&` and `||` short-circuit, so the right-hand operand is not evaluated once the left-hand side decided
 the outcome (verified with lookup counters, not by inspection).
 
 ## 6. Worked Evaluation Examples
