@@ -299,6 +299,12 @@ private:
     int ParseIdentifier() {
         const size_t start = pos_;
         while (!AtEnd() && IsIdentifierChar(Peek())) ++pos_;
+        // SCOPE_QUALIFIER: a name may be qualified, e.g. `Class::VALUE`.
+        while (pos_ + 2 < text_.size() && text_[pos_] == ':' && text_[pos_ + 1] == ':' &&
+               IsIdentifierStart(text_[pos_ + 2])) {
+            pos_ += 2;
+            while (!AtEnd() && IsIdentifierChar(Peek())) ++pos_;
+        }
         const std::string spelling(text_.substr(start, pos_ - start));
 
         FeatureCondition::Node node;
