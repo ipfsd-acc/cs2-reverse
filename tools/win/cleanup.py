@@ -7,9 +7,8 @@
 Default is the full clean -- the fork is a reverse-engineering project, not a
 dump of somebody else's portal and SDK. What survives:
 
-    game/particles/                      our feature-conditional engine
-    game/client/usercmd_wire.*           our wire format
-    game/networksystem/demo_reader.cpp   our demo reader
+    game/                                every reconstructed Source 2 source tree
+    sdk/                                 reconstructed SDK headers
     docs/*.md                            written analyses
     docs/simulators/                     simulators and their build scripts
     tools/ida/ tools/win/                our tooling
@@ -17,12 +16,11 @@ dump of somebody else's portal and SDK. What survives:
     data/function_signatures.json        the signature database
 
 Everything else goes: generated portal/API dumps, import scratch, inherited
-tests and SDK, version profiles and diffs, inherited game sources, root-level
-build output.
+tests, version profiles and diffs, root-level build output. Sources are never
+touched -- game/ and sdk/ are the whole point of the repository.
 
     --safe    only generated + scratch + build output (the old, narrow set)
-    --keep-inherited   do not touch tests/ sdk/ versions/ game/
-    --no-game          keep game/ as well
+    --keep-inherited   only generated + scratch output
 """
 
 import argparse
@@ -35,11 +33,6 @@ import sys
 # docs/*.md and docs/simulators/ are project content, never junk: an .md is a
 # written analysis and a .cpp is a simulator that backs it up. Only the
 # generated portal/api dumps and the leftover demo trees get removed.
-KEEP_GAME_FILES = ("game/client/usercmd_wire.cpp",
-                   "game/client/usercmd_wire.h",
-                   "game/networksystem/demo_reader.cpp",
-                   "game/networksystem/demo_reader.h")
-KEEP_GAME_DIRS = ("game/particles",)
 KEEP_DATA = {"data/function_signatures.json"}
 KEEP_TOOLS = ("tools/ida", "tools/win")
 KEEP_ROOT = {"README.md", "LICENSE", "LICENSE.md", ".gitignore", ".gitattributes",
@@ -51,7 +44,7 @@ GENERATED = ["docs/api", "docs/portal-data.js", "docs/docs-data.js", "docs/llms.
 SCRATCH = ["data/external_sigs.json", "data/signature_candidates.json",
            "data/extracted_schemas", "data/protobuf", "tools/interfaces.json",
            "tools/interfaces_windows.json"]
-INHERITED = ["tests", "sdk", "versions/profiles", "versions/diffs",
+INHERITED = ["tests", "versions/profiles", "versions/diffs",
              "docs/tools", "docs/visualizers", "docs/simulators.html",
              ".agents", ".claude", ".cursor"]
 
@@ -106,20 +99,6 @@ def collect(args):
 
     for path in INHERITED:
         add("inherited", path)
-
-    for name in ([] if args.no_game else listdir("game")):
-        path = "game/" + name
-        if path in KEEP_GAME_DIRS or path in KEEP_GAME_FILES:
-            continue
-        keep_inside = [f for f in KEEP_GAME_FILES if f.startswith(path + "/")]
-        if os.path.isdir(path) and keep_inside:
-            for dirpath, _, filenames in os.walk(path):
-                for filename in sorted(filenames):
-                    full = os.path.join(dirpath, filename).replace(os.sep, "/")
-                    if full not in KEEP_GAME_FILES:
-                        add("inherited-game", full)
-        else:
-            add("inherited-game", path)
 
     for name in listdir("data"):
         path = "data/" + name
@@ -176,9 +155,7 @@ def main():
     parser.add_argument("--branch", help="create and switch to this branch first")
     parser.add_argument("--safe", action="store_true", help="old narrow set")
     parser.add_argument("--keep-inherited", action="store_true",
-                        help="generated + scratch only, keep tests/sdk/game")
-    parser.add_argument("--no-game", action="store_true",
-                        help="keep game/, still clean tests/sdk/versions")
+                        help="generated + scratch only, keep tests/versions too")
     args = parser.parse_args()
 
     if not os.path.isdir(".git"):

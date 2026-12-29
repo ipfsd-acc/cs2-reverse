@@ -40,6 +40,7 @@ ROW_HEIGHT = 26
 CONFIG_START, CONFIG_END = "<!-- cs2:config:start -->", "<!-- cs2:config:end -->"
 DATA_START, DATA_END = "<!-- cs2:data:start -->", "<!-- cs2:data:end -->"
 META_START, META_END = "<!-- cs2:meta:start -->", "<!-- cs2:meta:end -->"
+SCRIPT_START, SCRIPT_END = "<!-- cs2:script:start -->", "<!-- cs2:script:end -->"
 
 
 def slugify(text, fallback="unknown"):
@@ -364,9 +365,22 @@ SCRIPT = r"""
   var listwrap = byId("listwrap"), spacer = byId("spacer"), detail = byId("detail"),
       q = byId("q"), count = byId("count"), chips = byId("chips"), body = byId("body"),
       tabs = byId("tabs"), foot = byId("foot");
-  var panes = [byId("pane-0"), byId("pane-1"), byId("pane-2")];
+  function ensurePane(index){
+    var node = byId("pane-" + index);
+    if (!node){
+      node = document.createElement("div");
+      node.className = "pane";
+      node.id = "pane-" + index;
+      node.innerHTML = '<div class="empty">Loading…</div>';
+      body.appendChild(node);
+    }
+    return node;
+  }
+  var panes = [];
   var rows = [], keys = [], visible = [], selected = -1, activeBinary = null, tab = "sigs";
   var titles = config.tabs || ["Signatures", "Documentation", "Simulators", "Sources"];
+  while (titles.length < 4) titles.push(["Signatures", "Documentation", "Simulators", "Sources"][titles.length]);
+  for (var paneIndex = 0; paneIndex < titles.length; paneIndex++) panes.push(ensurePane(paneIndex));
 
   function fmt(n){ return n.toLocaleString("ru-RU"); }
   function esc(text){
@@ -527,17 +541,17 @@ SCRIPT = r"""
           var child = node.d[name], stat = tally(child), open = depth === 0;
           out.push('<div class="tdir" data-open="' + (open ? 1 : 0) + '"><span class="tw">' +
                    (open ? '\u25be' : '\u25b8') + '</span>' + esc(name) +
-                   '<em>' + stat.files + ' \u0444\u0430\u0439\u043b(\u043e\u0432) \u00b7 ' +
-                   fmt(stat.lines) + ' \u0441\u0442\u0440\u043e\u043a</em></div>');
+                   '<em>' + stat.files + ' files \u00b7 ' +
+                   fmt(stat.lines) + ' lines</em></div>');
           out.push('<div class="tchildren"' + (open ? '' : ' hidden') + '>' +
                    tree(child, depth + 1) + '</div>');
         });
         node.f.forEach(function(item){
           var name = item.p.split("/").pop();
-          var lines = item.l ? fmt(item.l) + ' \u0441\u0442\u0440\u043e\u043a' : '';
+          var lines = item.l ? fmt(item.l) + ' lines' : '';
           out.push('<div class="titem">' +
             '<div class="tfile" data-p="' + esc(item.p) + '" aria-expanded="false">' + esc(name) +
-            '<em>' + lines + (item.s ? '' : ' \u00b7 \u043d\u0435\u0442 \u043f\u0440\u0435\u0432\u044c\u044e') +
+            '<em>' + lines + (item.s ? '' : ' \u00b7 no preview') +
             '</em></div>' +
             '<div class="tprev" hidden></div></div>');
         });
@@ -545,10 +559,10 @@ SCRIPT = r"""
       }
       var total = tally(root);
       panes[2].innerHTML = '<div class="tree"><div class="top"><b>' + total.files +
-        '</b> \u0444\u0430\u0439\u043b\u043e\u0432 \u00b7 <b>' + fmt(total.lines) +
-        '</b> \u0441\u0442\u0440\u043e\u043a \u00b7 <b>' + (total.bytes / 1048576).toFixed(1) +
+        '</b> files \u00b7 <b>' + fmt(total.lines) +
+        '</b> lines \u00b7 <b>' + (total.bytes / 1048576).toFixed(1) +
         '</b> MB \u00b7 ' + '<a href="' + (config.repo || "#") + '" target="_blank" rel="noopener">' +
-        '\u0440\u0435\u043f\u043e\u0437\u0438\u0442\u043e\u0440\u0438\u0439</a></div>' +
+        'repository</a></div>' +
         tree(root, 0) + '</div>';
 
       var byPath = {};
@@ -575,8 +589,8 @@ SCRIPT = r"""
                     (config.branch || "main") + "/" + item.p;
           box.innerHTML = (item.s
             ? '<pre>' + esc(item.s) + '</pre>'
-            : '<div class="more">\u043f\u0440\u0435\u0432\u044c\u044e \u043d\u0435\u0442 \u2014 \u0444\u0430\u0439\u043b \u0431\u043e\u043b\u044c\u0448\u043e\u0439 \u0438\u043b\u0438 \u0434\u0432\u043e\u0438\u0447\u043d\u044b\u0439</div>') +
-            '<div class="more"><a href="' + url + '" target="_blank" rel="noopener">\u043e\u0442\u043a\u0440\u044b\u0442\u044c \u043d\u0430 GitHub</a></div>';
+            : '<div class="more">no preview \u2014 file too big or binary</div>') +
+            '<div class="more"><a href="' + url + '" target="_blank" rel="noopener">open on GitHub</a></div>';
         }
         box.hidden = false;
         file.setAttribute("aria-expanded", "true");
@@ -649,7 +663,9 @@ def document(title, config_json, data_json, script):
 <!-- cs2:data:start -->
 <script type="application/json" id="cs2-data">%s</script>
 <!-- cs2:data:end -->
+<!-- cs2:script:start -->
 <script>%s</script>
+<!-- cs2:script:end -->
 </body></html>
 """ % (html.escape(title), STYLE, SHELL, config_json, data_json, script)
 
@@ -684,6 +700,13 @@ def render_index(out_dir, title, config, data, force_template):
                 merged["generated"] = config["generated"]
                 for key, value in config.items():
                     merged.setdefault(key, value)
+                tabs_old = merged.get("tabs") or []
+                if not isinstance(tabs_old, list):
+                    tabs_old = []
+                for index, label in enumerate(config["tabs"]):
+                    if index >= len(tabs_old):
+                        tabs_old.append(label)
+                merged["tabs"] = tabs_old
         except (ValueError, TypeError):
             pass
         config_json = json.dumps(merged, ensure_ascii=False, indent=2)
@@ -693,6 +716,16 @@ def render_index(out_dir, title, config, data, force_template):
         patched = replace_block(patched, DATA_START, DATA_END,
                                 "\n<script type=\"application/json\" id=\"cs2-data\">%s</script>\n"
                                 % data_json)
+        script_payload = "\n<script>%s</script>\n" % SCRIPT
+        if SCRIPT_START in patched:
+            patched = replace_block(patched, SCRIPT_START, SCRIPT_END, script_payload)
+        else:
+            legacy = re.compile(r"<script>\s*\(function\(\)\{.*?</script>", re.S)
+            if legacy.search(patched):
+                patched = legacy.sub(lambda _: SCRIPT_START + script_payload + SCRIPT_END,
+                                     patched, count=1)
+                print("script     : app script in index.html replaced (renderer changed)")
+
         existing_style = extract_block(patched, META_START, META_END)
         if STYLE.strip() not in existing_style:
             patched = replace_block(patched, META_START, META_END, "\n<style>%s</style>\n" % STYLE)
@@ -723,36 +756,39 @@ TREE_TEXT_EXT = {".cpp", ".h", ".hpp", ".c", ".cc", ".py", ".bat", ".cmd", ".ps1
 
 
 def build_tree(args):
-    """source tree of the repository: path, bytes, lines, first N lines of text"""
-    root = args.tree_root
+    """reconstructed Source 2 sources: path, bytes, lines, first N lines of text"""
+    roots = [part.strip().rstrip("/") for part in args.tree_paths.split(",") if part.strip()]
+    if args.tree_root not in ("", "."):
+        roots = [args.tree_root.rstrip("/")]
     files = []
-    for dirpath, dirnames, filenames in os.walk(root):
-        rel = os.path.relpath(dirpath, root).replace(os.sep, "/")
-        rel = "" if rel == "." else rel
-        dirnames[:] = sorted(d for d in dirnames
-                             if ("%s/%s" % (rel, d) if rel else d) not in TREE_SKIP_DIRS
-                             and not d.startswith(".git"))
-        for name in sorted(filenames):
-            path = "%s/%s" % (rel, name) if rel else name
-            if path in TREE_SKIP_DIRS or os.path.splitext(name)[1].lower() in TREE_SKIP_EXT:
-                continue
-            full = os.path.join(dirpath, name)
-            try:
-                size = os.path.getsize(full)
-            except OSError:
-                continue
-            entry = {"p": path, "b": size}
-            if os.path.splitext(name)[1].lower() in TREE_TEXT_EXT and size <= args.preview_bytes:
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for dirpath, dirnames, filenames in os.walk(root):
+            rel = os.path.relpath(dirpath, ".").replace(os.sep, "/")
+            dirnames[:] = sorted(d for d in dirnames
+                                 if ("%s/%s" % (rel, d) if rel != "." else d) not in TREE_SKIP_DIRS
+                                 and not d.startswith(".git"))
+            for name in sorted(filenames):
+                path = "%s/%s" % (rel, name) if rel != "." else name
+                if path in TREE_SKIP_DIRS or os.path.splitext(name)[1].lower() in TREE_SKIP_EXT:
+                    continue
+                full = os.path.join(dirpath, name)
                 try:
-                    with open(full, encoding="utf-8", errors="replace") as handle:
-                        text = handle.read()
-                    entry["l"] = text.count("\n") + (1 if text and not text.endswith("\n") else 0)
-                    if args.preview_lines:
-                        head = "\n".join(text.splitlines()[:args.preview_lines])
-                        entry["s"] = head
+                    size = os.path.getsize(full)
                 except OSError:
-                    pass
-            files.append(entry)
+                    continue
+                entry = {"p": path, "b": size}
+                if os.path.splitext(name)[1].lower() in TREE_TEXT_EXT and size <= args.preview_bytes:
+                    try:
+                        with open(full, encoding="utf-8", errors="replace") as handle:
+                            text = handle.read()
+                        entry["l"] = text.count("\n") + (1 if text and not text.endswith("\n") else 0)
+                        if args.preview_lines:
+                            entry["s"] = "\n".join(text.splitlines()[:args.preview_lines])
+                    except OSError:
+                        pass
+                files.append(entry)
     files.sort(key=lambda item: item["p"])
     return files
 
@@ -881,8 +917,9 @@ def build(args):
     print("signatures : %d in %d binaries" % (manifest["total"], len(manifest["binaries"])))
     print("docs       : %d" % len(docs))
     print("simulators : %d" % len(sims))
-    print("sources    : %d files, %.1f KB of previews" % (
-        len(tree), sum(len(item.get("s", "")) for item in tree) / 1024))
+    print("sources    : %d files from %s, %.1f KB of previews" % (
+        len(tree), args.tree_root or args.tree_paths,
+        sum(len(item.get("s", "")) for item in tree) / 1024))
     print("index.html : %.2f MB raw / %.2f MB gzip, one request per visit%s" % (
         size / 1048576, gzipped / 1048576, " (blocks updated in place)" if patched else ""))
     if args.split:
@@ -915,7 +952,10 @@ def main():
     parser.add_argument("--tab-src", default="Sources")
     parser.add_argument("--repo", default="https://github.com/ipfsd-acc/cs2-reverse")
     parser.add_argument("--branch", default="main")
-    parser.add_argument("--tree-root", default=".")
+    parser.add_argument("--tree-paths", default="game,sdk",
+                        help="comma separated source roots for the Sources tab")
+    parser.add_argument("--tree-root", default="",
+                        help="single root: '.' for the whole repository")
     parser.add_argument("--preview-lines", type=int, default=40, help="lines kept per source file")
     parser.add_argument("--preview-bytes", type=int, default=65536, help="skip previews above this")
     parser.add_argument("--no-tree", action="store_true", help="no source tree tab")
