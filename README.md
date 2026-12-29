@@ -5,7 +5,12 @@
 [![Source 2](https://img.shields.io/badge/engine-Valve%20Source%202-orange.svg)](#)
 [![C++20](https://img.shields.io/badge/standard-C%2B%2B20-blue.svg?logo=c%2B%2B)](#)
 [![Compiler](https://img.shields.io/badge/compiler-MSVC%20x64%20(%2Fstd%3Ac%2B%2B20)-informational.svg)](#)
-[![Simulators](https://img.shields.io/badge/simulators-10%20Live%20Suites-brightgreen.svg)](#)
+<!-- BADGES_START -->
+[![signatures](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fipfsd-acc%2Fcs2-reverse%2Fmain%2Fdata%2Fstats.json&query=$.signatures&label=signatures&color=blue)](data/function_signatures.json)
+[![binaries](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fipfsd-acc%2Fcs2-reverse%2Fmain%2Fdata%2Fstats.json&query=$.binaries&label=binaries&color=informational)](data/function_signatures.json)
+[![reports](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fipfsd-acc%2Fcs2-reverse%2Fmain%2Fdata%2Fstats.json&query=$.docs&label=reports&color=success)](docs)
+[![simulators](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fipfsd-acc%2Fcs2-reverse%2Fmain%2Fdata%2Fstats.json&query=$.simulators&label=simulators&color=brightgreen)](docs/simulators)
+<!-- BADGES_END -->
 [![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-brightgreen.svg)](https://ipfsd-acc.github.io/cs2-reverse/)
 <!--[![Static API](https://img.shields.io/badge/API-Static%20JSON%20v1-blueviolet.svg)](https://hanzkii.github.io/cs2-reverse/api/v1/sdk.json)-->
 
@@ -14,39 +19,18 @@
 
 ---
 
-## Estimated Reverse-Engineering Progress
+## Repository Metrics
 
-> [!NOTE]
-> *Because Counter-Strike 2 comprises ~120 MB of compiled machine code across 34 core match execution binaries (out of ~102 total shipping engine, tooling, and vendor DLLs), completion percentages represent empirical telemetry tracking across reverse-engineered reflection tables, ABI vtables, competitive math routines, and modular SDK reconstructions.*
+<!-- STATS_START -->
+| Metric | Measured value |
+| :--- | :--- |
+| Function signatures | 21125 across 34 binaries |
+| Architecture reports | 41 documents in `docs/` |
+| Simulators | 30 standalone suites, 14647 lines |
+| Measured | 2026-12-29 |
 
-<!-- PROGRESS_MATRIX_START -->
-```
-+-------------------------------------------------------------------------------+
-|  CS2 REVERSE ARCHITECTURAL COMPLETION MATRIX                                  |
-+-------------------------------------------------------------------------------+
-| 1. Engine Reflection & Interface Mapping     | [████████████████████] 100%    |
-| 2. Competitive Mechanics & Math Foundations  | [████████████████░░░░]  ~81%   |
-| 3. Networking, Sub-Tick & Entity Topology   | [█████████████░░░░░░░]  ~65%   |
-| 4. Rendering, Audio & Panorama UI Pipelines  | [██████████░░░░░░░░░░]  ~48%   |
-| 5. Auxiliary Subsystems (Pulse, Nav, V8)     | [█████░░░░░░░░░░░░░░░]  ~27%   |
-+-------------------------------------------------------------------------------+
-| TOURNAMENT COMPETITIVE CORE & SIMULATOR SUITE| [████████████████░░░░]  ~80%   |
-| RESEARCH & METADATA TELEMETRY SCOPE          | [█████████████░░░░░░░]  ~67%   |
-| FULL ENGINE BYTE-FOR-BYTE CODEBASE (120 MB)  | [█░░░░░░░░░░░░░░░░░░░]   ~3%    |
-+-------------------------------------------------------------------------------+
-```
-
-> **Note on Reversal Scope**: *~82% Competitive Core* tracks tournament gameplay mechanics (sub-tick movement, recoil decay, ballistics ODEs, lag compensation rollback, and smoke dissipation). *100% Reflection* tracks full SchemaSystem reflection tables, interfaces, and ConVars. *~3% Full Binary Codebase* transparently reflects that a byte-for-byte decompilation of all ~120 MB of compiled x64 instructions across 34 stripped DLLs (~300,000+ functions) represents 50–100 engineer-years of commercial Valve engine development.
-
-| Architectural Subsystem | Estimated Completion | Ground-Truth Telemetry & Reconstructed Inventory |
-| :--- | :---: | :--- |
-| **Tournament Competitive Core** | `~80%` | 29 C++20 simulators: sub-tick UserCmds, edgebug/jumpbug physics, bullet penetration ODEs, 64-tick lag compensation rewind |
-| **Engine Reflection & Interfaces** | `100%` | 2,276 Schema classes, 15,470 field offsets, 4,802 ConVars, 4,059 `CreateInterface` tokens across 33/33 DLLs, 13,365 VTables |
-| **Networking & Sub-Tick Protocol** | `~65%` | Protobuf UserCmd wire codec, packet entities merge (`cl_packetentities_merge_before_decode`), tick pacing |
-| **Rendering, Audio & Panorama UI** | `~48%` | $4 \times 4$ ViewMatrix projection, SOS spatial audio math, Source 2 debug draw, KV3 binary resource decompiler |
-| **Auxiliary Subsystems (Pulse, Nav, V8)** | `~27%` | Pulse visual scripting chunk interpreter, NavMesh polygon geometry, VScript reflection |
-| **Full Byte-for-Byte Binary Codebase** | `~3%` | Realistic instruction-level decompilation of ~120 MB x64 machine code across 34 match execution DLLs |
-<!-- PROGRESS_MATRIX_END -->
+Numbers above are counted from the repository by `tools/win/readme_stats.py`; re-run it after a CS2 update instead of editing percentages by hand.
+<!-- STATS_END -->
 
 ---
 
