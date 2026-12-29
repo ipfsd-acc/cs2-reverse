@@ -10,6 +10,7 @@
 [![binaries](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fipfsd-acc%2Fcs2-reverse%2Fmain%2Fdata%2Fstats.json&query=$.binaries&label=binaries&color=informational)](data/function_signatures.json)
 [![reports](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fipfsd-acc%2Fcs2-reverse%2Fmain%2Fdata%2Fstats.json&query=$.docs&label=reports&color=success)](docs)
 [![simulators](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fipfsd-acc%2Fcs2-reverse%2Fmain%2Fdata%2Fstats.json&query=$.simulators&label=simulators&color=brightgreen)](docs/simulators)
+[![checks](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fipfsd-acc%2Fcs2-reverse%2Fmain%2Fdata%2Fstats.json&query=$.checks_passed&label=checks&color=green)](docs/simulators)
 <!-- BADGES_END -->
 [![Documentation](https://img.shields.io/badge/docs-GitHub%20Pages-brightgreen.svg)](https://ipfsd-acc.github.io/cs2-reverse/)
 <!--[![Static API](https://img.shields.io/badge/API-Static%20JSON%20v1-blueviolet.svg)](https://hanzkii.github.io/cs2-reverse/api/v1/sdk.json)-->
@@ -27,6 +28,7 @@
 | Function signatures | 21125 across 34 binaries |
 | Architecture reports | 41 documents in `docs/` |
 | Simulators | 30 standalone suites, 14647 lines |
+| Simulator checks | 72 / 74 passing |
 | Measured | 2026-12-29 |
 
 Numbers above are counted from the repository by `tools/win/readme_stats.py`; re-run it after a CS2 update instead of editing percentages by hand.
