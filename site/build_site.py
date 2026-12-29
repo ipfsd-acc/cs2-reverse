@@ -726,6 +726,11 @@ def render_index(out_dir, title, config, data, force_template):
                                      patched, count=1)
                 print("script     : app script in index.html replaced (renderer changed)")
 
+        legacy_payload = re.compile(r"<script>\s*window\.__DATA__\s*=.*?</script>", re.S)
+        if legacy_payload.search(patched):
+            patched = legacy_payload.sub(lambda _: "", patched)
+            print("payload    : removed the legacy window.__DATA__ block left by an older build")
+
         existing_style = extract_block(patched, META_START, META_END)
         if STYLE.strip() not in existing_style:
             patched = replace_block(patched, META_START, META_END, "\n<style>%s</style>\n" % STYLE)
