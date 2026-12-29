@@ -22,6 +22,18 @@
 
 ## Repository Metrics
 
+<!-- STATS_START -->
+| Metric | Measured value |
+| :--- | :--- |
+| Function signatures | 21125 across 34 binaries |
+| Architecture reports | 41 documents in `docs/` |
+| Simulators | 30 standalone suites, 14780 lines |
+| Simulator checks | 119 / 119 passing in 20 / 20 suites |
+| Measured | 2026-12-29 |
+
+Numbers above are counted from the repository by `tools/win/readme_stats.py`; re-run it after a CS2 update instead of editing percentages by hand.
+<!-- STATS_END -->
+
 ---
 
 ## About This Project

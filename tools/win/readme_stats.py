@@ -34,7 +34,9 @@ STATS_START, STATS_END = "<!-- STATS_START -->", "<!-- STATS_END -->"
 DEFAULT_RAW = "https://raw.githubusercontent.com/ipfsd-acc/cs2-reverse/main/data/stats.json"
 ESTIMATE_HEADING = re.compile(r"^##\s+.*Estimated Reverse-Engineering Progress.*$", re.M)
 NEXT_HEADING = re.compile(r"^##\s+", re.M)
+METRICS_HEADING = re.compile(r"^##\s+Repository Metrics\s*$", re.M)
 CHECKS_PATTERN = re.compile(r"Checks passed:\s*(\d+)\s*/\s*(\d+)")
+SUITES_PATTERN = re.compile(r"ALL\s+(\d+)\s*/\s*(\d+)\s+\w+.*?PASSED", re.S)
 
 
 def count_signatures(path):
@@ -70,11 +72,18 @@ def measure(args):
     sims = sorted(name for name in os.listdir(args.sims) if name.endswith(".cpp")) \
         if os.path.isdir(args.sims) else []
     checks = None
+    suites = None
     if args.checks_file and os.path.exists(args.checks_file):
         text = open(args.checks_file, encoding="utf-8", errors="replace").read()
-        match = CHECKS_PATTERN.search(text)
+        # the runner prints a "Checks passed: N / M" line per suite and the total
+        # last, so the summary is the last match, not the first one
+        found = CHECKS_PATTERN.findall(text)
+        if found:
+            passed, total = found[-1]
+            checks = {"passed": int(passed), "total": int(total)}
+        match = SUITES_PATTERN.search(text)
         if match:
-            checks = {"passed": int(match.group(1)), "total": int(match.group(2))}
+            suites = {"passed": int(match.group(1)), "total": int(match.group(2))}
     return {
         "generated": time.strftime("%Y-%m-%d"),
         "signatures": signatures,
@@ -84,6 +93,8 @@ def measure(args):
         "simulator_lines": sum(count_lines(os.path.join(args.sims, name)) for name in sims),
         "checks_passed": (checks or {}).get("passed"),
         "checks_total": (checks or {}).get("total"),
+        "suites_passed": (suites or {}).get("passed"),
+        "suites_total": (suites or {}).get("total"),
     }
 
 
@@ -112,7 +123,10 @@ def stats_block(stats):
         ("Simulators", "%d standalone suites, %d lines" % (stats["simulators"], stats["simulator_lines"])),
     ]
     if stats["checks_passed"]:
-        rows.append(("Simulator checks", "%d / %d passing" % (stats["checks_passed"], stats["checks_total"])))
+        value = "%d / %d passing" % (stats["checks_passed"], stats["checks_total"])
+        if stats.get("suites_passed"):
+            value += " in %d / %d suites" % (stats["suites_passed"], stats["suites_total"])
+        rows.append(("Simulator checks", value))
     rows.append(("Measured", stats["generated"]))
     table = ["| Metric | Measured value |", "| :--- | :--- |"]
     table += ["| %s | %s |" % (name, value) for name, value in rows]
@@ -145,6 +159,14 @@ def patch_stats(text, block):
         cut = heading.end() + (following.start() if following else len(rest))
         replacement = "## Repository Metrics\n\n%s\n\n---\n\n" % block
         return text[:heading.start()] + replacement + text[cut:]
+    # A README that already has the heading but lost the markers (a hand edit) must not
+    # end up with the section twice: fill the heading that is already there.
+    metrics = METRICS_HEADING.search(text)
+    if metrics:
+        rest = text[metrics.end():]
+        following = NEXT_HEADING.search(rest)
+        cut = metrics.end() + (following.start() if following else len(rest))
+        return text[:metrics.end()] + "\n%s\n\n---\n\n" % block + text[cut:]
     anchor = re.search(r"^## About This Project.*$", text, re.M)
     if anchor:
         return text[:anchor.start()] + "## Repository Metrics\n\n%s\n\n---\n\n" % block + text[anchor.start():]
@@ -178,6 +200,8 @@ def main():
     print("simulators : %d (%d lines)" % (stats["simulators"], stats["simulator_lines"]))
     print("checks     : %s" % ("%d / %d" % (stats["checks_passed"], stats["checks_total"])
                                if stats["checks_passed"] else "not provided"))
+    if stats.get("suites_passed"):
+        print("suites     : %d / %d" % (stats["suites_passed"], stats["suites_total"]))
     if args.dry_run:
         print("\ndry run -- nothing written")
         return 0
