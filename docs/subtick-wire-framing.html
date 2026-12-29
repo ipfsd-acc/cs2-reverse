@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Counter-Strike 2 (Source 2) - Sub-Tick UserCmd Wire Framing &amp; Timing Architecture</title>
+<style>
+:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
+h1 span{color:var(--dim);font-weight:400}
+.stats{color:var(--dim);font-size:12px}
+.stats b{color:var(--text);font-weight:600}
+input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
+input[type=search]:focus{border-color:var(--accent)}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
+  position:sticky;top:49px;z-index:4}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+  padding:9px 12px;font:13px inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
+  scrollbar-width:thin}
+.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
+  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
+.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.filters button b{color:var(--text);font-weight:600;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
+  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
+#list{overflow:auto;position:relative;contain:strict}
+#spacer{position:relative;width:100%}
+.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row:hover{background:var(--panel)}
+.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
+#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
+#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
+#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
+  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
+#detail p{font-size:13px;color:#aab6c4}
+#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
+button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
+button.copy:hover{border-color:var(--accent)}
+.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.pane.on{display:block}
+.pane.wide{grid-column:1 / -1}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+article{max-width:900px;margin:0 auto}
+article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
+article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+article h3{font-size:15px;margin:20px 0 8px}
+article p,article li{color:#b6c2d1}
+pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
+  overflow:auto;font-size:12.5px;line-height:1.6}
+pre.code code{color:#9fd2f5}
+:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
+blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:12px 14px;color:var(--text)}
+.doclist a:hover{border-color:var(--accent);text-decoration:none}
+.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
+.empty{padding:40px 16px;color:var(--dim)}
+footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
+</style>
+</head><body>
+<article><a href="../index.html">&larr; back</a><h1>Counter-Strike 2 (Source 2) - Sub-Tick UserCmd Wire Framing &amp; Timing Architecture</h1>
+<blockquote><strong>Binary Target</strong>: <code>client.dll</code> (Base Address: <code>0x180000000</code>, Build ID: <code>26598758</code>, Engine: Source 2) <strong>Key Routines Reversed</strong>: - <code>CBaseUserCmdPB::_InternalSerialize</code> (<code>client.dll</code> @ RVA <code>0x004f4e90</code> / VA <code>0x1804f4e90</code>) - <code>CSubtickMoveStep::_InternalParse</code> (<code>client.dll</code> @ RVA <code>0x004f33f0</code> / VA <code>0x1804f33f0</code>) - <code>CSubtickMoveStep::_InternalSerialize</code> (<code>client.dll</code> @ RVA <code>0x004f36e0</code> / VA <code>0x1804f36e0</code>) - <code>CSGOInput::CreateMove</code> sub-tick history recorder (<code>client.dll</code> @ RVA <code>0x00cf2250</code> / VA <code>0x180cf2250</code>, caller @ RVA <code>0x00cf9cd0</code> / VA <code>0x180cf9cd0</code>) <strong>Reference Simulator</strong>: <a href="simulators/cs2_subtick_usercmd_prediction_sim.cpp"><code>cs2_subtick_usercmd_prediction_sim.cpp</code></a> <strong>Verification Status</strong>: Bit-for-bit opcode and wire tag conformance verified against build <code>26598758</code>.</blockquote>
+<hr>
+<h2>1. Executive Summary &amp; Sub-Tick Architectural Overview</h2>
+<p>In Counter-Strike 2 (Source 2), player movement and command input bypass discrete fixed-interval simulation boundaries (the legacy 64 Hz / 128 Hz tick quantization). Instead, the engine implements a <strong>continuous temporal slicing pipeline</strong>:</p>
+<ol><li><strong>Hardware Event Timestamping</strong>: Asynchronous user input events (keyboard key switches, mouse microswitch state changes, and high-frequency optical mouse motion deltas) are timestamped against the OS monotonic high-resolution timer (QPC).</li><li><strong>Sub-Tick Fraction Calculation</strong>: Each event calculates an analog sub-tick time fraction $w \in [0.0, 1.0]$ representing elapsed time from the tick boundary:</li></ol>
+<p>$$w = \text{clamp}\left(\frac{T_{\text{event}} - T_{\text{tick\_start}}}{\Delta t_{\text{tick}}}, 0.0, 1.0\right)$$</p>
+<ol><li><strong>Protobuf Wire Framing</strong>: Input transitions are packed into <code>CSubtickMoveStep</code> structures and nested inside <code>CBaseUserCmdPB</code> (as repeated field 18, wire tag <code>0x92 0x01</code>).</li><li><strong>Multi-Slice Physics Slicing</strong>: Rather than executing one lumped numerical integration step over $\Delta t_{\text{tick}}$, the engine slices the frame into discrete temporal sub-slices bounded by the sorted list of $w_i$. Physical forces (surface friction, acceleration, jump impulses, air resistance, and gravity) are integrated piecewise across each duration $\Delta t_i = (w_{i+1} - w_i) \times \Delta t_{\text{tick}}$.</li><li><strong>Lag Compensation Matrix Interpolation</strong>: Rotational angles and eye origins during weapon discharge events are stamped with exact sub-tick coordinates (<code>player_tick_count</code> and <code>player_tick_fraction</code>), allowing the server physics dispatcher to reconstruct target bounding matrices at that precise sub-millisecond timestamp.</li></ol>
+<pre class="code" data-lang="mermaid"><code>flowchart TD
+    subgraph Input_Sampling [&quot;Hardware &amp; Platform Layer&quot;]
+        QPC[&quot;Monotonic Timer (QPC)&quot;]
+        KEY[&quot;Key Transition (+jump, +duck, +attack)&quot;]
+        MOUSE[&quot;Analog Mouse Delta (dx, dy)&quot;]
+    end
+
+    subgraph Client_Pipeline [&quot;CSGOInput Subsystem (client.dll)&quot;]
+        TICK_SYNC[&quot;Tick Synchronization:\nCompute w = clamp((t_event - t_start) / dt, 0.0, 1.0)&quot;]
+        MOVE_STEP[&quot;Instantiate CSubtickMoveStep (56-byte layout)&quot;]
+        USER_CMD[&quot;Accumulate CBaseUserCmdPB:\ncommand_number, client_tick, buttons_pb, analog moves&quot;]
+        HISTORY[&quot;CSGOInputHistoryEntryPB:\nRecord viewangles, shoot_position, tick fraction&quot;]
+    end
+
+    subgraph Wire_Encoding [&quot;Wire Serialization (Google Protobuf Runtime)&quot;]
+        STEP_SER[&quot;CSubtickMoveStep::_InternalSerialize\n(0x1804f36e0)\nTags: 0x08, 0x10, 0x1D, 0x25, 0x2D, 0x45, 0x4D&quot;]
+        CMD_SER[&quot;CBaseUserCmdPB::_InternalSerialize\n(0x1804f4e90)\nRepeated Field 18 Tag: 0x92 0x01&quot;]
+        NET_MSG[&quot;Encapsulate into CCLCMsg_Move (ID 0x15)\nVariable-bit header + VarInt payload length&quot;]
+    end
+
+    subgraph Server_Execution [&quot;Server Simulation &amp; Dispatch (server.dll)&quot;]
+        STEP_PARSE[&quot;CSubtickMoveStep::_InternalParse\n(0x1804f33f0)&quot;]
+        MULTI_SLICE[&quot;Multi-Slice Piecewise Integration:\ndt_slice = (w_{i+1} - w_i) * dt_tick&quot;]
+        LAG_COMP[&quot;Lag Compensation Matrix Interpolation\nat Exact Sub-Tick Fraction&quot;]
+    end
+
+    KEY --&gt; TICK_SYNC
+    MOUSE --&gt; TICK_SYNC
+    QPC --&gt; TICK_SYNC
+    TICK_SYNC --&gt; MOVE_STEP
+    TICK_SYNC --&gt; HISTORY
+    MOVE_STEP --&gt; USER_CMD
+    HISTORY --&gt; USER_CMD
+    USER_CMD --&gt; CMD_SER
+    MOVE_STEP --&gt; STEP_SER
+    STEP_SER --&gt; CMD_SER
+    CMD_SER --&gt; NET_MSG
+    NET_MSG --&gt; STEP_PARSE
+    STEP_PARSE --&gt; MULTI_SLICE
+    MULTI_SLICE --&gt; LAG_COMP</code></pre>
+<hr>
+<h2>2. Memory Layout &amp; Field Offset Specifications</h2>
+<p>Reverse engineering of the data structures in <code>client.dll</code> (Build <code>26598758</code>) reveals the exact memory layouts and protobuf wire type associations.</p>
+<h3>2.1 <code>CSubtickMoveStep</code> Memory Layout (56 Bytes / <code>0x38</code>)</h3>
+<table><thead><tr><th>Offset</th><th>Type</th><th>Field Name</th><th>Wire Tag</th><th>Wire Type</th><th>Description</th></tr></thead><tbody><tr><td><code>+0x00</code></td><td><code>void*</code></td><td><code>m_pVTable</code></td><td>—</td><td>—</td><td>Virtual function table pointer (<code>0x181b26bb0</code>)</td></tr><tr><td><code>+0x08</code></td><td><code>void*</code></td><td><code>m_pInternalArena</code></td><td>—</td><td>—</td><td>Google Protobuf Internal Arena memory allocator</td></tr><tr><td><code>+0x10</code></td><td><code>uint32_t</code></td><td><code>m_nHasBits</code></td><td>—</td><td>—</td><td>Bitmask tracking populated fields (<code>HAS_*</code>)</td></tr><tr><td><code>+0x14</code></td><td><code>int32_t</code></td><td><code>m_nCachedSize</code></td><td>—</td><td>—</td><td>Serialized payload length cache</td></tr><tr><td><code>+0x18</code></td><td><code>uint64_t</code></td><td><code>m_nButton</code></td><td><code>0x08</code> (Field 1)</td><td>VarInt (0)</td><td>64-bit button mask (<code>IN_JUMP</code>, <code>IN_ATTACK</code>, etc.)</td></tr><tr><td><code>+0x20</code></td><td><code>bool</code></td><td><code>m_bPressed</code></td><td><code>0x10</code> (Field 2)</td><td>VarInt (0)</td><td>Edge direction: <code>true</code> = key down, <code>false</code> = key up</td></tr><tr><td><code>+0x21</code></td><td><code>uint8_t[3]</code></td><td><code>m_nPad</code></td><td>—</td><td>—</td><td>Structure alignment padding (3 bytes)</td></tr><tr><td><code>+0x24</code></td><td><code>float</code></td><td><code>m_flWhen</code></td><td><code>0x1D</code> (Field 3)</td><td>Fixed32 (5)</td><td>Normalized sub-tick timing fraction $w \in [0.0, 1.0]$</td></tr><tr><td><code>+0x28</code></td><td><code>float</code></td><td><code>m_flAnalogForwardDelta</code></td><td><code>0x25</code> (Field 4)</td><td>Fixed32 (5)</td><td>Forward/back analog displacement delta</td></tr><tr><td><code>+0x2C</code></td><td><code>float</code></td><td><code>m_flAnalogLeftDelta</code></td><td><code>0x2D</code> (Field 5)</td><td>Fixed32 (5)</td><td>Left/right analog displacement delta</td></tr><tr><td><code>+0x30</code></td><td><code>float</code></td><td><code>m_flAnalogPitchDelta</code></td><td><code>0x45</code> (Field 8)</td><td>Fixed32 (5)</td><td>View angle pitch angular delta (degrees)</td></tr><tr><td><code>+0x34</code></td><td><code>float</code></td><td><code>m_flAnalogYawDelta</code></td><td><code>0x4D</code> (Field 9)</td><td>Fixed32 (5)</td><td>View angle yaw angular delta (degrees)</td></tr></tbody></table>
+<p><strong>Has-Bits Mask Constants for <code>CSubtickMoveStep</code>:</strong></p>
+<ul><li><code>HAS_BUTTON</code> = <code>0x01</code> (<code>1 &lt;&lt; 0</code>)</li><li><code>HAS_PRESSED</code> = <code>0x02</code> (<code>1 &lt;&lt; 1</code>)</li><li><code>HAS_WHEN</code> = <code>0x04</code> (<code>1 &lt;&lt; 2</code>)</li><li><code>HAS_ANALOG_FORWARD_DELTA</code> = <code>0x08</code> (<code>1 &lt;&lt; 3</code>)</li><li><code>HAS_ANALOG_LEFT_DELTA</code> = <code>0x10</code> (<code>1 &lt;&lt; 4</code>)</li><li><code>HAS_ANALOG_PITCH_DELTA</code> = <code>0x20</code> (<code>1 &lt;&lt; 5</code>)</li><li><code>HAS_ANALOG_YAW_DELTA</code> = <code>0x40</code> (<code>1 &lt;&lt; 6</code>)</li></ul>
+<hr>
+<h3>2.2 <code>CBaseUserCmdPB</code> Memory Layout &amp; Member Offsets</h3>
+<table><thead><tr><th>Offset</th><th>Type</th><th>Member Name</th><th>Protobuf Tag</th><th>Wire Type</th><th>Wire Tag Bytes</th></tr></thead><tbody><tr><td><code>+0x10</code></td><td><code>uint32_t</code></td><td><code>m_nHasBits</code></td><td>—</td><td>—</td><td>Internal population mask</td></tr><tr><td><code>+0x14</code></td><td><code>int32_t</code></td><td><code>m_nCachedSize</code></td><td>—</td><td>—</td><td>Cached serialization length</td></tr><tr><td><code>+0x20</code></td><td><code>uint32_t</code></td><td><code>m_nSubtickMovesCount</code></td><td>—</td><td>—</td><td>Number of elements in repeated array</td></tr><tr><td><code>+0x28</code></td><td><code>CSubtickMoveStep**</code></td><td><code>m_pSubtickMoves</code></td><td>Field 18</td><td>Length-delimited (2)</td><td><code>0x92 0x01</code></td></tr><tr><td><code>+0x30</code></td><td><code>std::string*</code></td><td><code>m_pMoveCRC</code></td><td>Field 19</td><td>Length-delimited (2)</td><td><code>0x9A 0x01</code></td></tr><tr><td><code>+0x38</code></td><td><code>CInButtonStatePB*</code></td><td><code>m_pButtonsPB</code></td><td>Field 3</td><td>Length-delimited (2)</td><td><code>0x1A</code></td></tr><tr><td><code>+0x40</code></td><td><code>QAngle*</code></td><td><code>m_pViewAngles</code></td><td>Field 4</td><td>Length-delimited (2)</td><td><code>0x22</code></td></tr><tr><td><code>+0x48</code></td><td><code>void*</code></td><td><code>m_pInputHistory</code></td><td>Field 22</td><td>Length-delimited (2)</td><td><code>0xB2 0x01</code></td></tr><tr><td><code>+0x50</code></td><td><code>int32_t</code></td><td><code>m_nCommandNumber</code></td><td>Field 1</td><td>VarInt (0)</td><td><code>0x08</code></td></tr><tr><td><code>+0x54</code></td><td><code>int32_t</code></td><td><code>m_nClientTick</code></td><td>Field 2</td><td>VarInt (0)</td><td><code>0x10</code></td></tr><tr><td><code>+0x58</code></td><td><code>float</code></td><td><code>m_flForwardMove</code></td><td>Field 5</td><td>Fixed32 (5)</td><td><code>0x2D</code></td></tr><tr><td><code>+0x5C</code></td><td><code>float</code></td><td><code>m_flLeftMove</code></td><td>Field 6</td><td>Fixed32 (5)</td><td><code>0x35</code></td></tr><tr><td><code>+0x60</code></td><td><code>float</code></td><td><code>m_flUpMove</code></td><td>Field 7</td><td>Fixed32 (5)</td><td><code>0x3D</code></td></tr><tr><td><code>+0x64</code></td><td><code>int32_t</code></td><td><code>m_nImpulse</code></td><td>Field 8</td><td>VarInt (0)</td><td><code>0x40</code></td></tr><tr><td><code>+0x68</code></td><td><code>int32_t</code></td><td><code>m_nWeaponSelect</code></td><td>Field 9</td><td>VarInt (0)</td><td><code>0x48</code></td></tr><tr><td><code>+0x6C</code></td><td><code>int32_t</code></td><td><code>m_nRandomSeed</code></td><td>Field 10</td><td>VarInt (0)</td><td><code>0x50</code></td></tr><tr><td><code>+0x70</code></td><td><code>int32_t</code></td><td><code>m_nMousedX</code></td><td>Field 11</td><td>VarInt (0)</td><td><code>0x58</code></td></tr><tr><td><code>+0x74</code></td><td><code>int32_t</code></td><td><code>m_nMousedY</code></td><td>Field 12</td><td>VarInt (0)</td><td><code>0x60</code></td></tr><tr><td><code>+0x78</code></td><td><code>uint32_t</code></td><td><code>m_nCmdFlags</code></td><td>Field 17</td><td>VarInt (0)</td><td><code>0x88 0x01</code></td></tr><tr><td><code>+0x7C</code></td><td><code>uint32_t</code></td><td><code>m_nPawnEntityHandle</code></td><td>Field 20</td><td>VarInt (0)</td><td><code>0xA0 0x01</code></td></tr><tr><td><code>+0x80</code></td><td><code>int32_t</code></td><td><code>m_nSubtickSeed</code></td><td>Field 21</td><td>VarInt (0)</td><td><code>0xA8 0x01</code></td></tr><tr><td><code>+0x84</code></td><td><code>uint32_t</code></td><td><code>m_nConsumedServerAngleChanges</code></td><td>Field 14</td><td>VarInt (0)</td><td><code>0x70</code></td></tr></tbody></table>
+<hr>
+<h2>3. Disassembly Analysis: Key Wire Framing Routines</h2>
+<p>The disassembled routines in <code>versions/archive/2026-11-11_26598758/client.dll</code> confirm the exact register allocations and branch logic.</p>
+<h3>3.1 <code>CSubtickMoveStep::_InternalParse</code> (<code>0x1804f33f0</code>)</h3>
+<p>This function parses binary wire bytes into the 56-byte <code>CSubtickMoveStep</code> instance:</p>
+<ul><li><strong><code>RCX</code></strong>: Target <code>CSubtickMoveStep*</code> instance (stored in <code>RBP</code>).</li><li><strong><code>RDX</code></strong>: Wire byte buffer pointer <code>uint8_t*</code> (stored in <code>RBX</code>).</li><li><strong><code>R8</code></strong>: Stream bounds pointer context <code>CByteStreamReader*</code> (stored in <code>RSI</code>).</li><li><strong><code>R14D</code></strong>: Accumulated <code>_has_bits_</code> mask register (initialized to 0 via <code>xor r14d, r14d</code>).</li></ul>
+<pre class="code" data-lang="x86asm"><code>0x1804f33f0  48 89 5c 24 18        mov      qword ptr [rsp + 0x18], rbx
+0x1804f33f5  48 89 6c 24 20        mov      qword ptr [rsp + 0x20], rbp
+0x1804f33fa  56                    push     rsi
+0x1804f33fb  41 56                 push     r14
+0x1804f33fd  41 57                 push     r15
+0x1804f33ff  48 83 ec 60           sub      rsp, 0x60
+0x1804f3403  49 8b f0              mov      rsi, r8
+0x1804f3406  48 89 bc 24 88 00 00 00  mov   qword ptr [rsp + 0x88], rdi
+0x1804f340e  48 8b da              mov      rbx, rdx
+0x1804f3411  4c 8d 3d e8 cb b0 ff  lea      r15, [rip - 0x4f3418]
+0x1804f3418  48 8b e9              mov      rbp, rcx
+0x1804f341b  45 33 f6              xor      r14d, r14d</code></pre>
+<h4>Wire Tag Extraction &amp; Switch Dispatcher</h4>
+<p>The parser reads the 7-bit varint tag byte, right-shifts by 3 (<code>shr eax, 3</code>), decrements by 1 (<code>dec eax</code>), and executes an indirect jump through the jump table at <code>[r15 + rax*4 + 0x4f36b0]</code>:</p>
+<pre class="code" data-lang="x86asm"><code>0x1804f349c  8b c7                 mov      eax, edi
+0x1804f349e  c1 e8 03              shr      eax, 3        ; fieldNumber = tag &gt;&gt; 3
+0x1804f34a1  ff c8                 dec      eax           ; zero-base index
+0x1804f34a3  83 f8 08              cmp      eax, 8        ; maximum supported index = 8
+0x1804f34a6  0f 87 7e 01 00 00     ja       0x1804f362a   ; default / skip field
+0x1804f34ac  41 8b 8c 87 b0 36 4f 00  mov   ecx, dword ptr [r15 + rax*4 + 0x4f36b0]
+0x1804f34b4  49 03 cf              add      rcx, r15
+0x1804f34b7  ff e1                 jmp      rcx           ; jump to field handler</code></pre>
+<h4>Field Handlers &amp; Offset Mapping</h4>
+<ol><li><strong>Field 1 (Button Mask, Tag <code>0x08</code>, Wire Type 0)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f34b9  40 80 ff 08           cmp      dil, 8
+   0x1804f34c6  41 83 ce 01           or       r14d, 1       ; HAS_BUTTON (0x01)
+   ... (LEB128 64-bit varint decoding) ...
+   0x1804f350b  48 89 45 18           mov      qword ptr [rbp + 0x18], rax ; store m_nButton</code></pre>
+<ol><li><strong>Field 2 (Pressed Flag, Tag <code>0x10</code>, Wire Type 0)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f3521  40 80 ff 10           cmp      dil, 0x10
+   0x1804f352c  41 83 ce 02           or       r14d, 2       ; HAS_PRESSED (0x02)
+   ... (VarInt decoding) ...
+   0x1804f3571  85 c0                 test     eax, eax
+   0x1804f3573  0f 95 c0              setne    al            ; bool conversion
+   0x1804f3576  88 45 20              mov      byte ptr [rbp + 0x20], al   ; store m_bPressed</code></pre>
+<ol><li><strong>Field 3 (Sub-tick When Fraction, Tag <code>0x1D</code>, Wire Type 5)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f3586  40 80 ff 1d           cmp      dil, 0x1d
+   0x1804f3593  41 83 ce 04           or       r14d, 4       ; HAS_WHEN (0x04)
+   0x1804f3597  e8 b4 35 00 00        call     ReadFloat32   ; read 4-byte IEEE 754
+   0x1804f359c  f3 0f 11 45 24        movss    dword ptr [rbp + 0x24], xmm0 ; store m_flWhen
+   0x1804f35a1  48 83 c3 04           add      rbx, 4        ; advance read pointer by 4</code></pre>
+<ol><li><strong>Field 4 (Analog Forward Delta, Tag <code>0x25</code>, Wire Type 5)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f35aa  40 80 ff 25           cmp      dil, 0x25
+   0x1804f35b3  41 83 ce 08           or       r14d, 8       ; HAS_ANALOG_FORWARD_DELTA (0x08)
+   0x1804f35b7  e8 94 35 00 00        call     ReadFloat32
+   0x1804f35bc  f3 0f 11 45 28        movss    dword ptr [rbp + 0x28], xmm0 ; store m_flAnalogForwardDelta</code></pre>
+<ol><li><strong>Field 5 (Analog Left Delta, Tag <code>0x2D</code>, Wire Type 5)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f35ca  40 80 ff 2d           cmp      dil, 0x2d
+   0x1804f35d3  41 83 ce 10           or       r14d, 0x10    ; HAS_ANALOG_LEFT_DELTA (0x10)
+   0x1804f35d7  e8 74 35 00 00        call     ReadFloat32
+   0x1804f35dc  f3 0f 11 45 2c        movss    dword ptr [rbp + 0x2c], xmm0 ; store m_flAnalogLeftDelta</code></pre>
+<ol><li><strong>Field 8 (Analog Pitch Delta, Tag <code>0x45</code>, Wire Type 5)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f35ea  40 80 ff 45           cmp      dil, 0x45
+   0x1804f35f3  41 83 ce 20           or       r14d, 0x20    ; HAS_ANALOG_PITCH_DELTA (0x20)
+   0x1804f35f7  e8 54 35 00 00        call     ReadFloat32
+   0x1804f35fc  f3 0f 11 45 30        movss    dword ptr [rbp + 0x30], xmm0 ; store m_flAnalogPitchDelta</code></pre>
+<ol><li><strong>Field 9 (Analog Yaw Delta, Tag <code>0x4D</code>, Wire Type 5)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f360a  40 80 ff 4d           cmp      dil, 0x4d
+   0x1804f3613  41 83 ce 40           or       r14d, 0x40    ; HAS_ANALOG_YAW_DELTA (0x40)
+   0x1804f3617  e8 34 35 00 00        call     ReadFloat32
+   0x1804f361c  f3 0f 11 45 34        movss    dword ptr [rbp + 0x34], xmm0 ; store m_flAnalogYawDelta</code></pre>
+<ol><li><strong>Epilogue: Commit Has-Bits &amp; Return</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f368a  44 09 75 10           or       dword ptr [rbp + 0x10], r14d ; [rbp+0x10] |= r14d
+   0x1804f3697  48 8b c3              mov      rax, rbx      ; return updated stream read pointer
+   0x1804f36ae  c3                    ret</code></pre>
+<hr>
+<h3>3.2 <code>CBaseUserCmdPB::_InternalSerialize</code> (<code>0x1804f4e90</code>)</h3>
+<p>Serializes all active members of <code>CBaseUserCmdPB</code> into the destination wire stream:</p>
+<ul><li><strong><code>RCX</code></strong>: Source <code>const CBaseUserCmdPB*</code> instance (stored in <code>RDI</code>).</li><li><strong><code>RDX</code></strong>: Destination output buffer pointer <code>uint8_t*</code> (stored in <code>R9</code>).</li><li><strong><code>R8</code></strong>: Serialization context / stream writer pointer (stored in <code>RBX</code>).</li><li><strong><code>ESI</code></strong>: Cached <code>_has_bits_</code> mask loaded from <code>[rcx + 0x10]</code>.</li></ul>
+<h4>Step-by-Step Field Serialization Sequence</h4>
+<ol><li><strong>Prologue &amp; Has-Bits Sampling</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f4e9e  48 83 ec 30           sub      rsp, 0x30
+   0x1804f4ea2  8b 71 10              mov      esi, dword ptr [rcx + 0x10] ; ESI = m_nHasBits
+   0x1804f4ea5  45 33 f6              xor      r14d, r14d
+   0x1804f4ea8  49 8b d8              mov      rbx, r8
+   0x1804f4eab  4c 8b ca              mov      r9, rdx
+   0x1804f4eae  48 8b f9              mov      rdi, rcx</code></pre>
+<ol><li><strong>Field 1: <code>command_number</code> (Tag <code>0x08</code>, Wire 0, Has-Bit <code>0x10</code>)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f4eb1  40 f6 c6 10           test     sil, 0x10
+   0x1804f4eb5  74 61                 je       0x1804f4f18
+   0x1804f4ec7  48 63 47 50           movsxd   rax, dword ptr [rdi + 0x50] ; command_number
+   0x1804f4ecf  41 c6 01 08           mov      byte ptr [r9], 8            ; tag = 0x08
+   ... (VarInt serialization) ...</code></pre>
+<ol><li><strong>Field 2: <code>client_tick</code> (Tag <code>0x10</code>, Wire 0, Has-Bit <code>0x20</code>)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f4f18  40 f6 c6 20           test     sil, 0x20
+   0x1804f4f1c  74 6a                 je       0x1804f4f88
+   0x1804f4f31  48 63 47 54           movsxd   rax, dword ptr [rdi + 0x54] ; client_tick
+   0x1804f4f39  41 c6 01 10           mov      byte ptr [r9], 0x10         ; tag = 0x10</code></pre>
+<ol><li><strong>Field 3: <code>buttons_pb</code> (Tag <code>0x1A</code>, Wire 2, Has-Bit <code>0x02</code>)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f4f88  40 f6 c6 02           test     sil, 2
+   0x1804f4f8c  74 1e                 je       0x1804f4fac
+   0x1804f4f92  b9 03 00 00 00        mov      ecx, 3                      ; field number 3
+   0x1804f4fa0  48 8b 57 38           mov      rdx, qword ptr [rdi + 0x38] ; buttons_pb pointer
+   0x1804f4fa4  e8 47 1d d5 00        call     WriteSubMessage             ; tag 0x1A length-delimited</code></pre>
+<ol><li><strong>Fields 5, 6, 7: Analog Linear Velocities (<code>forwardmove</code>, <code>leftmove</code>, <code>upmove</code>)</strong>:</li><li><code>forwardmove</code>: Tag <code>0x2D</code> (<code>(5 &lt;&lt; 3) | 5</code>), float at <code>[rdi + 0x58]</code></li><li><code>leftmove</code>: Tag <code>0x35</code> (<code>(6 &lt;&lt; 3) | 5</code>), float at <code>[rdi + 0x5C]</code></li><li><code>upmove</code>: Tag <code>0x3D</code> (<code>(7 &lt;&lt; 3) | 5</code>), float at <code>[rdi + 0x60]</code></li></ol>
+<ol><li><strong>Repeated Field 18: <code>subtick_moves</code> (<code>CSubtickMoveStep[]</code>)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f5356  8b 6f 20              mov      ebp, dword ptr [rdi + 0x20] ; EBP = array size
+   0x1804f5359  85 ed                 test     ebp, ebp
+   0x1804f535b  74 2d                 je       0x1804f538a
+   ; Loop through repeated array:
+   0x1804f5360  48 8b 47 28           mov      rax, qword ptr [rdi + 0x28] ; pointer to pointer table
+   0x1804f5364  49 63 ce              movsxd   rcx, r14d                   ; index
+   0x1804f536c  48 8b 54 c8 08        mov      rdx, qword ptr [rax + rcx*8 + 8] ; step element ptr
+   0x1804f5371  b9 12 00 00 00        mov      ecx, 0x12                   ; field number 18 (0x12)
+   0x1804f5376  44 8b 42 14           mov      r8d, dword ptr [rdx + 0x14] ; cached size
+   0x1804f537a  e8 71 19 d5 00        call     WriteSubMessage             ; emits tag 0x92 0x01
+   0x1804f537f  41 ff c6              inc      r14d
+   0x1804f5385  44 3b f5              cmp      r14d, ebp
+   0x1804f5388  72 d6                 jb       0x1804f5360                 ; loop until all serialized</code></pre>
+<p><em>Wire tag calculation</em>: $\text{Tag} = (18 \ll 3) \mid 2 = 146 = \text{0x92}$. In Protobuf varint, 146 is encoded as two bytes: <code>0x92</code> (low 7 bits <code>0x12</code> with bit 7 set) followed by <code>0x01</code> ($\implies$ <code>0x92 0x01</code>).</p>
+<ol><li><strong>Field 17: <code>cmd_flags</code> (Tag <code>0x88 0x01</code>, Wire 0, Has-Bit <code>0x4000</code>)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f52e6  0f ba e6 0e           bt       esi, 0xe
+   0x1804f52ff  8b 4f 78              mov      ecx, dword ptr [rdi + 0x78] ; cmd_flags
+   0x1804f5306  66 41 c7 01 88 01     mov      word ptr [r9], 0x188        ; 2-byte tag 0x88 0x01</code></pre>
+<ol><li><strong>Field 20: <code>pawn_entity_handle</code> (Tag <code>0xA0 0x01</code>, Wire 0, Has-Bit <code>0x8000</code>)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f53a8  0f ba e6 0f           bt       esi, 0xf
+   0x1804f53c1  8b 4f 7c              mov      ecx, dword ptr [rdi + 0x7c] ; pawn_entity_handle
+   0x1804f53c8  66 41 c7 01 a0 01     mov      word ptr [r9], 0x1a0        ; 2-byte tag 0xA0 0x01</code></pre>
+<ol><li><strong>Field 21: <code>subtick_seed</code> (Tag <code>0xA8 0x01</code>, Wire 0, Has-Bit <code>0x10000</code>)</strong>:</li></ol>
+<pre class="code" data-lang="x86asm"><code>   0x1804f5416  0f ba e6 10           bt       esi, 0x10
+   0x1804f542f  48 63 87 80 00 00 00  movsxd   rax, dword ptr [rdi + 0x80] ; subtick_seed
+   0x1804f543a  66 41 c7 01 a8 01     mov      word ptr [r9], 0x1a8        ; 2-byte tag 0xA8 0x01</code></pre>
+<hr>
+<h2>4. Sub-Tick Input Generation: <code>CSGOInput::CreateMove</code></h2>
+<p>The input capture engine in <code>client.dll</code> operates within <code>CSGOInput</code> (caller @ RVA <code>0x00cf9cd0</code>, sub-record builder @ RVA <code>0x00cf2250</code>):</p>
+<h3>4.1 Fractional Timestamp Normalization</h3>
+<p>Within <code>CSGOInput::CreateMove</code>, raw hardware interrupt times recorded via monotonic OS performance counters are converted to the normalized sub-tick fraction $w$:</p>
+<ol><li>The start timestamp of the current simulation frame $T_{\text{tick\_start}}$ and tick interval $\Delta t_{\text{tick}} = 0.015625\text{ s}$ (for standard 64-tick baseline) are fetched from <code>CNetworkSystem2</code> / <code>GlobalVars</code>.</li><li>When a button edge transition occurs at timestamp $T_{\text{event}}$:</li></ol>
+<p>$$\Delta T = T_{\text{event}} - T_{\text{tick\_start}}$$ $$w_{\text{raw}} = \frac{\Delta T}{\Delta t_{\text{tick}}}$$ $$w = \text{std::clamp}(w_{\text{raw}}, 0.0\text{f}, 1.0\text{f})$$</p>
+<ol><li>In assembly (<code>0x180cf9f42</code>), the inverse interval multiplier ($1.0 / \Delta t$) is loaded and multiplied against elapsed time via <code>mulss xmm8, dword ptr [rip + disp32]</code>.</li></ol>
+<h3>4.2 History Entry Recording (<code>CSGOInputHistoryEntryPB</code>)</h3>
+<p>Whenever weapon discharge (<code>IN_ATTACK</code> / <code>IN_ATTACK2</code>) or aim changes occur, <code>CSGOInput::CreateMove</code> allocates a new entry in the history ring buffer (<code>[r13 + 0x28]</code>):</p>
+<ul><li><code>m_ViewAngles</code> (<code>QAngle</code>, pitch/yaw/roll): Captured from eye look angles.</li><li><code>m_nPlayerTickCount</code> (<code>int32</code>): Base server simulation tick.</li><li><code>m_flPlayerTickFraction</code> (<code>float</code>): Exact sub-tick fraction $w \in [0.0, 1.0]$.</li><li><code>m_vecShootPosition</code> (<code>Vector3</code>): Camera origin at the exact instance of fire.</li><li><code>m_nTargetEntIndex</code> (<code>int32</code>): Client-side crosshair entity target handle.</li><li><code>attack1_start_history_index</code> (<code>int32</code>): Index within <code>input_history</code> referencing the discharge timestamp (written to <code>[rbp + 0x54]</code>).</li></ul>
+<hr>
+<h2>5. Multi-Slice Physics &amp; Movement Execution</h2>
+<p>When <code>server.dll</code> receives <code>clc_Move</code>, it unpacks the command stream and invokes the multi-slice simulation loop:</p>
+<pre class="code" data-lang="mermaid"><code>sequenceDiagram
+    autonumber
+    participant Client as &quot;Client CSGOInput&quot;
+    participant Net as &quot;SDR / networksystem.dll&quot;
+    participant Server as &quot;Server Simulation Loop&quot;
+    participant Phys as &quot;Physics Sub-Slice Integrator&quot;
+
+    Client-&gt;&gt;Client: Key event +jump pressed at w = 0.40
+    Client-&gt;&gt;Client: Construct CSubtickMoveStep (button=IN_JUMP, pressed=true, when=0.40)
+    Client-&gt;&gt;Client: Serialize CBaseUserCmdPB (Tag 0x92 0x01)
+    Client-&gt;&gt;Net: Send CCLCMsg_Move (ID 0x15)
+    Net-&gt;&gt;Server: Receive &amp; Parse Wire Stream
+    Server-&gt;&gt;Server: Sort time slices: [0.0, 0.40, 1.0]
+    Server-&gt;&gt;Phys: Slice 1: [0.00 .. 0.40] (dt = 0.40 * 15.625ms = 6.25ms)
+    Phys-&gt;&gt;Phys: Execute Ground Friction &amp; Acceleration (Player on ground)
+    Server-&gt;&gt;Phys: Trigger Event at w = 0.40 (+jump)
+    Phys-&gt;&gt;Phys: Apply instantaneous impulse (vel.z = +301.993 units/s, on_ground = false)
+    Server-&gt;&gt;Phys: Slice 2: [0.40 .. 1.00] (dt = 0.60 * 15.625ms = 9.375ms)
+    Phys-&gt;&gt;Phys: Execute Air Physics (Apply gravity for 9.375ms)
+    Server-&gt;&gt;Server: Advance tick counter to tick + 1</code></pre>
+<h3>Piecewise Physics Math</h3>
+<p>Let time slices be sorted $0.0 = w_0 &lt; w_1 &lt; \dots &lt; w_n = 1.0$. For each interval $[w_i, w_{i+1}]$: $$\Delta t_i = (w_{i+1} - w_i) \times \Delta t_{\text{tick}}$$</p>
+<ol><li><strong>Ground State</strong>:</li></ol>
+<p>$$\vec{v}_{i+1} = \text{Accelerate}(\vec{v}_i, \vec{w}_{\text{dir}}, v_{\text{max}}, \text{friction}, \Delta t_i)$$ $$\vec{x}_{i+1} = \vec{x}_i + \vec{v}_{i+1} \times \Delta t_i$$</p>
+<ol><li><strong>Transition Impulse (Jump Trigger at $w_i$)</strong>:</li></ol>
+<p>$$\text{if } (\text{button} \ \&amp; \ \text{IN\_JUMP}) \land \text{on\_ground}: \quad v_z \leftarrow v_{\text{jump\_impulse}} \ (301.993\text{ units/s}), \quad \text{on\_ground} \leftarrow \text{false}$$</p>
+<ol><li><strong>Airborne State</strong>:</li></ol>
+<p>$$v_{z, i+1} = v_{z, i} - g \times \Delta t_i \quad (g = 800.0\text{ units/s}^2)$$ $$\vec{x}_{i+1} = \vec{x}_i + \vec{v}_{i+1} \times \Delta t_i$$</p>
+<p>This ensures that jumping at 40% through a tick applies vertical velocity at exactly $t = 6.25\text{ ms}$, yielding $2.778\text{ units}$ of vertical displacement by the end of the tick, eliminating the 1-tick jump lag present in legacy Source 1 fixed-rate simulation.</p>
+<hr>
+<h2>6. Reference Simulation Verification</h2>
+<p>The verified C++20 simulator <a href="simulators/cs2_subtick_usercmd_prediction_sim.cpp"><code>cs2_subtick_usercmd_prediction_sim.cpp</code></a> models both the exact byte-level Protobuf wire codec and the multi-slice physics integrator:</p>
+<ul><li><strong>Compilation</strong>: Compiled with MSVC x64 <code>/std:c++20 /O2 /EHsc /W4</code>.</li><li><strong>Wire Codec Conformity</strong>: Serializes <code>CBaseUserCmdPB</code> containing nested <code>CSubtickMoveStep</code> instances into binary wire streams, verifies exact wire tags (<code>0x08</code>, <code>0x10</code>, <code>0x1D</code>, <code>0x25</code>, <code>0x2D</code>, <code>0x45</code>, <code>0x4D</code>, and <code>0x92 0x01</code>), and validates lossless deserialization via <code>_InternalParse</code>.</li><li><strong>Physical Integration Conformity</strong>: Simulates ground friction, jump impulse timing at $w = 0.40$, airborne parabolic trajectory integration, and sub-tick raycast position sampling at $w = 0.75$.</li></ul></article>
+
+</body></html>

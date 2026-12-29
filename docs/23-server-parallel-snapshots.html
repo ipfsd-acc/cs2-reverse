@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 23: Server Parallel Snapshot Pipeline &amp; Asynchronous Dispatch Architecture</title>
+<style>
+:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
+h1 span{color:var(--dim);font-weight:400}
+.stats{color:var(--dim);font-size:12px}
+.stats b{color:var(--text);font-weight:600}
+input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
+input[type=search]:focus{border-color:var(--accent)}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
+  position:sticky;top:49px;z-index:4}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+  padding:9px 12px;font:13px inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
+  scrollbar-width:thin}
+.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
+  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
+.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.filters button b{color:var(--text);font-weight:600;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
+  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
+#list{overflow:auto;position:relative;contain:strict}
+#spacer{position:relative;width:100%}
+.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row:hover{background:var(--panel)}
+.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
+#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
+#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
+#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
+  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
+#detail p{font-size:13px;color:#aab6c4}
+#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
+button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
+button.copy:hover{border-color:var(--accent)}
+.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.pane.on{display:block}
+.pane.wide{grid-column:1 / -1}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+article{max-width:900px;margin:0 auto}
+article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
+article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+article h3{font-size:15px;margin:20px 0 8px}
+article p,article li{color:#b6c2d1}
+pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
+  overflow:auto;font-size:12.5px;line-height:1.6}
+pre.code code{color:#9fd2f5}
+:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
+blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:12px 14px;color:var(--text)}
+.doclist a:hover{border-color:var(--accent);text-decoration:none}
+.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
+.empty{padding:40px 16px;color:var(--dim)}
+footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
+</style>
+</head><body>
+<article><a href="../index.html">&larr; back</a><h1>Chapter 23: Server Parallel Snapshot Pipeline &amp; Asynchronous Dispatch Architecture</h1>
+<h2>1. Executive Subsystem Summary</h2>
+<p>In Counter-Strike 2 engine revisions (including Build <code>2026-11-11_26598758</code>), Valve introduced a multi-stage, task-graph-driven asynchronous execution model to <code>engine2.dll</code> to replace the legacy single-threaded, synchronous per-client snapshot broadcast pipeline.</p>
+<p>Governed by internal engine ConVars (<code>sv_parallel_sendsnapshot</code>, <code>sv_frame_snapshot_sort_entities</code>, and <code>sv_frame_snapshot_async_delete</code>), this architecture transitions server delta generation into an asynchronous pipeline:</p>
+<ol><li><strong>Parallel Entity Packing (<code>CNetworkGameServer::PackEntities_Normal</code>)</strong>: Shards entity baseline and delta compression across worker threads using <code>IThreadPool::ParallelFor</code>.</li><li><strong>Chunked 2D Snapshot Matrix &amp; Tree Sorting (<code>CFrameSnapshotManager::CreateFrameSnapshot</code>)</strong>: Organizes active entity states into a 2D chunked matrix (1024 entities per block, 32-byte descriptor). When <code>sv_frame_snapshot_sort_entities</code> is enabled, entity indices are ordered via in-order traversal of a balanced Red-Black tree (<code>CUtlRBTree</code>).</li><li><strong>Atomic Task-Graph Barrier Chaining (<code>CServerSideClient::SetupParallelSnapshotDependencies</code>)</strong>: Under Mode 4, regular client transmission jobs form a Directed Acyclic Graph (DAG) with an atomic dependency counter (<code>m_nPendingPredecessors</code>). When all client snapshot jobs complete, the predecessor count drops to zero, unblocking the dependent HLTV broadcast encoder job.</li><li><strong>Deferred Asynchronous Snapshot Reclamation (<code>CFrameSnapshot::ReleaseReference</code>)</strong>: Uses atomic reference counting (<code>lock xadd</code>). When a snapshot is released, its deletion is offloaded to the thread pool as a low-priority <code>CLambdaJob</code> to avoid tick stalls.</li></ol>
+<hr>
+<h2>2. ConVar Analysis &amp; Value Semantics</h2>
+<h3>2.1 <code>sv_parallel_sendsnapshot</code></h3>
+<ul><li><strong>Registration Site</strong>: <code>0x1800062b0</code> - <code>0x180006357</code></li><li><strong>String Identifier</strong>: <code>&quot;sv_parallel_sendsnapshot&quot;</code> (<code>0x1805d73d0</code>)</li><li><strong>Storage Pointer</strong>: <code>0x180730b58</code> (<code>m_nValue</code> at <code>+0x58</code> as <code>int32_t</code>)</li><li><strong>Flags</strong>: <code>0x80000</code> (<code>FCVAR_RELEASE</code>)</li></ul>
+<h4>Execution Modes:</h4>
+<table><thead><tr><th>Value</th><th>Mode Identifier</th><th>Profile &amp; Synchronization</th></tr></thead><tbody><tr><td><strong>0</strong></td><td><code>SERIAL_SYNCHRONOUS</code></td><td>Synchronous execution on main server thread.</td></tr><tr><td><strong>1</strong></td><td><code>ASYNC_CLIENT_ONLY</code></td><td>Asynchronous worker jobs on listen server; synchronous on dedicated server.</td></tr><tr><td><strong>2</strong></td><td><code>ASYNC_UNCONDITIONAL</code></td><td>Asynchronous jobs across all configurations.</td></tr><tr><td><strong>3</strong></td><td><code>PARALLEL_TICK_BLOCKED</code></td><td>Parallel dispatch across threads, blocking at end-of-tick barrier.</td></tr><tr><td><strong>4</strong></td><td><code>PARALLEL_DAG_CHAINED</code></td><td>Main server player jobs run in parallel; HLTV jobs execute once client DAG unblocks.</td></tr></tbody></table>
+<h3>2.2 <code>sv_frame_snapshot_sort_entities</code> &amp; <code>sv_frame_snapshot_async_delete</code></h3>
+<ul><li><strong><code>sv_frame_snapshot_sort_entities</code></strong> (<code>0x18096f530</code>, default <code>1</code>): When enabled, <code>CFrameSnapshotManager::CreateFrameSnapshot</code> performs an in-order walk of a <code>CUtlRBTree</code> to order entity indices sequentially, improving CPU L1 cache locality during delta compression.</li><li><strong><code>sv_frame_snapshot_async_delete</code></strong> (<code>0x18096f540</code>, default <code>0</code>): When reference count hits zero (<code>lock xadd [rcx + 0xb4], -1</code>), wraps <code>CFrameSnapshotManager::DeleteFrameSnapshotInternal</code> into a 96-byte <code>CLambdaJob</code> (<code>0x1805e1718</code>) at <code>PRIORITY_LOW</code> on the worker pool.</li></ul>
+<hr>
+<h2>3. Disassembly &amp; Task Graph Synchronization</h2>
+<h3>3.1 Task Graph DAG Dependency Chaining (<code>0x1800beb00</code>)</h3>
+<pre class="code" data-lang="x86asm"><code>; engine2.dll @ 0x1800beb66
+mov     rax, cs:sv_parallel_sendsnapshot_ptr
+mov     eax, [rax + 0x58]
+cmp     eax, 4                           ; Check for Mode 4 (DAG Chained)
+jl      short loc_skip_chaining
+
+; Atomically increment HLTV job dependency count
+lock inc dword ptr [rdi + 0x88]           ; m_nPendingPredecessors atomic increment</code></pre>
+<h3>3.2 Snapshot Send Job Class Hierarchy</h3>
+<table><thead><tr><th>Class Name</th><th>RTTI Complete Object Locator</th><th>Virtual Method Table VA</th><th>Execute Function VA</th></tr></thead><tbody><tr><td><code>CServerSideClient::CSendJob_Regular</code></td><td><code>0x180637cc8</code></td><td><code>0x1805dcd88</code></td><td><code>0x1800b8e30</code></td></tr><tr><td><code>CServerSideClient::CSendJob_Empty</code></td><td><code>0x180637c28</code></td><td><code>0x1805dc878</code></td><td><code>0x1800beeb0</code></td></tr><tr><td><code>CServerSideClient::CSendJob_HltvSource</code></td><td><code>0x180637bd8</code></td><td><code>0x1805dca58</code></td><td><code>0x1800bef60</code></td></tr><tr><td><code>CServerSideClient::CSendJob_HltvReplay</code></td><td><code>0x180637b88</code></td><td><code>0x1805dcaa8</code></td><td><code>0x1800bf080</code></td></tr></tbody></table>
+<hr>
+<h2>4. Reconstructed SDK Headers</h2>
+<p>See <a href="../game/engine/parallel_snapshot.h">game/engine/parallel_snapshot.h</a> and <a href="../sdk/include/engine/parallel_snapshot.hpp">sdk/include/engine/parallel_snapshot.hpp</a> for the clean-room C++20 structures.</p></article>
+
+</body></html>

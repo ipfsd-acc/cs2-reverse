@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Counter-Strike 2 (Source 2) - Sub-Tick UserCmd Wire Serialization &amp; Unpacking Pipeline</title>
+<style>
+:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
+h1 span{color:var(--dim);font-weight:400}
+.stats{color:var(--dim);font-size:12px}
+.stats b{color:var(--text);font-weight:600}
+input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
+input[type=search]:focus{border-color:var(--accent)}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
+  position:sticky;top:49px;z-index:4}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+  padding:9px 12px;font:13px inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
+  scrollbar-width:thin}
+.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
+  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
+.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.filters button b{color:var(--text);font-weight:600;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
+  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
+#list{overflow:auto;position:relative;contain:strict}
+#spacer{position:relative;width:100%}
+.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row:hover{background:var(--panel)}
+.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
+#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
+#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
+#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
+  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
+#detail p{font-size:13px;color:#aab6c4}
+#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
+button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
+button.copy:hover{border-color:var(--accent)}
+.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.pane.on{display:block}
+.pane.wide{grid-column:1 / -1}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+article{max-width:900px;margin:0 auto}
+article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
+article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+article h3{font-size:15px;margin:20px 0 8px}
+article p,article li{color:#b6c2d1}
+pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
+  overflow:auto;font-size:12.5px;line-height:1.6}
+pre.code code{color:#9fd2f5}
+:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
+blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:12px 14px;color:var(--text)}
+.doclist a:hover{border-color:var(--accent);text-decoration:none}
+.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
+.empty{padding:40px 16px;color:var(--dim)}
+footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
+</style>
+</head><body>
+<article><a href="../index.html">&larr; back</a><h1>Counter-Strike 2 (Source 2) - Sub-Tick UserCmd Wire Serialization &amp; Unpacking Pipeline</h1>
+<blockquote><strong>Binary Targets</strong>: <code>client.dll</code>, <code>engine2.dll</code>, <code>networksystem.dll</code> (Base Address: <code>0x180000000</code>) <strong>Key Routines</strong>: <code>CSubtickMoveStep::_InternalParse</code> (<code>0x1804f4950</code> / <code>0x1804f5640</code>), <code>CSubtickMoveStep::_InternalSerialize</code> (<code>0x1804f4c40</code> / <code>0x1804f5930</code>), <code>CBaseUserCmdPB::_InternalParse</code> (<code>0x1804f5c00</code> / <code>0x1804f68f0</code>), <code>CBaseUserCmdPB::_InternalSerialize</code> (<code>0x1804f63f0</code> / <code>0x1804f70e0</code>), <code>CSGOUserCmdPB::_InternalParse</code> (<code>0x1807b0740</code> / <code>0x1807b1830</code>), <code>CSGOUserCmdPB::_InternalSerialize</code> (<code>0x1807b0be0</code> / <code>0x1807b1cd0</code>), <code>CSGOInput::CreateMove</code> (<code>0x180cfa6b0</code> / <code>0x180cfbd10</code>) <strong>Reconstructed Source</strong>: <a href="../game/client/usercmd_wire.h"><code>usercmd_wire.h</code></a>, <a href="../game/client/usercmd_wire.cpp"><code>usercmd_wire.cpp</code></a> <strong>Signature Verification</strong>: 100% Unique Verified Matches across version archives (<code>client.dll</code> baseline <code>2026-10-15_25966348</code> and latest <code>2026-10-25_26144732</code>)</blockquote>
+<hr>
+<h2>1. Executive Summary &amp; Architectural Overview</h2>
+<p>In Counter-Strike 2, player inputs are no longer constrained to discrete, quantized 64 Hz or 128 Hz simulation ticks. Instead, Source 2 introduces a <strong>continuous temporal slicing pipeline</strong> where raw hardware events (keyboard switch edges, mouse clicks, and analog view displacements) are timestamped at high-resolution microsecond precision and serialized into Google Protobuf wire messages (<code>CSubtickMoveStep</code>, <code>CBaseUserCmdPB</code>, and <code>CSGOUserCmdPB</code>).</p>
+<p>These command streams are packed into client-to-server net message <code>clc_Move</code> (<code>CCLCMsg_Move</code>, NetMessage ID <code>0x15</code> / 21) using <code>networksystem.dll</code>&#x27;s variable-bit header protocol, transmitted over encrypted <code>SteamNetworkingSockets</code> (SDR), and decoded by <code>server.dll</code> to perform exact-sub-tick multi-slice physics integration and lag-compensated hit registration.</p>
+<pre class="code" data-lang="mermaid"><code>flowchart TD
+    subgraph ClientHardware [&quot;Client Hardware &amp; OS&quot;]
+        OS_KEY[&quot;Raw OS KeyPress (+jump, +duck, +attack)&quot;]
+        OS_MOUSE[&quot;Raw OS Mouse Delta (dx, dy)&quot;]
+        TIMER[&quot;High-Resolution Monotonic Clock (QPC)&quot;]
+    end
+
+    subgraph CSGOInput_Subsystem [&quot;CSGOInput Pipeline (client.dll)&quot;]
+        CREATEMOVE[&quot;CSGOInput::CreateMove\n(0x180cfa6b0 / 0x180cfbd10)&quot;]
+        SUBTICK_ALLOC[&quot;CSubtickMoveStep Constructor\n(56-byte 0x38 struct)&quot;]
+        SUBTICK_MATH[&quot;Fraction Math:\nwhen = clamp((t_event - t_start) / dt, 0.0, 1.0)&quot;]
+        BASE_CMD[&quot;CBaseUserCmdPB Wire Formatting\n(Field 18 repeated tag 0x92 0x01)&quot;]
+        CSGO_CMD[&quot;CSGOUserCmdPB Framing\n(Field 1 Base + Field 2 Input History)&quot;]
+    end
+
+    subgraph WireFraming [&quot;Network Framing (networksystem.dll)&quot;]
+        CLC_MOVE[&quot;CCLCMsg_Move (NetMessage ID 0x15)\nBackup + New Commands + Data Payload&quot;]
+        VBIT[&quot;Variable-Bit Message ID Header\nPrefix 0b01 -&gt; 10 bits&quot;]
+        VARINT_LEN[&quot;LEB128 VarInt32 Byte Length&quot;]
+        PAYLOAD[&quot;Zero-Copy / Byte-Aligned Bitstream Direct Blit&quot;]
+    end
+
+    subgraph Transport [&quot;SDR Transport Layer&quot;]
+        SDR[&quot;SteamNetworkingSockets\n(Encrypted UDP Reliable / Unreliable)&quot;]
+    end
+
+    OS_KEY --&gt; CREATEMOVE
+    OS_MOUSE --&gt; CREATEMOVE
+    TIMER --&gt; CREATEMOVE
+
+    CREATEMOVE --&gt; SUBTICK_MATH
+    SUBTICK_MATH --&gt; SUBTICK_ALLOC
+    SUBTICK_ALLOC --&gt; BASE_CMD
+    BASE_CMD --&gt; CSGO_CMD
+
+    CSGO_CMD --&gt; CLC_MOVE
+    CLC_MOVE --&gt; VBIT
+    VBIT --&gt; VARINT_LEN
+    VARINT_LEN --&gt; PAYLOAD
+    PAYLOAD --&gt; SDR</code></pre>
+<hr>
+<h2>2. Protobuf Wire Hierarchy &amp; Tag Specifications</h2>
+<p>The sub-tick command hierarchy is structured into three nested layers encapsulated within the <code>CCLCMsg_Move</code> network message:</p>
+<pre class="code" data-lang="mermaid"><code>classDiagram
+    class CCLCMsg_Move {
+        +uint32 num_backup_commands (Tag 0x08, Wire 0)
+        +uint32 num_new_commands (Tag 0x10, Wire 0)
+        +bytes data (Tag 0x1A, Wire 2 - CSGOUserCmdPB stream)
+    }
+
+    class CSGOUserCmdPB {
+        +CBaseUserCmdPB base (Tag 0x0A, Wire 2)
+        +CSGOInputHistoryEntryPB[] input_history (Tag 0x12, Wire 2)
+        +int32 attack1_start_history_index (Tag 0x30, Wire 0)
+        +int32 attack2_start_history_index (Tag 0x38, Wire 0)
+        +bool has_been_predicted (Tag 0x48, Wire 0)
+        +int32 attack3_start_history_index (Tag 0x58, Wire 0)
+    }
+
+    class CBaseUserCmdPB {
+        +int32 command_number (Tag 0x08, Wire 0)
+        +int32 client_tick (Tag 0x10, Wire 0)
+        +CInButtonStatePB buttons_pb (Tag 0x1A, Wire 2)
+        +float forwardmove (Tag 0x2D, Wire 5)
+        +float leftmove (Tag 0x35, Wire 5)
+        +float upmove (Tag 0x3D, Wire 5)
+        +QAngle viewangles (Tag 0x42, Wire 2)
+        +CSubtickMoveStep[] subtick_moves (Tag 0x92 0x01, Wire 2)
+        +string move_crc (Tag 0x9A 0x01, Wire 2)
+        +int32 consumed_server_angle_changes (Tag 0xA0 0x01, Wire 0)
+        +int32 cmd_flags (Tag 0xA8 0x01, Wire 0)
+    }
+
+    class CSubtickMoveStep {
+        +uint64 button (Tag 0x08, Wire 0)
+        +bool pressed (Tag 0x10, Wire 0)
+        +float when (Tag 0x1D, Wire 5)
+        +float analog_forward_delta (Tag 0x25, Wire 5)
+        +float analog_left_delta (Tag 0x2D, Wire 5)
+        +float analog_pitch_delta (Tag 0x45, Wire 5)
+        +float analog_yaw_delta (Tag 0x4D, Wire 5)
+    }
+
+    CCLCMsg_Move *-- CSGOUserCmdPB : Encapsulates Payload
+    CSGOUserCmdPB *-- CBaseUserCmdPB : Field 1 (Tag 0x0A)
+    CBaseUserCmdPB *-- CSubtickMoveStep : Field 18 (Tag 0x92 0x01)</code></pre>
+<hr>
+<h2>3. Reverse Engineering Deep Dive: Target Routines &amp; Memory Layouts</h2>
+<h3>3.1 <code>CSubtickMoveStep</code> Internal Memory Layout (<code>0x38</code> / 56 Bytes)</h3>
+<p>Through static decompilation of <code>client.dll</code> (<code>FUN_1804f8580</code> constructor and <code>FUN_1804f4c40</code> / <code>FUN_1804f4950</code> serialization routines), the exact 64-bit struct layout was verified:</p>
+<table><thead><tr><th>Offset</th><th>Type</th><th>Member Name</th><th>Protobuf Field</th><th>Wire Tag</th><th>Description</th></tr></thead><tbody><tr><td><code>+0x00</code></td><td><code>void*</code></td><td><code>_vptr</code></td><td>—</td><td>—</td><td>Virtual method table pointer (<code>0x181b2d4d8</code> / <code>0x181b2f488</code>)</td></tr><tr><td><code>+0x08</code></td><td><code>void*</code></td><td><code>_arena_internal</code></td><td>—</td><td>—</td><td>Google Protobuf internal Arena allocation anchor</td></tr><tr><td><code>+0x10</code></td><td><code>uint32_t</code></td><td><code>_has_bits_</code></td><td>—</td><td>—</td><td>Bitmask tracking populated fields (<code>0x01</code> button, <code>0x02</code> pressed, <code>0x04</code> when, etc.)</td></tr><tr><td><code>+0x14</code></td><td><code>int32_t</code></td><td><code>_cached_size_</code></td><td>—</td><td>—</td><td>Cached byte size computed during pre-pass</td></tr><tr><td><code>+0x18</code></td><td><code>uint64_t</code></td><td><code>button</code></td><td>1</td><td><code>0x08</code> (Wire 0)</td><td>64-bit InButtonBits bitmask (<code>IN_ATTACK</code>, <code>IN_JUMP</code>, <code>IN_DUCK</code>, etc.)</td></tr><tr><td><code>+0x20</code></td><td><code>bool</code></td><td><code>pressed</code></td><td>2</td><td><code>0x10</code> (Wire 0)</td><td>Keydown edge (<code>true</code>) vs keyup edge (<code>false</code>)</td></tr><tr><td><code>+0x21</code></td><td><code>uint8_t[3]</code></td><td><code>_padding</code></td><td>—</td><td>—</td><td>Struct alignment padding</td></tr><tr><td><code>+0x24</code></td><td><code>float</code></td><td><code>when</code></td><td>3</td><td><code>0x1D</code> (Wire 5)</td><td>Continuous normalized fraction $w \in [0.0, 1.0]$</td></tr><tr><td><code>+0x28</code></td><td><code>float</code></td><td><code>analog_forward_delta</code></td><td>4</td><td><code>0x25</code> (Wire 5)</td><td>Sub-tick analog forward velocity contribution</td></tr><tr><td><code>+0x2C</code></td><td><code>float</code></td><td><code>analog_left_delta</code></td><td>5</td><td><code>0x2D</code> (Wire 5)</td><td>Sub-tick analog horizontal velocity contribution</td></tr><tr><td><code>+0x30</code></td><td><code>float</code></td><td><code>analog_pitch_delta</code></td><td>8</td><td><code>0x45</code> (Wire 5)</td><td>Sub-tick camera pitch angle delta</td></tr><tr><td><code>+0x34</code></td><td><code>float</code></td><td><code>analog_yaw_delta</code></td><td>9</td><td><code>0x4D</code> (Wire 5)</td><td>Sub-tick camera yaw angle delta</td></tr></tbody></table>
+<pre class="code"><code> 0x00      0x08      0x10   0x14   0x18               0x20 0x24    0x28    0x2C    0x30    0x34    0x38
++---------+---------+------+------+------------------+---+-------+-------+-------+-------+-------+
+|  _vptr  |  arena  | has_ |size_ |      button      |prs| when  |fwd_d  |left_d |pitch_d| yaw_d |
+| (8B)    | (8B)    |bits  | (4B) | (uint64, 8B)     |(1)|(flt4B)|(flt4B)|(flt4B)|(flt4B)|(flt4B)|
++---------+---------+------+------+------------------+---+-------+-------+-------+-------+-------+</code></pre>
+<h3>3.2 Protobuf Wire Tag Derivation: Repeated Field 18 (<code>0x92 0x01</code>)</h3>
+<p>Protobuf field keys are serialized as: $$\text{Tag} = (\text{Field Number} \ll 3) \mid \text{Wire Type}$$</p>
+<p>For <code>CBaseUserCmdPB::subtick_moves</code>:</p>
+<ul><li><strong>Field Number</strong>: 18</li><li><strong>Wire Type</strong>: 2 (<code>LengthDelimited</code>)</li><li>Tag calculation:</li></ul>
+<p>$$\text{Key} = (18 \ll 3) \mid 2 = 144 \mid 2 = 146 = \text{0x92}$$</p>
+<ul><li>Encoded as a standard 7-bit LEB128 VarInt:</li><li>Byte 1: $(146 \ \&amp; \ \text{0x7F}) \mid \text{0x80} = \text{0x12} \mid \text{0x80} = \text{0x92}$</li><li>Byte 2: $146 \gg 7 = 1 = \text{0x01}$</li><li>Resulting 2-byte wire tag: <code>0x92 0x01</code></li></ul>
+<p>Disassembly confirmation from <code>CBaseUserCmdPB::_InternalParse</code> (<code>FUN_1804f5c00</code> @ <code>0x1804f617a</code>):</p>
+<pre class="code" data-lang="c"><code>case 0x12: // 18 in decimal
+    if (bVar6 == 0x92) {
+        do {
+            // Allocate CSubtickMoveStep into RepeatedPtrField
+            uVar3 = FUN_1804f74a0(*(undefined8 *)(param_1 + 0x18));
+            param_2 = (byte *)FUN_181250d30(param_3, uVar3, param_2 + 2);
+        } while ((param_2 &lt; (byte *)*param_3) &amp;&amp; (*(short *)param_2 == 0x192)); // Little-endian 0x0192 = bytes {0x92, 0x01}
+    }</code></pre>
+<hr>
+<h2>4. Sub-Tick Temporal Mathematics</h2>
+<h3>4.1 Sub-Tick Fraction Continuous Normalization</h3>
+<p>When an asynchronous hardware interrupt occurs (mouse packet or keyboard scan code), <code>CSGOInput::CreateMove</code> computes the normalized time fraction $w$:</p>
+<p>$$w = \text{clamp}\left(\frac{T_{\text{event}} - T_{\text{tick\_start}}}{\Delta t_{\text{tick}}}, 0.0, 1.0\right)$$</p>
+<p>Where:</p>
+<ul><li>$T_{\text{event}}$: High-resolution monotonic timestamp of the hardware transition (seconds)</li><li>$T_{\text{tick\_start}}$: Simulation tick anchor timestamp (seconds)</li><li>$\Delta t_{\text{tick}} = \frac{1}{64.0\text{ s}} = 0.015625\text{ s}$ ($15.625\text{ ms}$)</li></ul>
+<h3>4.2 Multi-Slice Movement Physics Integration</h3>
+<p>In Source 2&#x27;s movement engine, each $15.625\text{ ms}$ tick is partitioned into temporal slices at every sub-tick event $w$:</p>
+<ol><li><strong>Slice 1 (Ground Pre-Transition)</strong> for duration $\Delta t_1 = w \cdot \Delta t$:</li></ol>
+<p>$$\mathbf{v}_1 = \mathbf{v}_0 + \mathbf{a}_{\text{friction}}(\mathbf{v}_0) \cdot \Delta t_1$$ $$\mathbf{x}_1 = \mathbf{x}_0 + \frac{\mathbf{v}_0 + \mathbf{v}_1}{2} \cdot \Delta t_1$$</p>
+<ol><li><strong>Transition Impulse (Instantaneous @ $t = w \cdot \Delta t$)</strong>:</li></ol>
+<p>$$\mathbf{v}_{z,\text{post}} = \mathbf{v}_{z,1} + \text{sv\_jump\_impulse} \quad (\approx 301.993359\text{ units/s})$$ $$\text{on\_ground} = \text{false}$$</p>
+<ol><li><strong>Slice 2 (Air Post-Transition)</strong> for duration $\Delta t_2 = (1.0 - w) \cdot \Delta t$:</li></ol>
+<p>$$\mathbf{v}_2 = \mathbf{v}_{1,\text{post}} + \mathbf{g} \cdot \Delta t_2 \quad (\mathbf{g} = (0, 0, -800)\text{ units/s}^2)$$ $$\mathbf{x}_2 = \mathbf{x}_1 + \mathbf{v}_{1,\text{post}} \cdot \Delta t_2 + \frac{1}{2}\mathbf{g}(\Delta t_2)^2$$</p>
+<pre class="code"><code>Tick Start (t = 0.0)             Sub-Tick Event (t = w * dt)           Tick End (t = 1.0)
+|--------------------------------------------*------------------------------------------|
+&lt;--------- Slice 1: Ground Friction --------&gt;&lt;--------- Slice 2: Airborne Gravity -------&gt;
+                   dt1 = w * dt                                 dt2 = (1 - w) * dt</code></pre>
+<hr>
+<h2>5. Network Wire Framing &amp; Transmission Sequence</h2>
+<p>The transmission sequence from <code>CSGOInput</code> to SDR socket transport follows strict variable-bit encoding:</p>
+<pre class="code" data-lang="mermaid"><code>sequenceDiagram
+    autonumber
+    participant OS as &quot;OS / Raw Input&quot;
+    participant Input as &quot;CSGOInput (client.dll)&quot;
+    participant PB as &quot;Protobuf Serialization&quot;
+    participant Net as &quot;networksystem.dll&quot;
+    participant SDR as &quot;SteamNetworkingSockets&quot;
+
+    OS-&gt;&gt;Input: KeyDown (+jump) @ t = 6.25ms (w = 0.40)
+    Note over Input: CreateSubtickMoveStep(button=IN_JUMP, pressed=true, when=0.40)
+    Input-&gt;&gt;PB: CBaseUserCmdPB::add_subtick_moves()
+    Input-&gt;&gt;PB: CSGOUserCmdPB::_InternalSerialize()
+    Note over PB: Writes Base (tag 0x0A), History (tag 0x12), Attack Index
+    PB-&gt;&gt;Net: CCLCMsg_Move::_InternalSerialize()
+    Note over Net: Writes NetMessage ID 0x15 (10-bit Variable-Bit Header)
+    Note over Net: Writes LEB128 VarInt32 Byte Length
+    Net-&gt;&gt;SDR: Zero-Copy Byte Blit to Packet Buffer
+    SDR--&gt;&gt;OS: SDR Encrypted UDP Frame Dispatched</code></pre>
+<h3>5.1 Variable-Bit Header Layout for <code>clc_Move</code> (<code>0x15</code> / 21)</h3>
+<p>From <code>networksystem.dll</code> (<code>FUN_1801bf5c0</code> / <code>ReadVariableBitMessageId</code>):</p>
+<ul><li>For message ID $21 \in [16, 255]$:</li><li><strong>Tier Prefix</strong>: <code>0b01</code> (4 extra bits $\to$ 10 bits total)</li><li><strong>Lower 4 bits</strong>: $21 \ \&amp; \ \text{0x0F} = 5 = \text{0b0101}$</li><li><strong>Initial 6 bits</strong>: $(\text{0b01} \ll 4) \mid \text{0b0101} = \text{0b010101} = \text{0x15}$</li><li><strong>Upper 4 bits</strong>: $21 \gg 4 = 1 = \text{0b0001}$</li><li><strong>Total 10-bit bitstream</strong>: <code>0b0001010101</code></li></ul>
+<hr>
+<h2>6. Canonical Function Signatures &amp; Verification Registry</h2>
+<p>All signatures are verified against baseline (<code>2026-10-15_25966348</code>) and latest update (<code>2026-10-25_26144732</code>), guaranteeing <strong>100% uniqueness</strong> (exactly 1 match per binary):</p>
+<h3>6.1 <code>CSubtickMoveStep::_InternalParse</code> (<code>client_subtick_move_step_parse</code>)</h3>
+<ul><li><strong>Binary</strong>: <code>client.dll</code></li><li><strong>Baseline</strong>: RVA <code>0x004f4950</code> / VA <code>0x1804f4950</code></li><li><strong>Current</strong>: RVA <code>0x004f5640</code> / VA <code>0x1804f5640</code></li><li><strong>Delta</strong>: <code>+3312</code> bytes (<code>+0xcf0</code>)</li><li><strong>Pattern</strong>:</li></ul>
+<pre class="code"><code>  48 89 5C 24 18 48 89 6C 24 20 56 41 56 41 57 48 83 EC 60 49 8B F0 48 89 BC 24 88 00 00 00 48 8B DA 4C 8D 3D ? ? ? ? 48 8B E9 45 33 F6 66 90 48 3B 1E 72 32 8B C3 2B 46 08 3B 46 1C 0F 84 3D 02 00 00</code></pre>
+<ul><li><strong>Description</strong>: Unpacks <code>CSubtickMoveStep</code> wire stream (VarInt <code>button</code>, boolean <code>pressed</code>, fixed32 <code>when</code>, and analog deltas).</li></ul>
+<h3>6.2 <code>CBaseUserCmdPB::_InternalSerialize</code> (<code>client_base_usercmd_pb_serialize</code>)</h3>
+<ul><li><strong>Binary</strong>: <code>client.dll</code></li><li><strong>Baseline</strong>: RVA <code>0x004f63f0</code> / VA <code>0x1804f63f0</code></li><li><strong>Current</strong>: RVA <code>0x004f70e0</code> / VA <code>0x1804f70e0</code></li><li><strong>Delta</strong>: <code>+3312</code> bytes (<code>+0xcf0</code>)</li><li><strong>Pattern</strong>:</li></ul>
+<pre class="code"><code>  48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83 EC 30 8B 71 10 45 33 F6 49 8B D8 4C 8B CA 48 8B F9 40 F6 C6 10 74 61 49 3B 10 72 0B</code></pre>
+<ul><li><strong>Description</strong>: Serializes <code>CBaseUserCmdPB</code> fields into wire bytes, including repeated field 18 <code>subtick_moves</code> tag <code>0x92 0x01</code>.</li></ul>
+<h3>6.3 <code>CSGOInput::CreateMove</code> (<code>client_csgo_input_create_move</code>)</h3>
+<ul><li><strong>Binary</strong>: <code>client.dll</code></li><li><strong>Baseline</strong>: RVA <code>0x00cfa6b0</code> / VA <code>0x180cfa6b0</code></li><li><strong>Current</strong>: RVA <code>0x00cfbd10</code> / VA <code>0x180cfbd10</code></li><li><strong>Delta</strong>: <code>+5728</code> bytes (<code>+0x1660</code>)</li><li><strong>Pattern</strong>:</li></ul>
+<pre class="code"><code>  48 89 5C 24 18 55 57 41 56 48 8D 6C 24 C9 48 81 EC B0 00 00 00 8B 01 48 8B F9 81 4A 10 00 02 00 00</code></pre>
+<ul><li><strong>Description</strong>: Top-level user command generation routine computing sub-tick fraction timestamps and dispatching move slices.</li></ul>
+<hr>
+<h2>7. Reconstructed Source Reference</h2>
+<p>The clean-room C++20 implementation is provided in:</p>
+<ul><li>Header: <a href="../game/client/usercmd_wire.h"><code>game/client/usercmd_wire.h</code></a></li><li>Source: <a href="../game/client/usercmd_wire.cpp"><code>game/client/usercmd_wire.cpp</code></a></li></ul></article>
+
+</body></html>
