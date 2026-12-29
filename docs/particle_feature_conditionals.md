@@ -196,7 +196,7 @@ The classes are RTTI-named, and `tools/ida/find_ast_classes.py` recovers the who
 node types plus a base. Each rule of the ladder has exactly one node type, which is an independent
 confirmation that the ladder is not an artifact of the call graph.
 
-| Rule | Node type | vftable | Constructor |
+| Rule | Node type | vftable | `??_G` (scalar deleting destructor) |
 | :--- | :--- | :--- | :--- |
 | `primary` | `CGenericExpr_BoolLiteral` | `0x1804CCA18` | inlined in `primary` |
 | `primary` | `CGenericExpr_IntLiteral` | `0x1804CC9D8` | inlined in `primary` |
@@ -209,6 +209,22 @@ confirmation that the ladder is not an artifact of the call graph.
 | `ternary` | `CGenericExpr_TernaryConditional` | `0x1804CC910` | `0x180450340` |
 | `arguments` | `CGenericExpr_FunctionCall` | `0x1804CCAD8` | `0x180450140` |
 | base of all | `CGenericExprPart` | `0x1804CC7D0` | `0x180450070` |
+
+Node sizes come from the destructors themselves: each ends in `operator delete(this, size)`
+(`sub_1800D06C0`), and `EDX` holds the size.
+
+| Class | `sizeof` | Layout |
+| :--- | :--- | :--- |
+| `CGenericExprPart` | `0x10` | `+0x00` vftable, `+0x08` node kind |
+| `CGenericExpr_Binary` | `0x28` | `+0x10` operator code, `+0x18` left, `+0x20` right |
+| `CGenericExpr_TernaryConditional` | `0x28` | `+0x10` condition, `+0x18` then-branch, `+0x20` else-branch |
+| `CGenericExpr_Property` | `0x28` | `+0x10` base expression, `+0x18` property name (`CBufferString`) |
+| `CGenericExpr_FunctionCall` | `0x40` | `+0x10` function name (`CBufferString`), `+0x20` argument vector |
+
+The kind field sits in the base class and is written by each constructor; the operator code sits at
+`+0x10` of `Binary` only. Both are plain integers stored inline by the rule that builds the node, so
+`tools/ida/find_node_kinds.py` scans the rule bodies for `mov dword ptr [this+8], imm` and
+`mov dword ptr [this+0x10], imm` to recover the two enums.
 
 One `CGenericExpr_Binary` class serves all six binary levels, so the operator itself is a field, not
 a type. The values of the node-kind field (`+0x8`, `3` for a string literal) and of that operator
