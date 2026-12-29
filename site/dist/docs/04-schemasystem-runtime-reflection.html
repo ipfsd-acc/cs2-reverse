@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valve Source 2 (CS2) Schema System &amp; Dynamic Runtime Reflection Architecture</title>
+<style>
+:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
+h1 span{color:var(--dim);font-weight:400}
+.stats{color:var(--dim);font-size:12px}
+.stats b{color:var(--text);font-weight:600}
+input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
+input[type=search]:focus{border-color:var(--accent)}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
+  position:sticky;top:49px;z-index:4}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+  padding:9px 12px;font:13px inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
+  scrollbar-width:thin}
+.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
+  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
+.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.filters button b{color:var(--text);font-weight:600;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
+  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
+#list{overflow:auto;position:relative;contain:strict}
+#spacer{position:relative;width:100%}
+.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row:hover{background:var(--panel)}
+.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
+#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
+#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
+#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
+  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
+#detail p{font-size:13px;color:#aab6c4}
+#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
+button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
+button.copy:hover{border-color:var(--accent)}
+.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.pane.on{display:block}
+.pane.wide{grid-column:1 / -1}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+article{max-width:900px;margin:0 auto}
+article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
+article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+article h3{font-size:15px;margin:20px 0 8px}
+article p,article li{color:#b6c2d1}
+pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
+  overflow:auto;font-size:12.5px;line-height:1.6}
+pre.code code{color:#9fd2f5}
+:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
+blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:12px 14px;color:var(--text)}
+.doclist a:hover{border-color:var(--accent);text-decoration:none}
+.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
+.empty{padding:40px 16px;color:var(--dim)}
+footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
+</style>
+</head><body>
+<article><a href="../index.html">&larr; back</a><h1>Valve Source 2 (CS2) Schema System &amp; Dynamic Runtime Reflection Architecture</h1>
+<h2>Executive Summary</h2>
+<p>Through binary reverse engineering of <code>schemasystem.dll</code> and <code>client.dll</code> using Ghidra and PE binary inspection, we reconstructed the architecture of Valve&#x27;s <strong>Source 2 Schema System</strong>.</p>
+<p>Source 2 uses an <strong>engine-wide reflection system (<code>schemasystem.dll</code>)</strong> that exposes complete class metadata, field offsets, types, sizes, and inheritance graphs dynamically at runtime without standard C++ RTTI overhead.</p>
+<hr>
+<h2>1. System Topology &amp; Type Scopes</h2>
+<p>Source 2 isolates reflection domains by executable module using <strong>Type Scopes</strong> (<code>CSchemaSystemTypeScope</code>).</p>
+<pre class="code" data-lang="mermaid"><code>flowchart TD
+    SS[&quot;CSchemaSystem (Interface: SchemaSystem_001)&quot;] --&gt; GlobalScope[&quot;Global CSchemaSystemTypeScope (Built-in Primitives)&quot;]
+    SS --&gt; ClientScope[&quot;client.dll TypeScope&quot;]
+    SS --&gt; ServerScope[&quot;server.dll TypeScope&quot;]
+    SS --&gt; EngineScope[&quot;engine2.dll TypeScope&quot;]
+    SS --&gt; PanoramaScope[&quot;panorama.dll TypeScope&quot;]
+
+    ClientScope -.-&gt;|Fallback to Parent| GlobalScope
+    ServerScope -.-&gt;|Fallback to Parent| GlobalScope
+    EngineScope -.-&gt;|Fallback to Parent| GlobalScope
+
+    ClientScope --&gt; CC1[&quot;CCSPlayerController&quot;]
+    ClientScope --&gt; CC2[&quot;C_CSPlayerPawn&quot;]
+    ClientScope --&gt; CC3[&quot;C_BaseEntity&quot;]
+    ClientScope --&gt; CC4[&quot;C_CSWeaponBase&quot;]</code></pre>
+<h3>1.1 Interface Discovery (<code>SchemaSystem_001</code>)</h3>
+<ul><li><code>schemasystem.dll</code> exports standard factory <code>CreateInterface</code> (<code>0x180037560</code>).</li><li>Interface registration linked list <code>InterfaceReg</code> exposes interface version string: <code>&quot;SchemaSystem_001&quot;</code>.</li><li>Global instance <code>CSchemaSystem</code> maintains an array of allocated type scopes and a symbol table (<code>CUtlSymbolTable</code>) mapping module names to scope pointers.</li></ul>
+<h3>1.2 Type Scope Lookup (<code>FindTypeScopeForModule</code>)</h3>
+<p>Disassembled from <code>schemasystem.dll</code> at <code>0x180011420</code>:</p>
+<ol><li>The engine calls <code>CSchemaSystem::FindTypeScopeForModule(&quot;client.dll&quot;, ...)</code>.</li><li>If already registered, it returns the existing <code>CSchemaSystemTypeScope*</code> from the internal vector table.</li><li>If new, it dynamically allocates <code>0x3640</code> bytes (<code>g_pMemAlloc-&gt;Alloc(0x3640)</code>), initializes the hash buckets and red-black tree, links its parent to the global type scope, and registers it.</li></ol>
+<hr>
+<h2>2. The 4-Pass Schema Registration Handshake</h2>
+<p>Every Source 2 engine module (<code>client.dll</code>, <code>server.dll</code>, <code>scenesystem.dll</code>, etc.) exports:</p>
+<pre class="code" data-lang="cpp"><code>extern &quot;C&quot; __declspec(dllexport) uint32_t InstallSchemaBindings(
+    const char* pszInterfaceVersion, // &quot;SchemaSystem_001&quot;
+    CSchemaSystem* pSchemaSystem     // Pointer to engine schema system singleton
+);</code></pre>
+<p>During engine startup, <code>schemasystem.dll</code> calls this export across all loaded libraries. The registration executes a strictly sequenced <strong>4-pass initialization handshake</strong>:</p>
+<pre class="code" data-lang="mermaid"><code>sequenceDiagram
+    autonumber
+    participant SchemaSystem as &quot;schemasystem.dll (CSchemaSystem)&quot;
+    participant Module as &quot;client.dll (InstallSchemaBindings)&quot;
+    participant TypeScope as &quot;CSchemaSystemTypeScope (&quot;client.dll&quot;)&quot;
+
+    Note over SchemaSystem,Module: Engine Module Initialization
+    SchemaSystem-&gt;&gt;Module: InstallSchemaBindings(&quot;SchemaSystem_001&quot;, pSchemaSystem)
+    
+    rect rgb(240, 248, 255)
+    Note over Module,TypeScope: Pass 0: Module Scope Binding &amp; Built-in Types
+    Module-&gt;&gt;SchemaSystem: FindTypeScopeForModule(&quot;client.dll&quot;)
+    SchemaSystem--&gt;&gt;Module: Returns TypeScope*
+    Module-&gt;&gt;TypeScope: Query built-in types (int32, float, Vector, QAngle, CUtlVector)
+    end
+
+    rect rgb(255, 250, 240)
+    Note over Module,TypeScope: Pass 1: Class &amp; Enum Declaration (Stubs)
+    Module-&gt;&gt;SchemaSystem: RegisterDeclaredClasses(TypeScope, &quot;client.dll&quot;, &amp;ClassTable)
+    Module-&gt;&gt;SchemaSystem: RegisterDeclaredEnums(TypeScope, &quot;client.dll&quot;, &amp;EnumTable)
+    Note over SchemaSystem: Computes &amp; Verifies MurmurHash2 against compile-time hashes
+    end
+
+    rect rgb(240, 255, 240)
+    Note over Module,TypeScope: Pass 2: Field &amp; Inheritance Resolution
+    Module-&gt;&gt;SchemaSystem: ResolveDeclaredClasses(TypeScope, &quot;client.dll&quot;, &amp;ClassInfoTable)
+    Note over SchemaSystem: Links base classes (SchemaBaseClassInfoData_t) &amp; computes cumulative offsets
+    end
+
+    rect rgb(255, 240, 245)
+    Note over Module,TypeScope: Pass 3: Finalization
+    Module-&gt;&gt;SchemaSystem: FinalizeClasses(&amp;ClassInfoTable)
+    Note over SchemaSystem: Marks schemas immutable and ready for reflection / network serializers
+    end</code></pre>
+<hr>
+<h2>3. Class Indexing &amp; MurmurHash2 Algorithm</h2>
+<p>In <code>schemasystem.dll</code> (<code>FUN_180010380</code> and <code>FUN_1800163e0</code>), class and field name lookups are indexed via a customized 32-bit MurmurHash2 implementation with a unique seed constant:</p>
+<h3>Mathematical Formulation</h3>
+<p>Given an ASCII identifier string $S$ with byte length $L$: $$\text{seed} = L \oplus \text{0xbaadfeed}$$ $$\text{multiplier } M = \text{0x5bd1e995}$$</p>
+<p>For every 4-byte chunk $K$: $$K \leftarrow K \cdot M$$ $$K \leftarrow K \oplus (K \gg 24)$$ $$K \leftarrow K \cdot M$$ $$H \leftarrow (H \cdot M) \oplus K$$</p>
+<p>After processing residual bytes (1 to 3 bytes), the final avalanche mix is applied: $$H \leftarrow (H \oplus (H \gg 13)) \cdot M$$ $$H \leftarrow H \oplus (H \gg 15)$$</p>
+<h3>Ground Truth Verification</h3>
+<p>Extracted directly from <code>client.dll</code> binary memory at address <code>0x1821c2110</code>:</p>
+<ul><li>Input string: <code>&quot;CAnimGraphTagRef&quot;</code></li><li>Binary compiled hash stored in PE: <code>0x160c700a</code></li><li>Simulated MurmurHash2 output: <code>0x160c700a</code> (<strong>100% bit-exact match</strong>)</li></ul>
+<p>If a DLL registers a class whose runtime hash deviates from its compile-time hash, the engine immediately aborts with: <code>Plat_FatalError(&quot;Mismatched compile/runtime hash &#x27;%s&#x27; (%d != %d)\n&quot;, ...)</code></p>
+<hr>
+<h2>4. Binary Schema Descriptors</h2>
+<p>Extracted directly from <code>client.dll</code> memory tables:</p>
+<h3>4.1 <code>SchemaClassInfoData_t</code> Structure (Class Metadata)</h3>
+<pre class="code" data-lang="cpp"><code>struct SchemaClassInfoData_t {
+    void* m_pVtable;                             // +0x00
+    const char* m_pszName;                       // +0x08: ASCII class name
+    const char* m_pszModuleName;                 // +0x10: Owning DLL (&quot;client.dll&quot;)
+    uint32_t m_nAllocFlags;                      // +0x18
+    uint32_t m_nInstanceSize;                    // +0x20: Total instance byte size
+    int16_t m_nFieldsCount;                      // +0x24: Member field count
+    int16_t m_nStaticFieldsCount;                // +0x26: Static field count
+    int16_t m_nStaticMetadataCount;              // +0x28
+    uint8_t m_nAlign;                            // +0x2A: Struct alignment
+    uint8_t m_nReserved;                         // +0x2B
+    uint32_t m_nPadding;                         // +0x2C
+    SchemaClassFieldData_t* m_pFields;           // +0x30: Array of field descriptors
+    SchemaBaseClassInfoData_t* m_pBaseClasses;   // +0x38: Inheritance descriptor
+    uint32_t m_nCompileHash;                     // Compile-time verification hash
+};</code></pre>
+<h3>4.2 <code>SchemaClassFieldData_t</code> Structure (Field Descriptor)</h3>
+<pre class="code" data-lang="cpp"><code>struct SchemaClassFieldData_t {
+    const char* m_pszName;                       // +0x00: ASCII field name (&quot;m_iHealth&quot;)
+    CSchemaType* m_pSchemaType;                  // +0x08: Type descriptor (int32, float, etc.)
+    uint32_t m_nOffset;                          // +0x10: Byte offset within class instance
+    int32_t m_nMetadataCount;                    // +0x14: Metadata entry count
+    SchemaMetadataEntryData_t* m_pMetadata;      // +0x18: Key-value attributes
+};</code></pre>
+<h3>4.3 <code>SchemaBaseClassInfoData_t</code> Structure (Inheritance)</h3>
+<pre class="code" data-lang="cpp"><code>struct SchemaBaseClassInfoData_t {
+    uint32_t m_nOffset;                          // +0x00: Byte offset of base subobject
+    SchemaClassInfoData_t* m_pBaseClass;         // +0x08: Pointer to base class schema
+};</code></pre>
+<hr>
+<h2>5. Reverse-Engineered CS2 Core Classes</h2>
+<p>Using our automated schema parser script, we extracted real field layouts from <code>client.dll</code>:</p>
+<h3><code>CCSPlayerController</code> (Instance Size: 2432 bytes / <code>0x980</code>)</h3>
+<table><thead><tr><th>Offset</th><th>Field Name</th><th>Type Semantics</th></tr></thead><tbody><tr><td><code>+0x0818</code></td><td><code>m_pInGameMoneyServices</code></td><td>In-game economy component</td></tr><tr><td><code>+0x0820</code></td><td><code>m_pInventoryServices</code></td><td>Player skin &amp; loadout inventory</td></tr><tr><td><code>+0x0838</code></td><td><code>m_iPing</code></td><td>Replicated network round-trip ping</td></tr><tr><td><code>+0x08a0</code></td><td><code>m_iCompetitiveRanking</code></td><td>Matchmaking ELO rating</td></tr><tr><td><code>+0x092c</code></td><td><code>m_hPlayerPawn</code></td><td>Entity handle to physical <code>C_CSPlayerPawn</code></td></tr><tr><td><code>+0x0930</code></td><td><code>m_hObserverPawn</code></td><td>Entity handle to spectator camera pawn</td></tr><tr><td><code>+0x0934</code></td><td><code>m_bPawnIsAlive</code></td><td>High-frequency boolean living state</td></tr><tr><td><code>+0x0938</code></td><td><code>m_iPawnHealth</code></td><td>Replicated health mirror for UI</td></tr><tr><td><code>+0x093c</code></td><td><code>m_iPawnArmor</code></td><td>Replicated armor mirror for UI</td></tr><tr><td><code>+0x0954</code></td><td><code>m_iScore</code></td><td>Scoreboard points</td></tr><tr><td><code>+0x0970</code></td><td><code>m_iMVPs</code></td><td>Match MVP stars</td></tr></tbody></table>
+<h3><code>C_CSPlayerPawn</code> (Inherits from <code>C_BasePlayerPawn</code> $\to$ <code>C_BaseModelEntity</code> $\to$ <code>C_BaseEntity</code>)</h3>
+<table><thead><tr><th>Offset</th><th>Field Name</th><th>Inheritance Origin</th></tr></thead><tbody><tr><td><code>+0x0348</code></td><td><code>m_iMaxHealth</code></td><td><code>C_BaseEntity</code></td></tr><tr><td><code>+0x034c</code></td><td><code>m_iHealth</code></td><td><code>C_BaseEntity</code></td></tr><tr><td><code>+0x0354</code></td><td><code>m_lifeState</code></td><td><code>C_BaseEntity</code></td></tr><tr><td><code>+0x03f4</code></td><td><code>m_fFlags</code></td><td><code>C_BaseEntity</code></td></tr><tr><td><code>+0x03f8</code></td><td><code>m_vecAbsVelocity</code></td><td><code>C_BaseEntity</code></td></tr><tr><td><code>+0x1e80</code></td><td><code>m_entitySpottedState</code></td><td><code>C_CSPlayerPawn</code></td></tr><tr><td><code>+0x1e98</code></td><td><code>m_bIsScoped</code></td><td><code>C_CSPlayerPawn</code></td></tr><tr><td><code>+0x1e9a</code></td><td><code>m_bIsDefusing</code></td><td><code>C_CSPlayerPawn</code></td></tr><tr><td><code>+0x1eb0</code></td><td><code>m_iShotsFired</code></td><td><code>C_CSPlayerPawn</code></td></tr><tr><td><code>+0x1eb8</code></td><td><code>m_flVelocityModifier</code></td><td><code>C_CSPlayerPawn</code></td></tr><tr><td><code>+0x1ec8</code></td><td><code>m_ArmorValue</code></td><td><code>C_CSPlayerPawn</code></td></tr><tr><td><code>+0x3600</code></td><td><code>m_angEyeAngles</code></td><td><code>C_CSPlayerPawn</code></td></tr></tbody></table>
+<hr>
+<h2>6. Verification Simulation Results</h2>
+<p>A complete standalone verification simulation (<a href="simulators/cs2_schemasystem_reflection_sim.cpp"><code>cs2_schemasystem_reflection_sim.cpp</code></a>) was compiled with MSVC 64-bit C++20 (<code>/std:c++20 /O2 /EHsc /W4</code>) and executed:</p>
+<pre class="code"><code>[Step 1] Verifying MurmurHash2 Algorithm Ground Truth:
+  Input Class Name:  &quot;CAnimGraphTagRef&quot;
+  Calculated Hash:   0x160c700a
+  Binary Hash in PE: 0x160c700a
+  [PASS] Hash matches binary ground truth exactly!
+
+[Step 2] Initializing CSchemaSystem &amp; Type Scopes:
+  Created CSchemaSystemTypeScope for &#x27;client.dll&#x27; (parent: global)
+
+[Step 3] Registering Class Schemas (Simulating InstallSchemaBindings):
+  * Registered &#x27;C_BaseEntity&#x27; (Size: 0x600, Hash: 0x5a5e134f)
+  * Registered &#x27;C_CSPlayerPawn&#x27; (Base: C_BaseEntity, Size: 0x3800, Hash: 0x1c32871a)
+  * Registered &#x27;CCSPlayerController&#x27; (Size: 0x980, Hash: 0x787f9375)
+
+[Step 4] Performing Dynamic Runtime Field Access on Raw Memory Instance:
+  Target Class: &#x27;C_CSPlayerPawn&#x27;
+  Dynamic Read &#x27;m_iHealth&#x27; (Inherited from C_BaseEntity @ +0x34c): 85 HP
+  Dynamic Read &#x27;m_ArmorValue&#x27; (Direct field @ +0x1ec8):             100 AP
+  Dynamic Read &#x27;m_bIsScoped&#x27;   (Direct field @ +0x1e98):             TRUE
+
+  Target Class: &#x27;CCSPlayerController&#x27;
+  Dynamic Read &#x27;m_hPlayerPawn&#x27; (Pawn Handle @ +0x92c): 0x401
+  Dynamic Read &#x27;m_iScore&#x27;      (Score @ +0x954):       32 points
+
+[Step 5] Verification Complete: All Schema lookups, MurmurHash2 calculations, and inheritance field traversals passed with 100% accuracy.</code></pre>
+<hr>
+<h2>7. Static Decompilation Bridge: Ghidra Schema Importer &amp; Type Archives</h2>
+<p>While Source 2 dynamically resolves schema fields at runtime through <code>CSchemaSystemTypeScope</code>, static reverse engineering in Ghidra requires concrete compile-time data types in the <code>DataTypeManager</code>. Without type definitions, the Ghidra decompiler defaults to untyped pointers and pointer arithmetic (<code><em>(undefined4 </em>)(param_1 + 0x15a8)</code>).</p>
+<p>To bridge runtime reflection into static analysis, our tooling transmutes extracted schema tables into Ghidra types through two mechanisms:</p>
+<ol><li><strong><code>tools/export_source2_ghidra_headers.py</code></strong>:</li></ol>
+<p>Converts all 2,276 classes across all 34 modules into a standard C header (<code>data/source2_types.h</code>). Classes use explicit byte padding (<code>uint8_t _pad_0x[N]</code>) to preserve exact member offsets regardless of struct alignment. In Ghidra, parsing via <strong>File</strong> $\rightarrow$ <strong>Parse C Source...</strong> creates the complete type library in seconds.</p>
+<ol><li><strong><code>tools/ghidra/Source2_SchemaImporter.java</code></strong>:</li></ol>
+<p>A native Ghidra script executing inside the Ghidra GUI or via MCP. It connects to the active Program&#x27;s <code>DataTypeManager</code>, resolves class descriptors into <code>StructureDataType</code> instances, and inserts member types at their exact offsets using <code>struct.replaceAtOffset()</code>.</p>
+<p>Once imported, decompiled functions automatically resolve pawn and controller fields into clean member accesses:</p>
+<pre class="code" data-lang="cpp"><code>// Before Schema Importer:
+*(int *)(param_1 + 0x34c) = 100;
+uVar1 = *(ulonglong *)(param_1 + 0x1570);
+
+// After Schema Importer:
+pPawn-&gt;m_iHealth = 100;
+uVar1 = pPawn-&gt;m_pBulletServices;</code></pre></article>
+
+</body></html>

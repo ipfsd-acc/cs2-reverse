@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Counter-Strike 2 (Source 2) - Navigation Mesh &amp; AI Pathfinding Architecture (`navsystem.dll`)</title>
+<style>
+:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
+h1 span{color:var(--dim);font-weight:400}
+.stats{color:var(--dim);font-size:12px}
+.stats b{color:var(--text);font-weight:600}
+input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
+input[type=search]:focus{border-color:var(--accent)}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
+  position:sticky;top:49px;z-index:4}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+  padding:9px 12px;font:13px inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
+  scrollbar-width:thin}
+.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
+  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
+.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.filters button b{color:var(--text);font-weight:600;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
+  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
+#list{overflow:auto;position:relative;contain:strict}
+#spacer{position:relative;width:100%}
+.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row:hover{background:var(--panel)}
+.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
+#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
+#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
+#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
+  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
+#detail p{font-size:13px;color:#aab6c4}
+#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
+button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
+button.copy:hover{border-color:var(--accent)}
+.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.pane.on{display:block}
+.pane.wide{grid-column:1 / -1}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+article{max-width:900px;margin:0 auto}
+article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
+article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+article h3{font-size:15px;margin:20px 0 8px}
+article p,article li{color:#b6c2d1}
+pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
+  overflow:auto;font-size:12.5px;line-height:1.6}
+pre.code code{color:#9fd2f5}
+:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
+blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:12px 14px;color:var(--text)}
+.doclist a:hover{border-color:var(--accent);text-decoration:none}
+.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
+.empty{padding:40px 16px;color:var(--dim)}
+footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
+</style>
+</head><body>
+<article><a href="../index.html">&larr; back</a><h1>Counter-Strike 2 (Source 2) - Navigation Mesh &amp; AI Pathfinding Architecture (<code>navsystem.dll</code>)</h1>
+<blockquote><strong>Binary Targets</strong>: <code>navsystem.dll</code> (Base Address: <code>0x180000000</code>) &amp; <code>server.dll</code> <strong>Key Routines</strong>: <code>NavAreaBuildPath</code> (<code>0x18003bdf0</code>), <code>CNavMesh::Load</code> (<code>0x1814ce120</code>), <code>CNavArea::Load</code> (<code>0x1814cbff0</code>), <code>CNavLadder::Load</code> (<code>0x1814f7f20</code>), <code>GetNearestNav</code> (<code>0x180037470</code>) <strong>Reconstructed Source</strong>: <a href="../game/navsystem/navmesh.h"><code>navmesh.h</code></a>, <a href="../game/navsystem/navmesh.cpp"><code>navmesh.cpp</code></a> <strong>Signature Status</strong>: 100% Unique Verified Match (<code>0x0003bdf0</code> baseline RVA, identical across all CS2 update builds)</blockquote>
+<hr>
+<h2>1. Architectural Overview: Navigation Subsystem &amp; AI Pathfinding</h2>
+<p>In Counter-Strike 2 and Valve&#x27;s Source 2 engine, navigation mesh generation, dynamic nav-space carving, and A<em> pathfinding queries are decoupled between <code>navsystem.dll</code> (core geometric pathfinding, Recast voxelization, and A</em> traversal algorithms) and <code>server.dll</code> (authoritative bot AI controller pawn navigation, <code>.nav</code> disk streaming, and spawn group initialization).</p>
+<pre class="code" data-lang="mermaid"><code>flowchart TD
+    subgraph NavsystemSubsystem [&quot;Source 2 Navsystem Architecture&quot;]
+        NAVFILE[&quot;Binary .nav File (maps/&lt;mapname&gt;.nav)&quot;]
+        LOADER[&quot;CNavMesh::Load (server.dll @ 0x1814ce120)&quot;]
+        AREAS[&quot;CNavArea Array (Polygons &amp; Connectivity)&quot;]
+        LADDERS[&quot;CNavLadder Array (Vertical Traversal)&quot;]
+        HIDING[&quot;HidingSpot Tactical Markers&quot;]
+        KV3[&quot;Embedded KV3 Metadata (Version &gt;= 36)&quot;]
+        
+        ASTAR[&quot;NavAreaBuildPath (navsystem.dll @ 0x18003bdf0)&quot;]
+        OPENLIST[&quot;OpenList Priority Queue (Min-Heap)&quot;]
+        COST[&quot;CNavPathCost (Ground, Ladder, Elevation)&quot;]
+        HEUR[&quot;3D Inadmissible Heuristic (3.0x Vertical Penalty)&quot;]
+        WAYPOINTS[&quot;Path Waypoints Reconstruction&quot;]
+    end
+
+    NAVFILE --&gt; LOADER
+    LOADER --&gt; AREAS
+    LOADER --&gt; LADDERS
+    LOADER --&gt; HIDING
+    LOADER --&gt; KV3
+
+    AREAS --&gt; ASTAR
+    LADDERS --&gt; ASTAR
+    ASTAR --&gt; OPENLIST
+    OPENLIST --&gt; COST
+    COST --&gt; HEUR
+    HEUR --&gt; WAYPOINTS</code></pre>
+<hr>
+<h2>2. Binary <code>.nav</code> File Format Specification</h2>
+<p>The Source 2 navigation mesh format preserves backward compatibility with Source 1 while introducing arbitrary polygon mesh geometry and embedded KeyValues3 metadata tables.</p>
+<h3>2.1 File Header &amp; Metadata</h3>
+<table><thead><tr><th>Offset</th><th>Data Type</th><th>Field Name</th><th>Description</th></tr></thead><tbody><tr><td><code>0x00</code></td><td><code>uint32_t</code></td><td><code>m_magic</code></td><td>Magic header identifier: <code>0xFEEDFACE</code></td></tr><tr><td><code>0x04</code></td><td><code>uint32_t</code></td><td><code>m_version</code></td><td>Navmesh version number (<code>1</code> to <code>36</code>)</td></tr><tr><td><code>0x08</code></td><td><code>uint32_t</code></td><td><code>m_subVersion</code></td><td>Sub-version for extended schema features (present if <code>version &gt; 9</code>)</td></tr><tr><td><code>0x0C</code></td><td><code>uint32_t</code></td><td><code>m_bspSize</code></td><td>Matching <code>.vpk</code> / <code>.bsp</code> map byte size for validation (present if <code>version &gt;= 4</code>)</td></tr><tr><td><code>0x10</code></td><td><code>uint8_t</code></td><td><code>m_isAnalyzed</code></td><td>Analysis completion status bit (present if <code>version &gt;= 14</code>)</td></tr></tbody></table>
+<h3>2.2 Place Names Directory</h3>
+<p>If <code>m_version &gt;= 5</code>, the file encodes a directory of place strings (<code>uint16_t count</code>, followed by <code>uint16_t length</code> and ASCII characters per place). Areas reference these names via a 16-bit place index.</p>
+<h3>2.3 Navigation Areas (<code>CNavArea</code>)</h3>
+<p>The file encodes an array of convex navigational polygons:</p>
+<ol><li><strong>Area Identifier</strong>: <code>uint32_t m_id</code>.</li><li><strong>Area Flags</strong>: <code>uint32_t m_flags</code> (encoded as 8-bit in versions &lt; 9, 16-bit in &lt; 13, and 32-bit in version &gt;= 13).</li><li><strong>Geometry Coordinates</strong>:</li><li>For versions <code>&lt; 20</code>: Axis-aligned bounding box (NW corner <code>Vector3</code>, SE corner <code>Vector3</code>, <code>float m_neZ</code>, <code>float m_swZ</code>).</li><li>For versions <code>&gt;= 20</code>: Arbitrary convex polygon vertex count followed by <code>Vector3</code> coordinate tuples.</li><li><strong>Outgoing Portal Connections</strong>:</li><li>4 cardinal directions (<code>NORTH=0</code>, <code>EAST=1</code>, <code>SOUTH=2</code>, <code>WEST=3</code>).</li><li>For each direction: <code>uint32_t count</code>, followed by connected <code>m_areaId</code> (and <code>m_edgeId</code> in version &gt;= 21).</li><li><strong>Tactical Hiding Spots</strong>:</li><li><code>uint8_t count</code> of <code>HidingSpot</code> records (20 bytes each: <code>uint32_t id</code>, <code>Vector3 pos</code>, <code>uint8_t flags</code>).</li><li><strong>Ladder Links</strong>:</li><li><code>LADDER_UP=0</code> and <code>LADDER_DOWN=1</code> connected ladder ID lists.</li></ol>
+<h3>2.4 Navigation Ladders (<code>CNavLadder</code>)</h3>
+<p>For versions <code>&gt;= 6</code>, vertical ladders are stored in a dedicated array:</p>
+<ul><li><code>uint32_t m_id</code>, <code>float m_width</code>, <code>Vector3 m_top</code>, <code>Vector3 m_bottom</code>, <code>float m_length</code>.</li><li><code>uint32_t m_dir</code> (cardinal facing normal: North, East, South, West).</li><li>Connected area pointers: <code>m_topForwardAreaId</code>, <code>m_topLeftAreaId</code>, <code>m_topRightAreaId</code>, <code>m_topBehindAreaId</code>, <code>m_bottomAreaId</code>, <code>m_bottomLeftAreaId</code>, <code>m_bottomRightAreaId</code>.</li></ul>
+<h3>2.5 KeyValues3 Extended Metadata Block (Version &gt;= 36)</h3>
+<p>In CS2 update version <code>36</code> (<code>0x24</code>), <code>CNavMesh::Load</code> aligns the buffer stream to an 8-byte boundary and invokes <code>LoadKV3</code> to parse embedded dynamic spatial tags, navigation obstacles, and custom movement boundaries.</p>
+<hr>
+<h2>3. Navmesh Attribute Flags &amp; Capabilities</h2>
+<p>Extracted directly from <code>navsystem.dll</code> disassembly (<code>GetNearestNav</code> @ <code>0x180037470</code>):</p>
+<table><thead><tr><th>Flag Mask</th><th>Bit Position</th><th>Constant Name</th><th>Tactical &amp; Engine Effect</th></tr></thead><tbody><tr><td><code>0x00000002</code></td><td>Bit 1</td><td><code>NAV_MESH_JUMP</code></td><td>Area requires jump trajectory execution</td></tr><tr><td><code>0x00000004</code></td><td>Bit 2</td><td><code>NAV_MESH_PRECISE</code></td><td>Precise positioning required; bot cannot cut corners</td></tr><tr><td><code>0x00000008</code></td><td>Bit 3</td><td><code>NAV_MESH_NO_JUMP</code></td><td>Inhibits jumping in this area</td></tr><tr><td><code>0x00000010</code></td><td>Bit 4</td><td><code>NAV_MESH_STOP</code></td><td>Bot must come to a brief complete stop</td></tr><tr><td><code>0x00000020</code></td><td>Bit 5</td><td><code>NAV_MESH_RUN</code></td><td>Bot must run through this area</td></tr><tr><td><code>0x00000040</code></td><td>Bit 6</td><td><code>NAV_MESH_WALK</code></td><td>Bot must walk stealthily through this area</td></tr><tr><td><code>0x00000080</code></td><td>Bit 7</td><td><code>NAV_MESH_AVOID</code></td><td>Avoid unless no other path exists (3.0x cost multiplier)</td></tr><tr><td><code>0x00000100</code></td><td>Bit 8</td><td><code>NAV_MESH_TRANSIENT</code></td><td>Dynamic area state (doors, breakables)</td></tr><tr><td><code>0x00000200</code></td><td>Bit 9</td><td><code>NAV_MESH_DONT_HIDE</code></td><td>Bots are forbidden from hiding in this area</td></tr><tr><td><code>0x00000400</code></td><td>Bit 10</td><td><code>NAV_MESH_STAND</code></td><td>Bot must stand (cannot crouch)</td></tr><tr><td><code>0x00000800</code></td><td>Bit 11</td><td><code>NAV_MESH_NO_HOSTAGES</code></td><td>Hostages cannot traverse this area</td></tr><tr><td><code>0x00001000</code></td><td>Bit 12</td><td><code>NAV_MESH_STAIRS</code></td><td>Stepped slope navigation</td></tr><tr><td><code>0x00002000</code></td><td>Bit 13</td><td><code>NAV_MESH_OBSTACLE_TOP</code></td><td>Mantling / climbing obstacle summit</td></tr><tr><td><code>0x00004000</code></td><td>Bit 14</td><td><code>NAV_MESH_CLIFF</code></td><td>Dangerous vertical drop-off boundary</td></tr><tr><td><code>0x00010000</code></td><td>Bit 16</td><td><code>NAV_MESH_CROUCH</code></td><td>Bot must crouch to traverse (1.35x cost)</td></tr><tr><td><code>0x00040000</code></td><td>Bit 18</td><td><code>NAV_MESH_CRAWL</code></td><td>Bot must crawl (Source 2 prone/low space)</td></tr><tr><td><code>0x00080000</code></td><td>Bit 19</td><td><code>NAV_MESH_FIRST_CUSTOM</code></td><td>Game-specific custom nav volume markup</td></tr></tbody></table>
+<hr>
+<h2>4. Reverse-Engineered A* Search Heuristic (<code>NavAreaBuildPath</code> @ <code>0x18003bdf0</code>)</h2>
+<p>The core A* search algorithm in <code>navsystem.dll</code> computes the shortest viable traversal path between <code>startArea</code> and <code>goalArea</code>.</p>
+<h3>4.1 Cost Function Equations</h3>
+<p>The evaluation function for any candidate node $n$ is: $$f(n) = g(n) + \alpha \cdot h(n)$$</p>
+<p>Where:</p>
+<ul><li>$g(n)$: Accumulated ground and ladder traversal cost from the origin to node $n$.</li><li>$\alpha$: Inadmissible heuristic factor controlled by <code>nav_pathfind_inadmissable_heuristic_factor</code> (default <code>1.0f</code>).</li><li>$h(n)$: 3D Euclidean distance heuristic with vertical climb penalty.</li></ul>
+<h3>4.2 Vertical Elevation Penalty Formula</h3>
+<p>Decompiled from <code>0x18003c400</code> in <code>navsystem.dll</code>: $$dx = x_{\text{goal}} - x_n$$ $$dy = y_{\text{goal}} - y_n$$ $$\Delta z_{\text{raw}} = |z_{\text{goal}} - z_n|$$ $$\Delta z_{\text{clamped}} = \min(\Delta z_{\text{raw}}, 2 \cdot h_{\text{step}}) \quad \text{where } h_{\text{step}} = 18.0 \text{ units}$$ $$\Delta z_{\text{penalized}} = (\Delta z_{\text{raw}} - \Delta z_{\text{clamped}}) \times 3.0 + \Delta z_{\text{clamped}}$$ $$h(n) = \sqrt{dx^2 + dy^2 + (\Delta z_{\text{penalized}})^2}$$</p>
+<blockquote><strong>Key Takeaway</strong>: Any vertical elevation change exceeding standard step climb clearance ($36.0$ units) incurs a steep <strong>$3.0\times$ penalty</strong> in the heuristic distance, naturally biasing bots toward stairs, ramps, and elevators over high cliff drops or steep mantle points.</blockquote>
+<h3>4.3 Traversal Cost Calculation (<code>CNavPathCost</code> @ <code>0x18003b420</code>)</h3>
+<ol><li><strong>Ground Traversal</strong>:</li><li>Calculates the closest portal point on the shared boundary segment between <code>currentArea</code> and <code>neighborArea</code>.</li><li>Computes segment Euclidean distance $d$.</li><li>Multiplies by area modifiers:</li><li>$d \times 1.35$ if <code>NAV_MESH_CROUCH</code> is set.</li><li>$d + 50.0$ if <code>NAV_MESH_JUMP</code> is set.</li><li>$d \times 3.0$ if <code>NAV_MESH_AVOID</code> is set.</li><li><strong>Ladder Traversal</strong>:</li><li>If <code>m_bAllowLadders</code> is false, returns $-1.0f$ (blocking traversal).</li><li>If allowed, returns $\text{ladder.length} \times 1.5$.</li></ol>
+<hr>
+<h2>5. Verification &amp; Signature Tracking</h2>
+<p>The core routine <code>NavAreaBuildPath</code> is verified with a 100% unique 24-byte prologue signature in <code>data/function_signatures.json</code>:</p>
+<pre class="code"><code>Pattern: 48 8B C4 48 89 48 08 55 53 56 57 48 8D A8 28 F7 FF FF 48 81 EC B8 09 00 00
+Target:  navsystem.dll
+RVA:     0x0003bdf0
+Matches: Exactly 1 across all CS2 version archives (Unchanged delta +0x0)</code></pre>
+<p>Verified via:</p>
+<pre class="code" data-lang="bash"><code>python tools/scan_signatures.py --dir versions/archive/2026-10-15_25966348
+python tools/scan_signatures.py --dir versions/archive/2026-10-25_26144732</code></pre></article>
+
+</body></html>

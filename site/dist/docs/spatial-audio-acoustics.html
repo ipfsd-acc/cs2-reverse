@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Source 2 Spatial Audio, Steam Audio (Phonon) &amp; Acoustic Wave Physics</title>
+<style>
+:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
+h1 span{color:var(--dim);font-weight:400}
+.stats{color:var(--dim);font-size:12px}
+.stats b{color:var(--text);font-weight:600}
+input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
+input[type=search]:focus{border-color:var(--accent)}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
+  position:sticky;top:49px;z-index:4}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+  padding:9px 12px;font:13px inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
+  scrollbar-width:thin}
+.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
+  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
+.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.filters button b{color:var(--text);font-weight:600;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
+  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
+#list{overflow:auto;position:relative;contain:strict}
+#spacer{position:relative;width:100%}
+.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row:hover{background:var(--panel)}
+.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
+#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
+#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
+#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
+  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
+#detail p{font-size:13px;color:#aab6c4}
+#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
+button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
+button.copy:hover{border-color:var(--accent)}
+.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.pane.on{display:block}
+.pane.wide{grid-column:1 / -1}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+article{max-width:900px;margin:0 auto}
+article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
+article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+article h3{font-size:15px;margin:20px 0 8px}
+article p,article li{color:#b6c2d1}
+pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
+  overflow:auto;font-size:12.5px;line-height:1.6}
+pre.code code{color:#9fd2f5}
+:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
+blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:12px 14px;color:var(--text)}
+.doclist a:hover{border-color:var(--accent);text-decoration:none}
+.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
+.empty{padding:40px 16px;color:var(--dim)}
+footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
+</style>
+</head><body>
+<article><a href="../index.html">&larr; back</a><h1>Source 2 Spatial Audio, Steam Audio (Phonon) &amp; Acoustic Wave Physics</h1>
+<h2>Executive Architecture Summary</h2>
+<p>In Counter-Strike 2 (Source 2 engine), spatial audio rendering is managed through the cooperation of <code>soundsystem.dll</code>, <code>steamaudio.dll</code> (Valve&#x27;s integration of the open-source Steam Audio / Phonon SDK), and the client-side sound operator dispatcher in <code>client.dll</code>. Rather than utilizing simplistic stereophonic panning, Source 2 evaluates physically based acoustic wave propagation:</p>
+<ol><li><strong>Direct Sound Path</strong>: Distance attenuation governed by the spherical inverse square law, frequency-dependent atmospheric air absorption (ISO 9613-1) across three octave bands (400 Hz, 2.5 kHz, 15 kHz), emitter directional radiation (dipoles and sound cones), and geometric raycasting through physical barriers with material-specific transmission loss (concrete, wood, glass).</li><li><strong>Indirect Sound Path</strong>: Directional sound field decomposition using 2nd-order Ambisonics B-format spherical harmonics (9 channels in ACN/SN3D format), room reverberation decay prediction ($RT_{60}$) via statistical acoustics (Sabine and Eyring-Norris equations), and hybrid impulse response filter parameter synthesis.</li><li><strong>Sound Event System &amp; Audio Bus Architecture</strong>: The <code>ISoundOpSystem</code> interface (VTable <code>0x1804AB140</code>), listener orientation tracking, and multi-bus routing hierarchy (Master, SFX, Music, Footsteps, Voice, Ambient, UI).</li></ol>
+<p>This document details the clean-room reverse-engineered architecture, mathematical formulations, disassembled structures, and C++20 reference implementation.</p>
+<hr>
+<h2>1. Disassembled Subsystems &amp; Interface Inventory</h2>
+<h3>1.1 Core Interfaces &amp; VTable Mappings</h3>
+<table><thead><tr><th>Module</th><th>Interface / Symbol</th><th>VTable / Address</th><th>Architectural Role</th></tr></thead><tbody><tr><td><code>soundsystem.dll</code></td><td><code>ISoundOpSystem</code> (&quot;SoundOpSystem001&quot;)</td><td><code>0x1804AB140</code></td><td>Core sound operator subsystem: sound event dispatching, parameter binding, dynamic fade, and lifetime tracking.</td></tr><tr><td><code>soundsystem.dll</code></td><td><code>CVMixSteamAudioDirectProcessorDesc</code></td><td>Schema RTTI <code>0x1806D1240</code></td><td>Direct path DSP operator: position, right/up/ahead coordinate frames, distance rolloff, air absorption, directivity, and occlusion/transmission.</td></tr><tr><td><code>soundsystem.dll</code></td><td><code>CVMixSteamAudioHRTFProcessorDesc</code></td><td>Schema RTTI <code>0x1806D12A0</code></td><td>Head-Related Transfer Function binaural convolution processor with perspective correction and interaural time delay (ITD).</td></tr><tr><td><code>soundsystem.dll</code></td><td><code>CVMixSteamAudioHybridReverbProcessorDesc</code></td><td>Schema RTTI <code>0x1806D1310</code></td><td>3-band parametric reverberation time processor with early reflection delay and late diffuse tail decay.</td></tr><tr><td><code>soundsystem.dll</code></td><td><code>CVMixSteamAudioPathingProcessorDesc</code></td><td>Schema RTTI <code>0x1806D1380</code></td><td>Sound propagation pathing processor using precomputed acoustic probe graphs and diffraction coefficients.</td></tr><tr><td><code>client.dll</code></td><td>Sound Event Dispatcher</td><td><code>0x180B4FB20</code></td><td>Client-side spatial listener transform, entity spatial binding, and sound event instance initialization.</td></tr></tbody></table>
+<h3>1.2 Schema Processor Layout: <code>CVMixSteamAudioDirectProcessorDesc</code></h3>
+<p>Extracted from <code>soundsystem.dll</code> schema metadata (Size: 144 bytes / <code>0x90</code>):</p>
+<pre class="code" data-lang="cpp"><code>struct CVMixSteamAudioDirectProcessorDesc {
+    uint8_t _pad_0x0[40];                      // +0x00: Base processor descriptor
+    void*   m_paramPositionX;                  // +0x28: Emitter world X coordinate
+    void*   m_paramPositionY;                  // +0x2C: Emitter world Y coordinate
+    void*   m_paramPositionZ;                  // +0x30: Emitter world Z coordinate
+    void*   m_paramRightX;                     // +0x34: Emitter local right vector X
+    void*   m_paramRightY;                     // +0x38: Emitter local right vector Y
+    void*   m_paramRightZ;                     // +0x3C: Emitter local right vector Z
+    void*   m_paramUpX;                        // +0x40: Emitter local up vector X
+    void*   m_paramUpY;                        // +0x44: Emitter local up vector Y
+    void*   m_paramUpZ;                        // +0x48: Emitter local up vector Z
+    void*   m_paramAheadX;                     // +0x4C: Emitter local ahead vector X
+    void*   m_paramAheadY;                     // +0x50: Emitter local ahead vector Y
+    void*   m_paramAheadZ;                     // +0x54: Emitter local ahead vector Z
+    void*   m_paramApplyDistanceAttenuation;   // +0x58: Boolean flag for distance attenuation
+    void*   m_paramApplyAirAbsorption;         // +0x5C: Boolean flag for atmospheric absorption
+    void*   m_paramApplyDirectivity;           // +0x60: Boolean flag for directivity radiation
+    void*   m_paramApplyOcclusion;             // +0x64: Boolean flag for geometric occlusion
+    void*   m_paramApplyTransmission;          // +0x68: Boolean flag for material transmission
+    void*   m_paramDipoleWeight;               // +0x6C: Dipole shape blend parameter alpha [0..1]
+    void*   m_paramDipolePower;                // +0x70: Dipole power exponent p &gt;= 1.0
+    void*   m_paramOcclusion;                  // +0x74: Evaluated scalar occlusion factor [0..1]
+    void*   m_paramTransmissionLow;            // +0x78: Low band (400 Hz) transmission gain
+    void*   m_paramTransmissionMid;            // +0x7C: Mid band (2.5 kHz) transmission gain
+    void*   m_paramTransmissionHigh;           // +0x80: High band (15 kHz) transmission gain
+    void*   m_paramBand;                       // +0x84: Frequency band selector
+};</code></pre>
+<hr>
+<h2>2. Direct Sound Path Architecture &amp; Mathematical Formulations</h2>
+<pre class="code" data-lang="mermaid"><code>flowchart TD
+    Emitter[&quot;Sound Emitter Position &amp; Orientation&quot;] --&gt; DistEval[&quot;Distance Evaluation: d = ||P_L - P_E||&quot;]
+    Listener[&quot;Listener Position &amp; 3D Basis&quot;] --&gt; DistEval
+    
+    DistEval --&gt; DistAtten[&quot;Spherical Inverse Law: g_dist(d)&quot;]
+    DistEval --&gt; AirAbs[&quot;3-Band Atmospheric Air Absorption ODE: g_air(d)&quot;]
+    
+    Emitter --&gt; Directivity[&quot;Directivity Radiation: D(theta)&quot;]
+    Listener --&gt; Directivity
+    
+    Emitter --&gt; Raycast[&quot;Rubikon / Phonon Barrier Raycast&quot;]
+    Listener --&gt; Raycast
+    Raycast --&gt; Occlusion[&quot;Occlusion &amp; Material Transmission Loss: g_trans(b)&quot;]
+    
+    DistAtten --&gt; DirectMix[&quot;Direct Signal Gain Multiplier: G_direct = g_dist * D(theta) * g_air * g_trans&quot;]
+    AirAbs --&gt; DirectMix
+    Directivity --&gt; DirectMix
+    Occlusion --&gt; DirectMix
+    
+    DirectMix --&gt; Ambisonics[&quot;Ambisonics Spatial Encoding (ACN/SN3D)&quot;]
+    Ambisonics --&gt; HRTF[&quot;HRTF Binaural Convolution / Bus Output&quot;]</code></pre>
+<h3>2.1 Geometric Distance Attenuation</h3>
+<p>Sound waves radiated by a localized point source expand spherically through 3D space. According to the conservation of acoustic energy, acoustic intensity $I$ decreases inversely with the square of the distance: $$I(d) = \frac{P_{acoustic}}{4 \pi d^2} \implies p(d) \propto \frac{1}{d}$$</p>
+<p>Because audio DSP operates on linear sound pressure amplitude $p$, amplitude gain follows the inverse distance law clamped between minimum and maximum audible thresholds ($d_{\min}, d_{\max}$):</p>
+<p>$$g_{dist}(d) = \begin{cases} 1.0 &amp; \text{if } d \le d_{\min} \\ \frac{d_{\min}}{d} \cdot \left(\frac{d_{\max} - d}{d_{\max} - d_{\min}}\right)^\gamma &amp; \text{if } d_{\min} &lt; d &lt; d_{\max} \\ 0.0 &amp; \text{if } d \ge d_{\max} \end{cases}$$</p>
+<p>Where $\gamma \ge 1.0$ is the roll-off shaping exponent, ensuring smooth continuity to silence at $d_{\max}$ without audible clipping.</p>
+<h3>2.2 Frequency-Dependent Atmospheric Air Absorption</h3>
+<p>Acoustic energy is absorbed during atmospheric propagation by thermal conduction, shear viscosity, and molecular relaxation of diatomic nitrogen ($N_2$) and oxygen ($O_2$) molecules (ISO 9613-1). High frequencies attenuate significantly faster than low frequencies, creating the natural low-pass &quot;muffling&quot; effect heard over large distances.</p>
+<p>Steam Audio and Source 2 discretize the acoustic spectrum into three standard octave bands:</p>
+<ul><li><strong>Low Band ($b_0$)</strong>: $400 \text{ Hz}$ (Bass fundamentals; structural resonance)</li><li><strong>Mid Band ($b_1$)</strong>: $2500 \text{ Hz}$ (Speech intelligibility; transient weapon attacks)</li><li><strong>High Band ($b_2$)</strong>: $15000 \text{ Hz}$ (Treble brilliance; air damping)</li></ul>
+<p>The continuous differential equation governing acoustic intensity $I(r)$ over distance $r$ is: $$\frac{dI_b(r)}{dr} = -\mu_b \cdot I_b(r)$$</p>
+<p>Where $\mu_b = \alpha_{dB, b} \cdot \frac{\ln(10)}{10} \approx 0.2302585 \cdot \alpha_{dB, b}$ is the linear power absorption coefficient ($m^{-1}$), derived from the decibel attenuation coefficient $\alpha_{dB, b}$ ($dB/m$).</p>
+<p>Integrating over distance $d$: $$I_b(d) = I_0 \cdot \exp(-\mu_b \cdot d)$$</p>
+<p>The linear pressure amplitude gain $g_{air, b}(d) = \sqrt{\frac{I_b(d)}{I_0}}$ is: $$g_{air, b}(d) = \exp\left(-\frac{\mu_b}{2} \cdot d\right) = 10^{-\frac{\alpha_{dB, b} \cdot d}{20}}$$</p>
+<h4>Atmospheric Temperature and Humidity Scaling</h4>
+<p>Standard baseline attenuation coefficients at $20^\circ\text{C}$ and $50\%$ relative humidity ($RH$):</p>
+<ul><li>$\alpha_{low} = 0.0020 \text{ dB/m}$</li><li>$\alpha_{mid} = 0.0150 \text{ dB/m}$</li><li>$\alpha_{high} = 0.1500 \text{ dB/m}$</li></ul>
+<p>Accounting for ambient thermodynamic state ($T \text{ in } ^\circ\text{C}$, $RH \in [10, 100]\%$): $$T_{rel} = \frac{293.15}{T + 273.15}, \quad H_{rel} = \frac{50.0}{RH}$$ $$\alpha_{low}(T, RH) = 0.0020 \cdot \sqrt{T_{rel}} \cdot (0.8 + 0.2 H_{rel})$$ $$\alpha_{mid}(T, RH) = 0.0150 \cdot T_{rel} \cdot (0.6 + 0.4 H_{rel})$$ $$\alpha_{high}(T, RH) = 0.1500 \cdot T_{rel}^2 \cdot (0.4 + 0.6 H_{rel})$$</p>
+<h3>2.3 Emitter Directivity &amp; Radiation Patterns</h3>
+<p>Physical acoustic sources radiate non-uniformly. Source 2 supports two complementary directivity models:</p>
+<h4>Steam Audio Dipole Model</h4>
+<p>Parameterized by dipole blend weight $\alpha \in [0, 1]$ and power exponent $p \ge 1.0$: $$D(\theta) = \left| (1 - \alpha) + \alpha \cos\theta \right|^p$$ Where $\cos\theta = \frac{\mathbf{f}_E \cdot (\mathbf{P}_L - \mathbf{P}_E)}{\|\mathbf{P}_L - \mathbf{P}_E\|}$, and $\mathbf{f}_E$ is the emitter&#x27;s forward vector.</p>
+<ul><li>$\alpha = 0.0$: Omnidirectional (monopole). $D(\theta) = 1.0$.</li><li>$\alpha = 0.5$: Standard Cardioid. $D(\theta) = 0.5 \cdot (1 + \cos\theta)$.</li><li>$\alpha = 0.75$: Hypercardioid (sharpened frontal lobe with small rear lobe).</li><li>$\alpha = 1.0$: Figure-8 Dipole. $D(\theta) = |\cos\theta|$.</li></ul>
+<h4>Directional Sound Cone Model</h4>
+<p>Defined by inner angle $\theta_{inner}$, outer angle $\theta_{outer}$, and minimum outer gain $g_{outer}$: $$D_{cone}(\theta) = \begin{cases} 1.0 &amp; \text{if } \theta \le \theta_{inner} \\ 1.0 - (1.0 - g_{outer}) \cdot (3t^2 - 2t^3) &amp; \text{if } \theta_{inner} &lt; \theta &lt; \theta_{outer} \\ g_{outer} &amp; \text{if } \theta \ge \theta_{outer} \end{cases}$$ Where $t = \frac{\theta - \theta_{inner}}{\theta_{outer} - \theta_{inner}}$ provides a $C^1$-continuous cubic Hermite smoothstep transition.</p>
+<h3>2.4 Physical Barrier Transmission &amp; Occlusion Raycasting</h3>
+<p>When a direct line-of-sight ray between sound emitter and listener intersects geometry, the wave is partially occluded and transmitted through the obstacle:</p>
+<p>$$\mathbf{r}(t) = \mathbf{P}_E + t \cdot \frac{\mathbf{P}_L - \mathbf{P}_E}{\|\mathbf{P}_L - \mathbf{P}_E\|}, \quad t \in [0, \|\mathbf{P}_L - \mathbf{P}_E\|]$$</p>
+<p>For each intersecting barrier of thickness $\Delta t = t_{exit} - t_{enter}$ and material $M$, acoustic transmission loss follows the acoustic mass law. Sound transmission decreases exponentially with effective barrier depth:</p>
+<p>$$\tau_{eff, b} = \tau_{base, b} \cdot \exp\left(-\kappa \cdot \frac{\Delta t}{t_{ref}}\right)$$</p>
+<h4>Acoustic Material Properties Registry</h4>
+<p>Measured transmission factors ($\tau$) and absorption coefficients ($\alpha$) across the 3 octave bands:</p>
+<table><thead><tr><th>Material</th><th>Low (400 Hz) $\tau$ / $\alpha$</th><th>Mid (2.5 kHz) $\tau$ / $\alpha$</th><th>High (15 kHz) $\tau$ / $\alpha$</th><th>Scattering</th><th>Acoustic Description</th></tr></thead><tbody><tr><td><strong>Concrete</strong></td><td>$0.010$ / $0.015$</td><td>$0.005$ / $0.025$</td><td>$0.001$ / $0.040$</td><td>$0.05$</td><td>Massive structural wall; near-total transmission loss.</td></tr><tr><td><strong>Brick</strong></td><td>$0.020$ / $0.030$</td><td>$0.010$ / $0.040$</td><td>$0.004$ / $0.070$</td><td>$0.08$</td><td>Dense masonry; strong reflections, low transmission.</td></tr><tr><td><strong>Wood</strong></td><td>$0.120$ / $0.150$</td><td>$0.080$ / $0.110$</td><td>$0.040$ / $0.100$</td><td>$0.12$</td><td>Timber partitions / doors; permits bass leakage.</td></tr><tr><td><strong>Glass</strong></td><td>$0.200$ / $0.180$</td><td>$0.100$ / $0.060$</td><td>$0.030$ / $0.030$</td><td>$0.02$</td><td>Thin pane; high bass transmission, low treble transmission.</td></tr><tr><td><strong>Plaster</strong></td><td>$0.080$ / $0.100$</td><td>$0.040$ / $0.080$</td><td>$0.015$ / $0.050$</td><td>$0.06$</td><td>Interior drywall; moderate attenuation.</td></tr><tr><td><strong>Carpet</strong></td><td>$0.040$ / $0.050$</td><td>$0.015$ / $0.300$</td><td>$0.003$ / $0.600$</td><td>$0.20$</td><td>High-frequency acoustic absorber; deadens reflections.</td></tr></tbody></table>
+<hr>
+<h2>3. Indirect Sound Path Architecture (Reflection &amp; Reverberation)</h2>
+<pre class="code" data-lang="mermaid"><code>flowchart LR
+    SourceEvent[&quot;Sound Source Event&quot;] --&gt; DirectPath[&quot;Direct Sound Path&quot;]
+    SourceEvent --&gt; IndirectPath[&quot;Indirect Sound Path&quot;]
+    
+    IndirectPath --&gt; EarlyRef[&quot;Early Reflections Raytracer&quot;]
+    IndirectPath --&gt; LateRev[&quot;Statistical Late Reverberation&quot;]
+    
+    EarlyRef --&gt; SpecularRays[&quot;Specular Reflection Rays: d_k, a_k&quot;]
+    LateRev --&gt; RoomAcoustics[&quot;Room Geometry &amp; Materials: V, S, alpha&quot;]
+    
+    RoomAcoustics --&gt; RT60Calc[&quot;Eyring / Sabine RT60 Decay Prediction&quot;]
+    RT60Calc --&gt; TailSynth[&quot;Exponential Diffuse Tail: exp(-6.91 * t / RT60)&quot;]
+    
+    SpecularRays --&gt; IRCombine[&quot;Parametric Impulse Response Filter h[n]&quot;]
+    TailSynth --&gt; IRCombine
+    
+    IRCombine --&gt; Ambisonics[&quot;2nd-Order Ambisonics B-Format (9 Channels)&quot;]
+    Ambisonics --&gt; SpatialDecoder[&quot;Virtual Surround / Binaural Decoder&quot;]</code></pre>
+<h3>3.1 Ambisonics B-Format Spherical Harmonics</h3>
+<p>Ambisonics represents the continuous 3D acoustic sound field around the listener as an expansion of spherical harmonics $Y_\ell^m(\theta, \phi)$. Steam Audio and Source 2 utilize <strong>2nd-order Ambisonics</strong> with <strong>SN3D normalization</strong> and <strong>ACN (Ambisonic Channel Number)</strong> channel ordering ($N = (\ell + 1)^2 = 9 \text{ channels}$):</p>
+<p>$$\text{ACN Index: } n = \ell(\ell + 1) + m$$</p>
+<p>Given a normalized direction vector from listener to source $\mathbf{u} = (x, y, z)$:</p>
+<ul><li>$x = \cos(\text{elevation}) \cos(\text{azimuth})$ (Front / Back)</li><li>$y = \cos(\text{elevation}) \sin(\text{azimuth})$ (Left / Right)</li><li>$z = \sin(\text{elevation})$ (Up / Down)</li></ul>
+<p>The 9 basis functions are defined as:</p>
+<table><thead><tr><th>ACN</th><th>Order $\ell$</th><th>Degree $m$</th><th>Basis Symbol</th><th>Mathematical Formulation (Cartesian)</th><th>Acoustic Significance</th></tr></thead><tbody><tr><td><strong>0</strong></td><td>$0$</td><td>$0$</td><td>$W$</td><td>$1.0$</td><td>0th-order omnidirectional monopole pressure field.</td></tr><tr><td><strong>1</strong></td><td>$1$</td><td>$-1$</td><td>$Y$</td><td>$y$</td><td>1st-order lateral figure-8 dipole (Left / Right).</td></tr><tr><td><strong>2</strong></td><td>$1$</td><td>$0$</td><td>$Z$</td><td>$z$</td><td>1st-order vertical figure-8 dipole (Up / Down).</td></tr><tr><td><strong>3</strong></td><td>$1$</td><td>$+1$</td><td>$X$</td><td>$x$</td><td>1st-order longitudinal figure-8 dipole (Front / Back).</td></tr><tr><td><strong>4</strong></td><td>$2$</td><td>$-2$</td><td>$V$</td><td>$\sqrt{3} \cdot x \cdot y$</td><td>2nd-order diagonal planar quadrupole.</td></tr><tr><td><strong>5</strong></td><td>$2$</td><td>$-1$</td><td>$T$</td><td>$\sqrt{3} \cdot y \cdot z$</td><td>2nd-order vertical-lateral quadrupole.</td></tr><tr><td><strong>6</strong></td><td>$2$</td><td>$0$</td><td>$R$</td><td>$\frac{1}{2}(3z^2 - 1)$</td><td>2nd-order vertical axial quadrupole.</td></tr><tr><td><strong>7</strong></td><td>$2$</td><td>$+1$</td><td>$S$</td><td>$\sqrt{3} \cdot x \cdot z$</td><td>2nd-order vertical-longitudinal quadrupole.</td></tr><tr><td><strong>8</strong></td><td>$2$</td><td>$+2$</td><td>$U$</td><td>$\frac{\sqrt{3}}{2}(x^2 - y^2)$</td><td>2nd-order horizontal planar quadrupole.</td></tr></tbody></table>
+<h4>Ambisonics Decoding to Virtual Loudspeakers</h4>
+<p>Given an Ambisonics signal vector $\mathbf{B} = [B_0, \dots, B_8]^T$, the signal for a virtual speaker at direction $\mathbf{v}_j$ is computed via projection mode-matching with max-$r_E$ order weights $w_\ell$: $$s_j = \sum_{\ell=0}^2 w_\ell \sum_{m=-\ell}^\ell B_{\ell, m} \cdot Y_\ell^m(\mathbf{v}_j)$$ Where standard SN3D max-$r_E$ weights are $w_0 = 1.0$, $w_1 = \frac{1}{\sqrt{3}} \approx 0.57735$, $w_2 = \frac{1}{\sqrt{5}} \approx 0.35355$.</p>
+<h3>3.2 Statistical Room Reverberation ($RT_{60}$)</h3>
+<p>The reverberation time $RT_{60}$ is the time required for sound energy density inside an enclosed space to decay by $60 \text{ dB}$ ($10^{-6}$ of initial energy).</p>
+<p>Given enclosed volume $V$ ($m^3$), bounding surfaces with area $S_i$ and absorption $\alpha_i$:</p>
+<ul><li>Total surface area: $S = \sum_i S_i$</li><li>Total equivalent absorption area: $A = \sum_i S_i \alpha_i$ (metric Sabins)</li><li>Mean absorption coefficient: $\bar{\alpha} = \frac{A}{S}$</li></ul>
+<h4>Sabine Formulation</h4>
+<p>Valid for live, weakly absorptive spaces ($\bar{\alpha} &lt; 0.2$): $$RT_{60, \text{Sabine}} = \frac{0.161 \cdot V}{A} = \frac{0.161 \cdot V}{\sum_i S_i \alpha_i}$$ Where $0.161 \approx \frac{24 \ln(10)}{c_{sound}} = \frac{55.262}{343.0}$.</p>
+<h4>Eyring-Norris Formulation</h4>
+<p>Valid across all absorption levels, accounting for non-zero mean free paths and discrete boundary reflection losses: $$RT_{60, \text{Eyring}} = \frac{0.161 \cdot V}{-S \ln(1 - \bar{\alpha})}$$</p>
+<blockquote>[!NOTE] When $\bar{\alpha} \to 0$, the Taylor expansion $-\ln(1 - \bar{\alpha}) \approx \bar{\alpha}$, causing the Eyring-Norris formula to converge with the classic Sabine formula. When $\bar{\alpha} \to 1.0$ (anechoic chamber), Eyring properly yields $RT_{60} \to 0$, whereas Sabine unrealistically predicts non-zero reverberation.</blockquote>
+<h3>3.3 Parametric Impulse Response (IR) Filter Synthesis</h3>
+<p>Steam Audio synthesizes hybrid impulse responses $h[n]$ at sample rate $f_s = 48000 \text{ Hz}$:</p>
+<ol><li><strong>Direct Sound Arrival</strong>: Delta impulse at sample $n = 0$: $h[0] = 1.0$.</li><li><strong>Early Reflections Cluster</strong>: Discrete specular arrivals at $n_{early} = \lfloor \tau_{early} \cdot f_s \rfloor$ attenuated by boundary reflections.</li><li><strong>Late Diffuse Reverberation Tail</strong>: Diffuse sound field beginning at mixing time $t_{mix} \approx 20\dots 50 \text{ ms}$. Amplitude follows exponential energy decay:</li></ol>
+<p>$$A(t) = \exp\left(-\frac{6.90776 \cdot t}{RT_{60}}\right) \cdot w[t]$$ Where $w[t] \sim \mathcal{N}(0, 1)$ is decorrelated Gaussian white noise filtered by 3-band spectral coloration matching the room&#x27;s $(RT_{60, low}, RT_{60, mid}, RT_{60, high})$.</p>
+<hr>
+<h2>4. Sound Event Dispatcher &amp; Audio Bus Routing</h2>
+<h3>4.1 Listener Coordinate Transformation</h3>
+<p>To spatialise sounds relative to the player&#x27;s head, the engine defines an orthonormal coordinate frame from the camera&#x27;s view matrix:</p>
+<ul><li>$\mathbf{P}_L$: Listener world origin</li><li>$\mathbf{F}_L$: Forward unit vector</li><li>$\mathbf{U}_L$: Up unit vector</li><li>$\mathbf{R}_L = \mathbf{F}_L \times \mathbf{U}_L$: Right unit vector</li></ul>
+<p>Any world-space sound source $\mathbf{P}_W$ transforms into listener-local coordinates $\mathbf{P}_{local} = (x_{local}, y_{local}, z_{local})$ via: $$\mathbf{P}_{local} = \begin{bmatrix} \mathbf{R}_L \cdot (\mathbf{P}_W - \mathbf{P}_L) \\ \mathbf{F}_L \cdot (\mathbf{P}_W - \mathbf{P}_L) \\ \mathbf{U}_L \cdot (\mathbf{P}_W - \mathbf{P}_L) \end{bmatrix}$$</p>
+<p>From $\mathbf{P}_{local}$, horizontal azimuth $\theta$ and vertical elevation $\phi$ are: $$\theta = \text{atan2}(x_{local}, y_{local}), \quad \phi = \text{asin}\left(\frac{z_{local}}{\|\mathbf{P}_{local}\|}\right)$$</p>
+<h3>4.2 Audio Bus Hierarchy</h3>
+<p>Sound events are dynamically routed through a hierarchical bus topology with independent volume control, ducking, and compression:</p>
+<pre class="code"><code>[Master Audio Bus]
+   ├── [SFX Submix]
+   │      ├── Weapon Audio (Gunfire, Reloads, Grenades)
+   │      └── Impact Audio (Physics, Flesh Hits, Glass Shatter)
+   ├── [Footsteps Submix]
+   │      └── Material Footsteps (Concrete, Metal Grates, Water)
+   ├── [Voice Communications Submix]
+   │      └── VOIP Player Chat (3D Spatialized / Global)
+   ├── [Ambient Submix]
+   │      └── Environmental Emitters &amp; Reverb Submix
+   ├── [Music Submix]
+   │      └── Dynamic Round Music &amp; Bomb Timers
+   └── [UI Submix]
+          └── Menu Navigation &amp; HUD Audio Cues</code></pre>
+<hr>
+<h2>5. Verification &amp; Simulation Results</h2>
+<p>The reference simulator (<code>docs/simulators/cs2_spatial_audio_sim.cpp</code>) validates every physical equation and algorithm under strict MSVC compilation (<code>/std:c++20 /O2 /EHsc /W4 /WX</code>).</p>
+<h3>5.1 Test Execution Suite (18 / 18 Passed)</h3>
+<pre class="code"><code>====================================================================
+Counter-Strike 2 (Source 2) Spatial Audio &amp; Acoustic Wave Simulator
+Clean-Room Reverse Engineering &amp; Verification Harness (ISO C++20)
+====================================================================
+
+[STAGE 1] Direct Sound Path: Distance Attenuation Models
+  Distance Attenuation Profile (Inverse Distance):
+    d =  0.5m (d &lt;= d_min): Gain = 1.0000 (Clamped 1.0)
+    d =  1.0m (Reference):  Gain = 1.0000
+    d =  5.0m:             Gain = 0.1837
+    d = 10.0m:             Gain = 0.0816
+    d = 25.0m:             Gain = 0.0204
+    d = 50.0m (d == d_max): Gain = 0.0000 (Silence boundary)
+    d = 80.0m (d &gt; d_max):  Gain = 0.0000
+  [PASS] Distance &lt;= minDistance clamps to 1.0f
+  [PASS] Distance &gt;= maxDistance attenuates to 0.0f
+  [PASS] Monotonic attenuation decay over distance
+
+[STAGE 2] Frequency-Dependent Atmospheric Air Absorption (ISO 9613-1 / ODE)
+  40m Distance 3-Band Air Absorption Gain Multipliers:
+    Standard (20C, 50% RH): Low(400Hz)=0.9908  Mid(2.5kHz)=0.9333  High(15kHz)=0.5012
+    Cold Dry ( 0C, 20% RH): Low(400Hz)=0.9877  Mid(2.5kHz)=0.8881  High(15kHz)=0.2205
+    Hot Humid(35C, 80% RH): Low(400Hz)=0.9917  Mid(2.5kHz)=0.9457  High(15kHz)=0.6160
+  ODE Numerical Integration Verification (High Band, 15 kHz):
+    Analytical Amplitude: 0.5012
+    RK4 Stepper Solution: 0.5012 (Delta = 0.0000)
+  [PASS] High frequency treble attenuates significantly faster than mid/low bass
+  [PASS] Runge-Kutta 4th-order ODE numerical solution matches analytical solution within 0.01%
+
+[STAGE 3] Emitter Directivity Patterns
+  Cardioid Directivity Gain Profile:
+    0 deg (On-axis front): 1.0000
+   45 deg (Flank):         0.8536
+   90 deg (Side):          0.5000
+  180 deg (Rear null):     0.0000
+  [PASS] Cardioid on-axis emission retains full gain 1.0
+  [PASS] Cardioid 90-degree side emission gain is exactly 0.5
+  [PASS] Cardioid 180-degree rear emission has complete null (gain ~0.0)
+
+[STAGE 4] Physical Barrier Transmission &amp; Occlusion Raycasting
+  Barrier Acoustic Transmission Comparison:
+    Unobstructed Path: Occlusion=0.0000  Gain=[ 1.0000, 1.0000, 1.0000 ]
+    Concrete Wall:     Occlusion=1.0000  Gain=[ 0.0005, 0.0003, 0.0001 ]
+    Wooden Door:       Occlusion=1.0000  Gain=[ 0.0060, 0.0040, 0.0020 ]
+    Glass Pane:        Occlusion=1.0000  Gain=[ 0.0100, 0.0050, 0.0015 ]
+  [PASS] Clear ray has 0.0 occlusion and 1.0 transmission
+  [PASS] Concrete wall exhibits massive transmission loss (sound barrier)
+  [PASS] Wood allows greater low-frequency acoustic transmission than solid concrete
+
+[STAGE 5] 2nd-Order Ambisonics B-Format Spherical Harmonics Encoding &amp; Decoding
+  Encoded Channels for Source at Left (0, 1, 0):
+    ACN 0 (W, Omni):        1.0000
+    ACN 1 (Y, Left/Right):  1.0000 (+1.0 Left)
+    ACN 2 (Z, Up/Down):     0.0000
+    ACN 3 (X, Front/Back):  0.0000
+    ACN 6 (R, Quadrupole Z):-0.5000
+    ACN 8 (U, Quadrupole XY):-0.8660
+  Decoded Virtual Loudspeaker Gains:
+    Left Speaker  (+30 deg): Gain = 1.2445
+    Right Speaker (-30 deg): Gain = 0.6671
+  [PASS] Ambisonics Left source yields W=1.0 and Y=1.0
+  [PASS] Left speaker receives significantly higher gain for left source
+
+[STAGE 6] Room Acoustics &amp; Statistical Reverberation (Sabine vs Eyring-Norris RT60)
+  Industrial Warehouse (V = 1200 m^3, S = 800.0000 m^2):
+    Sabine RT60: Low=7.7280s  Mid=6.6621s  High=4.8300s
+    Eyring RT60: Low=7.6066s  Mid=6.5406s  High=4.7082s
+  Damped Studio (V = 150 m^3, S = 220.0000 m^2):
+    Sabine RT60: Low=0.9471s  Mid=0.7500s  High=0.5427s
+    Eyring RT60: Low=0.8910s  Mid=0.6937s  High=0.4857s
+  [PASS] Reflective warehouse exhibits realistic RT60 &gt; 1.5 seconds
+  [PASS] Damped room has substantially lower RT60 than warehouse
+  [PASS] Eyring RT60 is properly bounded below or equal to Sabine RT60
+
+[STAGE 7] Parametric Impulse Response (IR) Filter Synthesis
+  Synthesized IR Filter Buffer Statistics:
+    Duration: 0.5000 s (24000 samples @ 48000 Hz)
+    Direct Arrival (n=0):     1.0000
+    Early Reflection (15 ms): 0.2800
+    Late Tail Start (40 ms):  0.0857
+    Late Tail Decayed (200ms):-0.0715
+    Early Energy (0..100ms): 41.3828
+    Late Energy (200..300ms): 5.3900 (Ratio = 0.1302)
+  [PASS] Impulse response begins with unit direct Dirac delta
+  [PASS] Late reverberation tail exhibits exponential energy decay
+
+====================================================================
+SIMULATION RESULTS: 18 / 18 PASSED
+====================================================================</code></pre>
+<hr>
+<h2>6. Project File Artifacts</h2>
+<ul><li>Header Reconstruction: <a href="../game/soundsystem/sound_ops.h"><code>game/soundsystem/sound_ops.h</code></a></li><li>Implementation Source: <a href="../game/soundsystem/sound_ops.cpp"><code>game/soundsystem/sound_ops.cpp</code></a></li><li>Verification Simulator: <a href="simulators/cs2_spatial_audio_sim.cpp"><code>docs/simulators/cs2_spatial_audio_sim.cpp</code></a></li><li>MSVC Batch Build Runner: <a href="simulators/build_spatial_audio_sim.bat"><code>docs/simulators/build_spatial_audio_sim.bat</code></a></li></ul></article>
+
+</body></html>

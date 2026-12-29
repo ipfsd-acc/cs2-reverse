@@ -1,0 +1,232 @@
+# CS2 (Source 2) Reverse Engineering & Modding Reference
+
+> Authoritative clean-room C++20 SDK, byte-level function signatures, runtime SchemaSystem offsets, ConVars, and architectural documentation for Valve's Counter-Strike 2 (Source 2 Engine, Build 27459479).
+
+## Quick AI & Modding Context Links
+- [Full AI Context Bundle (llms-full.txt)](https://hanzkii.github.io/cs2-reverse/docs/llms-full.txt): Single-file concatenation of all 92 function signatures, VTables, C++20 SDK headers, key Schema offsets, and 41 architecture docs.
+- [API Master Index (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/index.json): Discoverable JSON endpoints for programmatic AI tool-calling.
+- [Engine Reversal Progress Telemetry (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/progress.json): Live empirical progress breakdown (~80% Competitive Core / 100% Reflection & ABI / ~3% Full Binary Codebase) computed dynamically across all 5 engine layers.
+- [Function Signatures & RVAs (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/signatures.json): 92 verified unique IDA/Ghidra byte patterns with baseline and current RVAs/VAs.
+- [Engine Factory Interfaces (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/interfaces.json): 4,059 exported CreateInterface subsystem tokens across all 33 modular DLLs.
+- [Virtual Method Tables / VTables (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/vtables.json): Canonical dispatch tables (slots, RVAs, and prototypes) for CBaseEntity, CCSPlayerController, CCSPlayerPawn, CNetworkGameClient, CVPhysics2Interface, etc.
+- [Reconstructed C++20 SDK (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/sdk.json): Complete clean-room C++20 headers and implementations across 27 modules.
+- [Core Modding Schemas & Offsets (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/schemas.json): Exact field byte offsets for 48 curated modding classes + index of all 2,276 classes.
+- [Standalone C++20 Simulators (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/simulators.json): 29 standalone verification simulation suites.
+- [ConVars & Commands Database (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/convars.json): 4,802 categorized Source 2 console variables with FCVAR flags and descriptions.
+- [Architecture Specs Catalog (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/docs.json): Structured catalog of all 41 reverse engineering reports.
+- [Latest Patch Diff Telemetry (JSON)](https://hanzkii.github.io/cs2-reverse/docs/api/v1/latest_diff.json): Differential RVA shifts, schema offset drifts, and newly added ConVars.
+
+## Post-Patch Self-Recovery Protocol (If CS2 Updates Before GitHub Is Updated)
+When Valve ships a new Counter-Strike 2 Steam update before this repository is updated, AI agents and developers MUST use the following 3 mechanisms to obtain 100% accurate offsets and RVAs:
+
+### 1. Resolve Shifted Function RVAs via Wildcard Byte Signatures (`signatures.json`)
+- **Why RVAs Shift**: Minor code changes shift function addresses (`current_rva`) by `+N` bytes, but the compiled instruction opcodes (`pattern` in `signatures.json`, with `??` masking relocatable 32-bit RIP-relative displacements) remain invariant.
+- **In C++20 Mods**: Never hardcode `current_rva` alone. Scan the module's `.text` section at startup using the `pattern` string from `signatures.json`.
+- **Standalone Zero-Dependency Python Scanner (Run on user's local `.dll` to get new RVA/VA)**:
+```python
+import struct, re, urllib.request, json
+def resolve_new_rva(dll_path: str, ida_pattern: str):
+    data = open(dll_path, 'rb').read()
+    pe_off = struct.unpack_from('<I', data, 0x3C)[0]
+    num_sec, opt_sz = struct.unpack_from('<H', data, pe_off + 6)[0], struct.unpack_from('<H', data, pe_off + 20)[0]
+    sec_table = pe_off + 24 + opt_sz
+    regex = b''.join(b'.' if tok == '??' else re.escape(bytes.fromhex(tok)) for tok in ida_pattern.split())
+    for i in range(num_sec):
+        vsize, rva, rsize, rptr = struct.unpack_from('<IIII', data, sec_table + i * 40 + 8)
+        m = re.search(regex, data[rptr:rptr + rsize], re.DOTALL)
+        if m:
+            new_rva = rva + m.start()
+            return f'0x{new_rva:08x}', f'0x{0x180000000 + new_rva:09x}'
+    return None
+```
+
+### 2. Resolve Shifted Class Member Offsets via Runtime `SchemaSystem_001` Reflection
+- Instead of hardcoding static offsets from `schemas.json`, query `SchemaSystem_001` (`schemasystem.dll` export) at runtime:
+  1. Call `CSchemaSystem::FindTypeScopeForModule("client.dll")` (VTable Slot 13).
+  2. Call `CSchemaSystemTypeScope::FindDeclaredClass("C_CSPlayerPawn")` (VTable Slot 2).
+  3. Iterate `SchemaClassInfoData_t::m_pFields` (`+0x28`, count at `+0x1C`) and read `SchemaClassFieldData_t::m_nSingleInheritanceOffset` (`+0x10`).
+  4. Clean-room C++20 headers are provided in `game/schemasystem/schemasystem.h` and `game/interfaces/schemasystem_interface.h` (inside `sdk.json` and `llms-full.txt`).
+
+### 3. Full Local Repository Resync (~30 Seconds, Zero Ghidra Required)
+If you have shell access to the user's machine with CS2 installed (`<STEAM_LIBRARY>/Counter-Strike Global Offensive`), clone the repo and run the static PE crawlers to regenerate all 92 function RVAs, 2,276+ schema classes, 4,802+ ConVars, and local API files:
+```bash
+# 1. Rescan all 92 byte patterns against local Steam CS2 binaries and update data/function_signatures.json:
+python tools/scan_signatures.py --bin-dir "<STEAM_LIBRARY>/Counter-Strike Global Offensive" --update-db
+
+# 2. Crawl local PE binaries to extract all 2,276+ Schema classes, Interfaces, and ConVars:
+python tools/cs2_patch_diff.py archive --date YYYY-MM-DD --build <NEW_BUILD_ID> --bin-dir "<STEAM_LIBRARY>/Counter-Strike Global Offensive"
+python tools/cs2_patch_diff.py profile --tag YYYY-MM-DD_<NEW_BUILD_ID>
+python tools/cs2_patch_diff.py diff --old 2026-10-25_26144732 --new YYYY-MM-DD_<NEW_BUILD_ID>
+
+# 3. Regenerate local API JSONs (docs/api/v1/*.json), llms-full.txt, and Ghidra C headers:
+python tools/export_source2_ghidra_headers.py versions/profiles/YYYY-MM-DD_<NEW_BUILD_ID>/schemas.json data/source2_types.h
+python tools/generate_docs_bundle.py && python tools/generate_portal_data.py
+```
+
+## Reconstructed C++20 Modding SDK (`sdk/` & `game/`)
+- **cs2_sdk** (`sdk/`): `client_classes.hpp`, `cs2_sdk.hpp`, `entity_system.hpp`, `game_bridge.hpp`, `input_usercmd.hpp`, `interfaces_registry.hpp`, `item_schema.hpp`, `navmesh.hpp`, `netmessages.hpp`, `panorama.hpp`, `render_scene_material.hpp`, `schema_system.hpp`, `trace_events_aux.hpp` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/sdk)
+- **sdk::client** (`sdk/include/client/`): `gpu_culling.hpp` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/sdk/include/client)
+- **sdk::engine** (`sdk/include/engine/`): `clock_drift.hpp`, `parallel_snapshot.hpp` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/sdk/include/engine)
+- **sdk::network** (`sdk/include/network/`): `packet_entities_coalescer.hpp` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/sdk/include/network)
+- **sdk::panorama** (`sdk/include/panorama/`): `cuiengine.hpp`, `cuipanel.hpp`, `event_pipeline.hpp`, `js_bridge.hpp`, `panorama.hpp`, `ui_components.hpp` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/sdk/include/panorama)
+- **sdk::physics** (`sdk/include/physics/`): `rubikon_ccd.hpp`, `rubikon_gjk.hpp` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/sdk/include/physics)
+- **sdk::server** (`sdk/include/server/`): `baseentity.hpp`, `player_controller.hpp` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/sdk/include/server)
+- **animationsystem.dll** (`game/animationsystem/`): `animgraph_blender.cpp`, `animgraph_blender.h`, `two_bone_ik.cpp`, `two_bone_ik.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/animationsystem)
+- **client.dll** (`game/client/`): `bone_setup.cpp`, `bone_setup.h`, `entity_system.cpp`, `entity_system.h`, `gpu_culling.h`, `inventory_schema.cpp`, `inventory_schema.h`, `movement.cpp`, `movement.h`, `subtick_prediction.cpp`, `subtick_prediction.h`, `usercmd_wire.cpp`, `usercmd_wire.h`, `viewmatrix.cpp`, `viewmatrix.h`, `weapon_accuracy.cpp`, `weapon_accuracy.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/client)
+- **engine.dll** (`game/engine/`): `clock_drift.cpp`, `clock_drift.h`, `parallel_snapshot.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/engine)
+- **engine2.dll** (`game/engine2/`): `cvar_engine.cpp`, `cvar_engine.h`, `game_events.cpp`, `game_events.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/engine2)
+- **interfaces** (`game/interfaces/`): `cvar.h`, `engine_client.h`, `file_system.h`, `game_event_manager.h`, `input_system.h`, `interfaces.h`, `memalloc.h`, `network_client_service.h`, `network_server_service.h`, `schema_interface.h`, `sound_system.h`, `source2_client.h`, `source2_server.h`, `trace_manager.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/interfaces)
+- **materialsystem2.dll** (`game/materialsystem2/`): `material_system2.cpp`, `material_system2.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/materialsystem2)
+- **navsystem.dll** (`game/navsystem/`): `navmesh.cpp`, `navmesh.h`, `pathfinder.cpp`, `pathfinder.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/navsystem)
+- **network.dll** (`game/network/`): `packet_entities_coalescer.cpp`, `packet_entities_coalescer.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/network)
+- **networksystem.dll** (`game/networksystem/`): `demo_reader.cpp`, `demo_reader.h`, `entity_delta_codec.cpp`, `entity_delta_codec.h`, `flattened_serializers.cpp`, `flattened_serializers.h`, `netmessage_framing.cpp`, `netmessage_framing.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/networksystem)
+- **panorama.dll** (`game/panorama/`): `panorama_engine.cpp`, `panorama_engine.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/panorama)
+- **particles.dll** (`game/particles/`): `feature_conditional.cpp`, `feature_conditional.h`, `inferno_fire_grid.cpp`, `inferno_fire_grid.h`, `particle_system.cpp`, `particle_system.h`, `smoke_voxels.cpp`, `smoke_voxels.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/particles)
+- **pulse_system.dll** (`game/pulse_system/`): `pulse_interpreter.cpp`, `pulse_interpreter.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/pulse_system)
+- **resourcesystem.dll** (`game/resourcesystem/`): `kv3_parser.cpp`, `kv3_parser.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/resourcesystem)
+- **scenesystem.dll** (`game/scenesystem/`): `scene_system.cpp`, `scene_system.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/scenesystem)
+- **schemasystem.dll** (`game/schemasystem/`): `schemasystem.cpp`, `schemasystem.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/schemasystem)
+- **server.dll** (`game/server/`): `baseentity.h`, `bullet_penetration.cpp`, `bullet_penetration.h`, `controller_pawn.cpp`, `controller_pawn.h`, `hit_registration_damage.cpp`, `hit_registration_damage.h`, `lagcompensation.cpp`, `lagcompensation.h`, `player_controller.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/server)
+- **shared** (`game/shared/`): `entity_handle.h`, `hitbox.h`, `math_types.h`, `ray_trace.h`, `schema_classes/CBaseAnimGraph.h`, `schema_classes/CBaseEntity.h`, `schema_classes/CBaseModelEntity.h`, `schema_classes/CBasePlayerController.h`, `schema_classes/CCSPlayerController.h`, `schema_classes/CEntityInstance.h`, `schema_classes/CGameSceneNode.h`, `schema_classes/C_BaseCSGrenadeProjectile.h`, `schema_classes/C_BaseCombatCharacter.h`, `schema_classes/C_BaseEntity.h`, `schema_classes/C_BaseGrenade.h`, `schema_classes/C_BaseModelEntity.h`, `schema_classes/C_BasePlayerPawn.h`, `schema_classes/C_BasePlayerWeapon.h`, `schema_classes/C_CSPlayerPawn.h`, `schema_classes/C_CSPlayerPawnBase.h`, `schema_classes/C_CSWeaponBase.h`, `schema_classes/C_EconEntity.h`, `schema_classes/C_PlantedC4.h`, `schema_classes/C_SmokeGrenadeProjectile.h`, `schema_classes/schema_classes.h`, `schema_classes/schema_types.h`, `skeleton.h`, `usercmd.h`, `weapon_vdata.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/shared)
+- **soundsystem.dll** (`game/soundsystem/`): `sound_ops.cpp`, `sound_ops.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/soundsystem)
+- **tier0.dll** (`game/tier0/`): `memalloc.cpp`, `memalloc.h`, `utl_string_token.h`, `utl_vector.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/tier0)
+- **vphysics2.dll** (`game/vphysics2/`): `rubikon_collision.cpp`, `rubikon_collision.h` — [View on GitHub](https://github.com/Hanzkii/cs2-reverse/tree/main/game/vphysics2)
+
+## Verified Function Signatures Summary (Latest Build 27459479)
+| Binary | Symbol / Routine | Current RVA | Current VA | Category |
+| :--- | :--- | :--- | :--- | :--- |
+| `client.dll` | `AngleVectors` | `0x0173c020` | `0x18173c020` | Rendering & Math |
+| `client.dll` | `CalculateWorldBones` | `0x00a96090` | `0x180a96090` | Animation & Hitboxes |
+| `client.dll` | `CTransform::ConcatenateTransforms` | `0x01744200` | `0x181744200` | Animation & Hitboxes |
+| `server.dll` | `LineOfSightThroughSmoke` | `0x009b9490` | `0x1809b9490` | Volumetric & Smoke |
+| `server.dll` | `CSmokeGrenadeProjectile::Spawn` | `0x009d058c` | `0x1809d058c` | Volumetric & Smoke |
+| `server.dll` | `CSmokeGrenadeProjectile::TickUpdate` | `0x009cfdc0` | `0x1809cfdc0` | Volumetric & Smoke |
+| `server.dll` | `VoxelGrid_Raymarch` | `0x009ce830` | `0x1809ce830` | Volumetric & Smoke |
+| `server.dll` | `VoxelGrid_ExpandAndCarve` | `0x009ca210` | `0x1809ca210` | Volumetric & Smoke |
+| `server.dll` | `SerializeSparseDelta` | `0x009b33d0` | `0x1809b33d0` | Volumetric & Smoke |
+| `server.dll` | `CLagCompensationManager::StartLagCompensation` | `0x00801810` | `0x180801810` | Gameplay & Physics |
+| `pulse_system.dll` | `PulseInstructionDispatchLoop` | `0x0008f930` | `0x18008f930` | Scripting & VM |
+| `tier0.dll` | `CCvar::FindVar` | `0x0006c740` | `0x18006c740` | Engine Core |
+| `tier0.dll` | `HashStringCaseless` | `0x0006c950` | `0x18006c950` | Engine Core |
+| `networksystem.dll` | `ReadVariableBitMessageId` | `0x001c4f00` | `0x1801c4f00` | Networking |
+| `networksystem.dll` | `SerializeNetMessage` | `0x000e6fe0` | `0x1800e6fe0` | Networking |
+| `networksystem.dll` | `WriteVarInt32` | `0x001c5fc0` | `0x1801c5fc0` | Networking |
+| `networksystem.dll` | `ReadVarInt32` | `0x001c5030` | `0x1801c5030` | Networking |
+| `networksystem.dll` | `DecodeFieldPaths` | `0x0007c813` | `0x18007c813` | Delta Compression |
+| `vphysics2.dll` | `ConvexPolyhedronRaycast` | `0x002544a0` | `0x1802544a0` | Physics & Collision |
+| `vphysics2.dll` | `CapsuleSweepIntersection` | `0x0016caf0` | `0x18016caf0` | Physics & Collision |
+| `animationsystem.dll` | `CTwoBoneIK_LawOfCosines` | `0x002f96f0` | `0x1802f96f0` | Animation & Hitboxes |
+| `server.dll` | `EvaluateBulletPenetration` | `0x00a91420` | `0x180a91420` | Weapon & Penetration |
+| `navsystem.dll` | `NavAreaBuildPath` | `0x0003bdf0` | `0x18003bdf0` | Navigation & Pathfinding |
+| `client.dll` | `C_CSWeaponBase::UpdateAccuracyPenalty` | `0x00823bb0` | `0x180823bb0` | Weapons & Ballistics |
+| `client.dll` | `CPlayer_AimPunchServices::SimulateAimPunchDecay` | `0x00859f70` | `0x180859f70` | Weapons & Ballistics |
+| `client.dll` | `CCSPlayer_MovementServices::WalkMove` | `0x008e56a0` | `0x1808e56a0` | Movement & Physics |
+| `client.dll` | `CCSPlayer_MovementServices::AirAccelerate` | `0x008bbd40` | `0x1808bbd40` | Movement & Physics |
+| `client.dll` | `CSubtickMoveStep::_InternalParse` | `0x004f2aa0` | `0x1804f2aa0` | Sub-Tick & UserCmd |
+| `client.dll` | `CBaseUserCmdPB::_InternalSerialize` | `0x004f4540` | `0x1804f4540` | Sub-Tick & UserCmd |
+| `client.dll` | `CSGOInput::CreateMove` | `0x00cf2db0` | `0x180cf2db0` | Sub-Tick & UserCmd |
+| `client.dll` | `C_CSWeaponBase::GetInaccuracy` | `0x00807f80` | `0x180807f80` | Weapons & Ballistics |
+| `client.dll` | `FX_CalculateSpread` | `0x00d1c7b0` | `0x180d1c7b0` | Weapons & Ballistics |
+| `server.dll` | `CLagCompensationManager::FinishLagCompensation` | `0x00ebe7d0` | `0x180ebe7d0` | Gameplay & Physics |
+| `server.dll` | `CLagCompensationManager::RestoreEntityTo` | `0x00ececa0` | `0x180ececa0` | Gameplay & Physics |
+| `server.dll` | `CCSPlayerPawn::ApplyArmorDamageCalculation` | `0x00a827b0` | `0x180a827b0` | Weapons & Ballistics |
+| `server.dll` | `CCSPlayerPawn::IsArmored` | `0x00acbe40` | `0x180acbe40` | Weapons & Ballistics |
+| `animationsystem.dll` | `CBlendUpdateNode_ComputeWeights` | `0x002d7a20` | `0x1802d7a20` | Animation & Hitboxes |
+| `animationsystem.dll` | `CStateMachineUpdateNode_EvaluateTransitions` | `0x002c8260` | `0x1802c8260` | Animation & Hitboxes |
+| `animationsystem.dll` | `Quaternion_FromAngleAxis` | `0x0038dc60` | `0x18038dc60` | Animation & Hitboxes |
+| `rendersystemdx11.dll` | `CDX11Device::Present` | `0x001e0b70` | `0x1801e0b70` | Rendering & Math |
+| `engine2.dll` | `VProfLite_ParseCommandLineOption` | `0x0021fc50` | `0x18021fc50` | Core Engine & Profiling |
+| `steamnetworkingsockets.dll` | `CSteamNetworkConnectionUDP::ProcessPacket` | `0x000b4128` | `0x1800b4128` | Networking & Protocol |
+| `engine2.dll` | `CreateInterface` | `0x004075c0` | `0x1804075c0` | Engine Interface |
+| `server.dll` | `CInferno::InfernoThink` | `0x003460b0` | `0x1803460b0` | Combustion & Thermal |
+| `server.dll` | `CInferno::Spread` | `0x0034ef20` | `0x18034ef20` | Combustion & Thermal |
+| `server.dll` | `CInferno::ExtinguishFire` | `0x003447b0` | `0x1803447b0` | Combustion & Thermal |
+| `tier0.dll` | `CThread::Start` | `0x00197600` | `0x180197600` | Threading & Concurrency |
+| `tier0.dll` | `MemAlloc_AllocFunc` | `0x0012ddc0` | `0x18012ddc0` | Memory Management |
+| `tier0.dll` | `LoggingSystem_Log` | `0x0012a190` | `0x18012a190` | Diagnostics & Logging |
+| `tier0.dll` | `ThreadSleep` | `0x001734e0` | `0x1801734e0` | Threading & Concurrency |
+| `schemasystem.dll` | `CSchemaSystem::FindTypeScopeForModule` | `0x00011350` | `0x180011350` | Schema & Reflection |
+| `schemasystem.dll` | `CSchemaSystemTypeScope::FindDeclaredClass` | `0x000162b0` | `0x1800162b0` | Schema & Reflection |
+| `schemasystem.dll` | `CSchemaSystemTypeScope::FindDeclaredClassByName` | `0x00010380` | `0x180010380` | Schema & Reflection |
+| `engine2.dll` | `CEngineServiceMgr::Init` | `0x0020ff00` | `0x18020ff00` | Engine Lifecycle |
+| `engine2.dll` | `CHostStateMgr::Init` | `0x002197f0` | `0x1802197f0` | Engine Lifecycle |
+| `engine2.dll` | `CHostStateMgr::QueueNewRequest` | `0x00219a10` | `0x180219a10` | Engine Lifecycle |
+| `client.dll` | `CCSGOInput::GetViewAngles` | `0x00b64370` | `0x180b64370` | Input & Subtick |
+| `client.dll` | `C_CSPlayerPawn::PostDataUpdate` | `0x00c871d0` | `0x180c871d0` | Entity System |
+| `client.dll` | `CEntitySubclassGameSystem::LoadSubclasses` | `0x00376ae0` | `0x180376ae0` | Entity System |
+| `server.dll` | `CBombTarget::BombExplode` | `0x00983aa0` | `0x180983aa0` | Weapons & Grenades |
+| `server.dll` | `CCSPlayerPawn::CommitSuicide` | `0x001ceb80` | `0x1801ceb80` | Player & Movement |
+| `vphysics2.dll` | `RnPhysicsWorld_Step` | `0x00283b80` | `0x180283b80` | Physics & Collision |
+| `vphysics2.dll` | `CRnWorld::WakeBodiesFromAppliedForces` | `0x00203d70` | `0x180203d70` | Physics & Collision |
+| `vphysics2.dll` | `CVPhysics2Interface::Init` | `0x0006d940` | `0x18006d940` | Physics & Collision |
+| `networksystem.dll` | `CNetworkMessages::RegisterNetworkCategory` | `0x000e4c80` | `0x1800e4c80` | Networking & Netchan |
+| `animationsystem.dll` | `CAnimationSystem::Init` | `0x00069a00` | `0x180069a00` | Animation & Bones |
+| `inputsystem.dll` | `CInputSystem::Init` | `0x00003240` | `0x180003240` | Input & Subtick |
+| `vphysics2.dll` | `CRnMeshContact::FindTOI` | `0x00302250` | `0x180302250` | Physics & Simulation |
+| `vphysics2.dll` | `CRnConvexContact::FindTOI` | `0x003074d0` | `0x1803074d0` | Physics & Simulation |
+| `vphysics2.dll` | `RnSolveConservativeAdvancement` | `0x002dddd0` | `0x1802dddd0` | Physics & Simulation |
+| `vphysics2.dll` | `RnGJKDistanceSolver` | `0x002d85c0` | `0x1802d85c0` | Physics & Simulation |
+| `vphysics2.dll` | `CGJKProxy::GetVertex` | `0x002dcf10` | `0x1802dcf10` | Physics & Simulation |
+| `engine2.dll` | `CNetworkGameClient::ApplyClockDrift` | `0x00067aa0` | `0x180067aa0` | Networking & Sub-Tick Clock Synchronization |
+| `engine2.dll` | `CPacketEntitiesProcessor::ProcessEntityDeltaStream` | `0x000441a0` | `0x1800441a0` | Networking & Wire Protocol |
+| `engine2.dll` | `CPacketEntitiesProcessor::ProcessEntityPacket` | `0x00044600` | `0x180044600` | Networking & Wire Protocol |
+| `engine2.dll` | `CParallelPacketEntitiesJob::Run` | `0x000475c0` | `0x1800475c0` | Networking & Multi-Threaded Execution |
+| `engine2.dll` | `CNetworkGameServer::SendSnapshots` | `0x001dec40` | `0x1801dec40` | Networking |
+| `engine2.dll` | `CServerSideClient::SetupParallelSnapshotDependencies` | `0x000beb00` | `0x1800beb00` | Networking |
+| `engine2.dll` | `CFrameSnapshotManager::CreateFrameSnapshot` | `0x000d4f60` | `0x1800d4f60` | Networking |
+| `engine2.dll` | `CFrameSnapshotManager::DeleteFrameSnapshot` | `0x000d5320` | `0x1800d5320` | Networking |
+| `engine2.dll` | `CFrameSnapshot::ReleaseReference` | `0x000d9e20` | `0x1800d9e20` | Networking |
+| `engine2.dll` | `CServerSideClient::CSendJob_Regular::Execute` | `0x000b8e30` | `0x1800b8e30` | Networking |
+| `client.dll` | `CViewRender::SetupGpuCullingView` | `0x011d3230` | `0x1811d3230` | Rendering & Math |
+| `client.dll` | `CRenderingPipelineCsgo::AddGpuCullingLayer` | `0x011d57d0` | `0x1811d57d0` | Rendering & Math |
+| `client.dll` | `CDepthPyramidComputeRenderer::RenderMultiPass` | `0x01213b30` | `0x181213b30` | Rendering & Math |
+| `rendersystemdx11.dll` | `CRenderContextDx11::DrawIndexedInstancedIndirect` | `0x00026cb0` | `0x180026cb0` | Rendering & Math |
+| `rendersystemdx11.dll` | `CD3D11DeviceContext::DrawIndexedInstancedIndirect` | `0x0001c760` | `0x18001c760` | Rendering & Math |
+| `server.dll` | `CCSPlayerController::GetPlayerPawn` | `0x002123b0` | `0x1802123b0` | Gameplay & Entities |
+| `server.dll` | `CCSPlayerController::SetPawn` | `0x00a6e5a0` | `0x180a6e5a0` | Gameplay & Entities |
+| `server.dll` | `CBaseEntity::Spawn` | `0x00154010` | `0x180154010` | Gameplay & Entities |
+| `server.dll` | `CBaseEntity::Activate` | `0x00cd2e10` | `0x180cd2e10` | Gameplay & Entities |
+| `server.dll` | `CBaseEntity::SetNextThink` | `0x003e85b0` | `0x1803e85b0` | Gameplay & Entities |
+
+## Architecture Documentation Reports (41 Documents in `docs/*.md`)
+- [00_tooling_and_methodology.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/00_tooling_and_methodology.md)
+- [01_network_framing.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/01_network_framing.md)
+- [02_flattened_serializers.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/02_flattened_serializers.md)
+- [03_subtick_usercmd_and_prediction.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/03_subtick_usercmd_and_prediction.md)
+- [04_schemasystem_runtime_reflection.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/04_schemasystem_runtime_reflection.md)
+- [05_controller_vs_pawn_architecture.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/05_controller_vs_pawn_architecture.md)
+- [06_convar_storage_and_replication.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/06_convar_storage_and_replication.md)
+- [07_camera_and_view_matrix_pipeline.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/07_camera_and_view_matrix_pipeline.md)
+- [08_game_events_pipeline.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/08_game_events_pipeline.md)
+- [09_skeleton_bone_hierarchy_and_animgraph.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/09_skeleton_bone_hierarchy_and_animgraph.md)
+- [10_vphysics2_rubikon_collision_engine.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/10_vphysics2_rubikon_collision_engine.md)
+- [11_volumetric_smoke_and_3d_voxel_grids.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/11_volumetric_smoke_and_3d_voxel_grids.md)
+- [12_binary_patch_diffing_and_version_archiving.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/12_binary_patch_diffing_and_version_archiving.md)
+- [13_pulse_system_visual_scripting_engine.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/13_pulse_system_visual_scripting_engine.md)
+- [14_bullet_penetration_and_surface_physics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/14_bullet_penetration_and_surface_physics.md)
+- [15_navigation_mesh_and_pathfinding.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/15_navigation_mesh_and_pathfinding.md)
+- [16_weapon_inaccuracy_and_recoil_decay.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/16_weapon_inaccuracy_and_recoil_decay.md)
+- [17_subtick_usercmd_wire_format.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/17_subtick_usercmd_wire_format.md)
+- [18_lag_compensation_and_hitbox_backtracking.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/18_lag_compensation_and_hitbox_backtracking.md)
+- [19_hit_registration_and_armor_damage.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/19_hit_registration_and_armor_damage.md)
+- [20_source2_reconstructed_sdk_architecture.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/20_source2_reconstructed_sdk_architecture.md)
+- [21_panorama_ui_architecture_and_decompilation.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/21_panorama_ui_architecture_and_decompilation.md)
+- [22_engine_clockdrift_and_packetentities_merge.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/22_engine_clockdrift_and_packetentities_merge.md)
+- [23_server_parallel_snapshots.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/23_server_parallel_snapshots.md)
+- [24_gpu_driven_occlusion_culling.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/24_gpu_driven_occlusion_culling.md)
+- [25_entity_and_pawn_architecture.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/25_entity_and_pawn_architecture.md)
+- [ballistic_penetration_physics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/ballistic_penetration_physics.md)
+- [ghidra_mcp_extensions.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/ghidra_mcp_extensions.md)
+- [inferno_combustion_physics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/inferno_combustion_physics.md)
+- [kv3_resource_system.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/kv3_resource_system.md)
+- [lag_compensation_rollback.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/lag_compensation_rollback.md)
+- [net_packet_entities_pipeline.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/net_packet_entities_pipeline.md)
+- [network_entity_delta_codec.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/network_entity_delta_codec.md)
+- [particle_feature_conditionals.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/particle_feature_conditionals.md)
+- [particle_system_architecture.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/particle_system_architecture.md)
+- [rubikon_collision_physics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/rubikon_collision_physics.md)
+- [spatial_audio_acoustics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/spatial_audio_acoustics.md)
+- [subtick_wire_framing.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/subtick_wire_framing.md)
+- [volumetric_smoke_voxel_grid.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/volumetric_smoke_voxel_grid.md)
+- [vtable_resolution_pipeline.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/vtable_resolution_pipeline.md)
+- [weapon_spread_recoil_physics.md](https://github.com/Hanzkii/cs2-reverse/blob/main/docs/weapon_spread_recoil_physics.md)

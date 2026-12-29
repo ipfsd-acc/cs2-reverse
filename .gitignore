@@ -1,0 +1,36 @@
+# Compiled binaries & memory dumps
+*.exe
+*.obj
+*.dll
+*.pdb
+*.idb
+*.lib
+*.a
+*.exp
+*.so
+*.dylib
+*.bin
+*.dmp
+*.bak
+*.dem
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Ghidra files & caches
+ghidra-mcp/
+*.gpr
+*.rep/
+
+# Visual Studio / MSVC build artifacts
+*.ilk
+*.log
+
+# Raw binary archives (keep profiles and diffs, keep binaries local)
+versions/archive/
+
+# Temporary scratch scripts & auxiliary tools
+temp/
+tools/temp/
+tmp/

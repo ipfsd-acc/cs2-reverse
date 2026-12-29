@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Counter-Strike 2 (Source 2) - Data-Driven Particle Architecture &amp; Compute Operators (`particles.dll`)</title>
+<style>
+:root{--bg:#0d1117;--panel:#141a21;--line:#232c36;--text:#c8d3df;--dim:#7c8896;--accent:#4d9fd6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:ui-monospace,Consolas,monospace}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.3px}
+h1 span{color:var(--dim);font-weight:400}
+.stats{color:var(--dim);font-size:12px}
+.stats b{color:var(--text);font-weight:600}
+input[type=search]{flex:1 1 260px;min-width:180px;background:var(--panel);border:1px solid var(--line);
+  border-radius:4px;color:var(--text);padding:7px 10px;font:13px ui-monospace,monospace;outline:none}
+input[type=search]:focus{border-color:var(--accent)}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg);
+  position:sticky;top:49px;z-index:4}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);
+  padding:9px 12px;font:13px inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);
+  scrollbar-width:thin}
+.filters button{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--dim);
+  padding:4px 8px;font:12px ui-monospace,monospace;cursor:pointer;white-space:nowrap}
+.filters button[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
+.filters button b{color:var(--text);font-weight:600;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:calc(100vh - 100px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}
+  #detail{position:fixed;inset:auto 0 0 0;max-height:60vh;border-top:1px solid var(--accent)}}
+#list{overflow:auto;position:relative;contain:strict}
+#spacer{position:relative;width:100%}
+.row{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid #1b232c;cursor:pointer;white-space:nowrap}
+.row:hover{background:var(--panel)}
+.row[aria-selected=true]{background:#17222c;box-shadow:inset 2px 0 0 var(--accent)}
+.row .name{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,monospace}
+.row .bin{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+.row .rva{flex:0 0 auto;color:var(--dim);font-size:12px;font-family:ui-monospace,monospace}
+#detail{border-left:1px solid var(--line);overflow:auto;padding:16px 18px;background:#10161d}
+#detail h2{font-size:15px;margin:0 0 4px;font-family:ui-monospace,monospace}
+#detail .meta{color:var(--dim);font-size:12px;margin-bottom:14px}
+#detail .pattern{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:10px;
+  font:12px/1.7 ui-monospace,monospace;word-break:break-word;color:#9fd2f5}
+#detail p{font-size:13px;color:#aab6c4}
+#detail .label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin:16px 0 6px}
+button.copy{background:var(--panel);border:1px solid var(--line);border-radius:3px;color:var(--text);
+  font:12px ui-monospace,monospace;padding:4px 9px;cursor:pointer;margin-top:8px}
+button.copy:hover{border-color:var(--accent)}
+.pane{display:none;overflow:auto;padding:18px 20px;height:calc(100vh - 100px)}
+.pane.on{display:block}
+.pane.wide{grid-column:1 / -1}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+article{max-width:900px;margin:0 auto}
+article h1{font-size:22px;margin:0 0 16px;letter-spacing:0}
+article h2{font-size:17px;margin:26px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+article h3{font-size:15px;margin:20px 0 8px}
+article p,article li{color:#b6c2d1}
+pre.code{background:#0b1016;border:1px solid var(--line);border-radius:4px;padding:12px;
+  overflow:auto;font-size:12.5px;line-height:1.6}
+pre.code code{color:#9fd2f5}
+:not(pre)>code{background:#18202a;border-radius:3px;padding:1px 5px;font-size:12.5px;color:#9fd2f5}
+blockquote{border-left:2px solid var(--line);margin:12px 0;padding:2px 12px;color:var(--dim)}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.doclist a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:12px 14px;color:var(--text)}
+.doclist a:hover{border-color:var(--accent);text-decoration:none}
+.doclist .sub{color:var(--dim);font-size:12px;margin-top:6px;font-family:ui-monospace,monospace}
+.empty{padding:40px 16px;color:var(--dim)}
+footer{position:fixed;bottom:0;right:0;padding:4px 10px;font-size:11px;color:#3f4b58;background:var(--bg)}
+</style>
+</head><body>
+<article><a href="../index.html">&larr; back</a><h1>Counter-Strike 2 (Source 2) - Data-Driven Particle Architecture &amp; Compute Operators (<code>particles.dll</code>)</h1>
+<blockquote><strong>Binary Target</strong>: <code>particles.dll</code> (Base Address: <code>0x180000000</code>, Subsystem: <code>CParticleSystemMgr</code>) <strong>Key Subsystems</strong>: <code>CParticleCollection</code>, <code>CParticleSystemDefinition</code>, <code>IParticleEmitter</code>, <code>IParticleInitializer</code>, <code>IParticleOperator</code>, <code>IParticleRenderer</code> <strong>Mathematical Formulations</strong>: Symplectic Euler ODE Integration, Divergence-Free 3D Curl Turbulence Vector Fields ($\nabla \cdot \mathbf{v}_{\text{curl}} = 0$), Toroidal Vortex Ring Angular Momentum &amp; Circulation ($\Gamma$), Rubikon Half-Space &amp; 3D AABB Bounding Restitution &amp; Friction Impulse <strong>Verification Status</strong>: 11 / 11 Test Suites Verified with MSVC x64 (<code>/std:c++20 /O2 /EHsc /W4 /WX</code>) (<a href="simulators/cs2_particle_engine_sim.cpp"><code>cs2_particle_engine_sim.cpp</code></a>)</blockquote>
+<hr>
+<h2>1. Subsystem Architecture &amp; Execution Model</h2>
+<p>In Source 2 (<code>particles.dll</code>), visual dynamics—such as muzzle flashes, vapor trails, bullet impacts, debris dispersion, and smoke bursts—are simulated via a fully data-driven, graph-directed particle engine. Unlike legacy engines where particle dynamics were hard-coded into dedicated entity classes, Source 2 decouples particle definitions into declarative resource definitions (<code>.vpcf</code> files compiled into compiled binary blocks), evaluated frame-by-frame or sub-tick by sub-tick by modular operator pipelines.</p>
+<h3>1.1 Architectural Topology</h3>
+<pre class="code" data-lang="mermaid"><code>flowchart TD
+    subgraph Host [&quot;Game Client / Server Subsystems&quot;]
+        EHandle[&quot;Entity Attachment / World Spatial Query&quot;]
+        DeltaT[&quot;Sub-Tick dt Elapsed Time&quot;]
+    end
+
+    subgraph Def [&quot;CParticleSystemDefinition (Graph Descriptor)&quot;]
+        Emitters[&quot;Emitters Array\n(EmitInstantaneous, EmitContinuousRate)&quot;]
+        Initializers[&quot;Initializers Array\n(InitRadius, InitVelocityRandom, InitColorRandom, InitLifeTime)&quot;]
+        Operators[&quot;Operators Array\n(OpMovementBasic, OpTurbulenceNoise, OpWorldCollisionPlane, OpFadeAndKill)&quot;]
+        Renderers[&quot;Renderers Array\n(CParticleRendererSprite Dynamic Billboard)&quot;]
+    end
+
+    subgraph Storage [&quot;CParticleCollection (SoA Memory Pool)&quot;]
+        SoA[&quot;64-Byte Aligned Attribute Channels\n(PosX, PosY, PosZ, VelX, VelY, VelZ, ColorR, ColorG, ColorB, Alpha, Radius, Life, CreationTime)&quot;]
+        Active[&quot;m_nActiveParticles / m_nMaxParticles&quot;]
+    end
+
+    subgraph GPU [&quot;Hardware Render Stream&quot;]
+        DynVB[&quot;Dynamic Vertex Buffer (ParticleQuadVertex - 36 Bytes)&quot;]
+        DynIB[&quot;Dynamic Index Buffer (2 Triangles / 6 Indices per Quad)&quot;]
+    end
+
+    DeltaT --&gt; Def
+    EHandle --&gt; Def
+    Def --&gt;|1. Emit| Emitters
+    Emitters --&gt;|Allocate Block| Storage
+    Def --&gt;|2. Initialize New| Initializers
+    Initializers --&gt;|Set Spawn Attributes| Storage
+    Def --&gt;|3. Evaluate Operators| Operators
+    Operators --&gt;|Integrate, Perturb, Collide, Compact| Storage
+    Def --&gt;|4. Stream Quads| Renderers
+    Renderers --&gt; Storage
+    Renderers --&gt; DynVB
+    Renderers --&gt; DynIB</code></pre>
+<hr>
+<h2>2. Structure of Arrays (SoA) SIMD Memory Layout</h2>
+<h3>2.1 The Cache Penalty of Legacy AoS</h3>
+<p>Legacy engines (including Source 1 early branches) organized particles using an <strong>Array of Structures (AoS)</strong>:</p>
+<pre class="code" data-lang="cpp"><code>// Legacy Array of Structures (AoS) - Cache Inefficient
+struct LegacyParticle_t {
+    Vector3 m_vPosition;     // 12 bytes
+    Vector3 m_vVelocity;     // 12 bytes
+    float   m_flRadius;       // 4 bytes
+    float   m_flColor[4];     // 16 bytes
+    float   m_flLifeTime;     // 4 bytes
+    float   m_flCreationTime; // 4 bytes
+    // Total: 52 bytes per particle (unaligned, straddles 64-byte cache lines)
+};</code></pre>
+<p>When an operator updates only velocity or position, the CPU is forced to load all 52 bytes of each particle into cache lines (L1/L2), resulting in over 70% cache line bandwidth waste. Furthermore, hardware SIMD vector units (AVX2 256-bit or AVX-512 512-bit) cannot stream contiguous coordinates without expensive gather/scatter vector instructions.</p>
+<h3>2.2 Source 2 Aligned Structure of Arrays (SoA)</h3>
+<p><code>CParticleCollection</code> in <code>particles.dll</code> organizes particle attributes into contiguous, independently aligned channel arrays. Each channel stream is padded and aligned to <strong>64-byte boundaries</strong> (matching x86-64 CPU cache lines and AVX-512 register widths).</p>
+<pre class="code"><code>+-----------------------------------------------------------------------------------------+
+| Channel 0:  m_pPosX          | [ x_0,  x_1,  x_2,  x_3, ...  x_N ] (64-byte aligned)   |
+| Channel 1:  m_pPosY          | [ y_0,  y_1,  y_2,  y_3, ...  y_N ] (64-byte aligned)   |
+| Channel 2:  m_pPosZ          | [ z_0,  z_1,  z_2,  z_3, ...  z_N ] (64-byte aligned)   |
+| Channel 3:  m_pPrevPosX      | [ px_0, px_1, px_2, px_3, ... px_N] (64-byte aligned)   |
+| Channel 4:  m_pPrevPosY      | [ py_0, py_1, py_2, py_3, ... py_N] (64-byte aligned)   |
+| Channel 5:  m_pPrevPosZ      | [ pz_0, pz_1, pz_2, pz_3, ... pz_N] (64-byte aligned)   |
+| Channel 6:  m_pVelX          | [ vx_0, vx_1, vx_2, vx_3, ... vx_N] (64-byte aligned)   |
+| Channel 7:  m_pVelY          | [ vy_0, vy_1, vy_2, vy_3, ... vy_N] (64-byte aligned)   |
+| Channel 8:  m_pVelZ          | [ vz_0, vz_1, vz_2, vz_3, ... vz_N] (64-byte aligned)   |
+| Channel 9:  m_pColorR        | [ r_0,  r_1,  r_2,  r_3,  ...  r_N ] (64-byte aligned)   |
+| Channel 10: m_pColorG        | [ g_0,  g_1,  g_2,  g_3,  ...  g_N ] (64-byte aligned)   |
+| Channel 11: m_pColorB        | [ b_0,  b_1,  b_2,  b_3,  ...  b_N ] (64-byte aligned)   |
+| Channel 12: m_pAlpha         | [ a_0,  a_1,  a_2,  a_3,  ...  a_N ] (64-byte aligned)   |
+| Channel 13: m_pRadius        | [ rad_0,rad_1,rad_2,rad_3,... rad_N] (64-byte aligned)  |
+| Channel 14: m_pLifeDuration  | [ tau_0,tau_1,tau_2,tau_3,... tau_N] (64-byte aligned)  |
+| Channel 15: m_pCreationTime  | [ t0_0, t0_1, t0_2, t0_3, ... t0_N ] (64-byte aligned)  |
++-----------------------------------------------------------------------------------------+</code></pre>
+<h3>2.3 Performance Characteristics of the SoA Layout</h3>
+<ol><li><strong>Zero-Waste Streaming</strong>: SIMD registers (<code>__m256</code> or <code>__m512</code>) load 8 or 16 contiguous velocity components directly in a single <code>_mm256_load_ps</code> instruction.</li><li><strong>Deterministic Prefetching</strong>: Hardware prefetchers detect contiguous sequential memory access, achieving near-zero L1 cache miss latencies during operator passes.</li><li><strong>Zero Dynamic Allocation</strong>: The entire buffer pool is allocated once at particle system instantiation. Active particle count increases and decreases within pre-allocated capacity.</li></ol>
+<hr>
+<h2>3. Mathematical Foundations of Particle Compute Operators</h2>
+<h3>3.1 Numerical ODE Integration (<code>COpMovementBasic</code>)</h3>
+<p>The movement operator integrates particle trajectories under constant or variable gravity $\mathbf{g}$ and aerodynamic drag coefficient $k_{\text{drag}} \ge 0$:</p>
+<p>$$\frac{d\mathbf{v}}{dt} = \mathbf{g} - k_{\text{drag}}\mathbf{v}, \quad \frac{d\mathbf{p}}{dt} = \mathbf{v}$$</p>
+<p>Source 2 evaluates a <strong>Symplectic Euler</strong> (semi-implicit) discrete update:</p>
+<p>$$\mathbf{v}_{t+\Delta t} = \left(\mathbf{v}_t + \mathbf{g}\Delta t\right) \cdot \max\left(0, 1 - k_{\text{drag}}\Delta t\right)$$</p>
+<p>$$\mathbf{p}_{t+\Delta t} = \mathbf{p}_t + \mathbf{v}_{t+\Delta t}\Delta t$$</p>
+<h4>Discrete Terminal Velocity Convergence</h4>
+<p>At dynamic steady-state equilibrium ($\mathbf{v}_{t+\Delta t} = \mathbf{v}_t = \mathbf{v}^*$):</p>
+<p>$$\mathbf{v}^<em> = (\mathbf{v}^</em> + \mathbf{g}\Delta t)(1 - k_{\text{drag}}\Delta t)$$</p>
+<p>Solving for $\mathbf{v}^*$:</p>
+<p>$$\mathbf{v}^* = \frac{\mathbf{g}}{k_{\text{drag}}} \cdot (1 - k_{\text{drag}}\Delta t)$$</p>
+<p>Under CS2 standard gravity $\mathbf{g} = (0, 0, -800.0)\text{ units/s}^2$, drag $k_{\text{drag}} = 0.5\text{ s}^{-1}$, and step size $\Delta t = 0.01\text{ s}$:</p>
+<ul><li>Continuous theoretical limit: $\frac{-800}{0.5} = -1600.0\text{ units/s}$.</li><li>Discrete update equilibrium: $-1600.0 \times (1 - 0.005) = -1592.0\text{ units/s}$.</li><li>Simulator verification matches $-1591.93\text{ units/s}$ (relative error $&lt; 0.01\%$).</li></ul>
+<hr>
+<h3>3.2 Divergence-Free 3D Curl Turbulence (<code>COpTurbulenceNoise</code>)</h3>
+<p>In standard particle systems, simple scalar noise applied directly to coordinates causes unnatural clumping, vacuum voids, and visual compression artifacts. Source 2 employs <strong>Divergence-Free Curl Noise</strong>:</p>
+<p>Given a 3D vector potential field $\mathbf{\Psi}(\mathbf{x}) = (\psi_x, \psi_y, \psi_z)$ constructed from three spatially decorrelated Perlin gradient noise functions:</p>
+<p>$$\mathbf{\Psi}(\mathbf{x}) = \begin{pmatrix} N(\mathbf{x}) \\ N(\mathbf{x} + \mathbf{\delta}_1) \\ N(\mathbf{x} + \mathbf{\delta}_2) \end{pmatrix}$$</p>
+<p>The turbulent velocity perturbation $\mathbf{v}_{\text{curl}}$ is defined as the mathematical curl of $\mathbf{\Psi}$:</p>
+<p>$$\mathbf{v}_{\text{curl}} = \nabla \times \mathbf{\Psi} = \begin{pmatrix} \frac{\partial \psi_z}{\partial y} - \frac{\partial \psi_y}{\partial z} \\[6pt] \frac{\partial \psi_x}{\partial z} - \frac{\partial \psi_z}{\partial x} \\[6pt] \frac{\partial \psi_y}{\partial x} - \frac{\partial \psi_x}{\partial y} \end{pmatrix}$$</p>
+<h4>Proof of Incompressibility</h4>
+<p>By the fundamental vector calculus identity, the divergence of the curl of any twice continuously differentiable vector field is identically zero:</p>
+<p>$$\nabla \cdot \mathbf{v}_{\text{curl}} = \nabla \cdot (\nabla \times \mathbf{\Psi}) = \frac{\partial}{\partial x}\left(\frac{\partial \psi_z}{\partial y} - \frac{\partial \psi_y}{\partial z}\right) + \frac{\partial}{\partial y}\left(\frac{\partial \psi_x}{\partial z} - \frac{\partial \psi_z}{\partial x}\right) + \frac{\partial}{\partial z}\left(\frac{\partial \psi_y}{\partial x} - \frac{\partial \psi_x}{\partial y}\right) \equiv 0$$</p>
+<p>Because $\nabla \cdot \mathbf{v} = 0$, the fluid velocity field is volume-preserving. Particles deflect and swirl smoothly without collapsing into artificial clumps.</p>
+<hr>
+<h3>3.3 Rubikon Planar Boundary Collision (<code>COpWorldCollisionPlane</code>)</h3>
+<p>For collision against world boundaries and player geometry (such as floor surfaces, walls, and Rubikon physical convex hulls), the planar operator evaluates contact against half-space bounding planes:</p>
+<p>$$\mathbf{n} \cdot \mathbf{p} - D = 0 \quad (\|\mathbf{n}\| = 1)$$</p>
+<p>Given particle radius $r$ and center $\mathbf{p}$:</p>
+<ol><li><strong>Signed Distance</strong>:</li></ol>
+<p>$$d = \mathbf{n} \cdot \mathbf{p} - D$$</p>
+<ol><li><strong>Boundary Penetration</strong>:</li></ol>
+<p>If $d &lt; r$, the particle penetrates the boundary by depth $\delta = r - d &gt; 0$. Positional correction is applied along the surface normal: $$\mathbf{p}_{\text{corrected}} = \mathbf{p} + \mathbf{n}\delta$$</p>
+<ol><li><strong>Impulse Decomposition</strong>:</li></ol>
+<p>$$\mathbf{v}_n = (\mathbf{v} \cdot \mathbf{n})\mathbf{n}, \quad \mathbf{v}_t = \mathbf{v} - \mathbf{v}_n$$</p>
+<ol><li><strong>Restitution &amp; Friction Reflection</strong>:</li></ol>
+<p>If $\mathbf{v} \cdot \mathbf{n} &lt; 0$ (moving into surface): $$\mathbf{v}_{\text{post}} = -e_{\text{restitution}}\mathbf{v}_n + (1 - \mu_{\text{friction}})\mathbf{v}_t$$</p>
+<hr>
+<h3>3.4 Particle Lifecycle &amp; $O(1)$ Swap-with-Last Compaction (<code>COpFadeAndKill</code>)</h3>
+<p>Each particle records creation time $t_0$ and maximum lifetime duration $\tau$. The normalized age $u \in [0.0, 1.0]$ is evaluated as:</p>
+<p>$$u(t) = \frac{t_{\text{current}} - t_0}{\tau}$$</p>
+<p>The operator implements a two-stage piecewise envelope for alpha transparency:</p>
+<p>$$\alpha(u) = \begin{cases} \frac{u}{u_{\text{fade\_in}}} \cdot \alpha_0 &amp; 0 \le u &lt; u_{\text{fade\_in}} \\[6pt] \alpha_0 &amp; u_{\text{fade\_in}} \le u \le u_{\text{fade\_out}} \\[6pt] \frac{1 - u}{1 - u_{\text{fade\_out}}} \cdot \alpha_0 &amp; u_{\text{fade\_out}} &lt; u &lt; 1.0 \\[6pt] 0 &amp; u \ge 1.0 \quad (\text{Expired}) \end{cases}$$</p>
+<h4>$O(1)$ Array Compaction (Zero Dynamic Reallocation)</h4>
+<p>When a particle reaches $u \ge 1.0$, removing it must not incur an $O(N)$ memory shift. <code>CParticleCollection::KillParticle</code> executes an unordered swap with the last active element:</p>
+<pre class="code"><code>Before Kill(index = 2):
+Index:     0       1      [2]      3       4 (Last)
+Tag:     [100]   [200]  [DEAD]   [400]   [500]      (m_nActive = 5)
+
+Action:  Copy slot 4 into slot 2, then decrement m_nActive:
+Index:     0       1      [2]      3
+Tag:     [100]   [200]   [500]   [400]              (m_nActive = 4)</code></pre>
+<p>The traversal index is not incremented, immediately evaluating the newly swapped particle in the same loop pass. Compaction is strictly $O(1)$ with zero heap reallocations.</p>
+<hr>
+<h2>4. Hardware Dynamic Vertex Buffer Layout</h2>
+<p>For GPU submission, <code>CParticleRendererSprite</code> transforms active SoA particles into camera-facing billboard quad vertex streams.</p>
+<pre class="code" data-lang="cpp"><code>#pragma pack(push, 1)
+struct ParticleQuadVertex {
+    Vector3D  m_vPosition;  // 12 bytes (x, y, z world coordinates)
+    Vector2D  m_vTexCoord;  // 8 bytes (u, v texture coordinates)
+    ColorRGBA m_vColor;     // 16 bytes (r, g, b, a normalized float)
+};
+#pragma pack(pop)
+static_assert(sizeof(ParticleQuadVertex) == 36, &quot;ParticleQuadVertex must be 36 bytes&quot;);</code></pre>
+<p>Given camera right basis vector $\mathbf{r}_{\text{cam}}$ and camera up vector $\mathbf{u}_{\text{cam}}$, 4 vertices are generated per active particle centered at $\mathbf{p}$ with radius $R$:</p>
+<p>$$\mathbf{v}_0 = \mathbf{p} - \mathbf{r}_{\text{cam}}R - \mathbf{u}_{\text{cam}}R \quad (u=0, v=0)$$</p>
+<p>$$\mathbf{v}_1 = \mathbf{p} + \mathbf{r}_{\text{cam}}R - \mathbf{u}_{\text{cam}}R \quad (u=1, v=0)$$</p>
+<p>$$\mathbf{v}_2 = \mathbf{p} + \mathbf{r}_{\text{cam}}R + \mathbf{u}_{\text{cam}}R \quad (u=1, v=1)$$</p>
+<p>$$\mathbf{v}_3 = \mathbf{p} - \mathbf{r}_{\text{cam}}R + \mathbf{u}_{\text{cam}}R \quad (u=0, v=1)$$</p>
+<p>Two indexed triangles are generated per quad: $(0, 1, 2)$ and $(0, 2, 3)$, yielding exactly 6 indices per active billboard.</p>
+<hr>
+<h2>5. Verification Suite &amp; Test Results</h2>
+<p>The particle system engine is verified by <a href="simulators/cs2_particle_engine_sim.cpp"><code>cs2_particle_engine_sim.cpp</code></a>, executable via <a href="simulators/build_particle_engine_sim.bat"><code>build_particle_engine_sim.bat</code></a>.</p>
+<table><thead><tr><th>Test Suite</th><th>Subsystem Verified</th><th>Mathematical / Physical Invariant</th><th>Result</th></tr></thead><tbody><tr><td><strong>Test 1</strong></td><td>Memory Allocation</td><td>16 SoA channel pointers strictly satisfy 64-byte AVX-512 alignment</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 2</strong></td><td>Emitter Dynamics</td><td>Single burst emission &amp; continuous rate fractional accumulator ($\Delta t = 5\text{ms}$)</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 3</strong></td><td>Stochastic Initializers</td><td>Radius, 3D velocity bounding box, RGBA tints, and lifetime distributions</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 4</strong></td><td>Numerical ODE Integrator</td><td>Symplectic Euler convergence to discrete terminal velocity equilibrium ($v = -1591.93\text{ in/s}$)</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 5</strong></td><td>3D Curl Turbulence</td><td>Finite difference numerical divergence $\nabla \cdot (\nabla \times \mathbf{\Psi}) &lt; 10^{-3}$ at 4 spatial probes</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 6</strong></td><td>Planar Restitution</td><td>Half-space boundary penetration resolution, normal bounce ($e = 0.5$), and friction ($1 - \mu = 0.75$)</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 7</strong></td><td>Particle Compaction</td><td>Lifetime expiration with $O(1)$ swap-with-last compaction and zero array corruption</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 8</strong></td><td>Dynamic Vertex Stream</td><td>Billboard quad generation ($4 \times N$ vertices, $6 \times N$ indices, UV alignment)</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 9</strong></td><td>End-to-End Graph Step</td><td>Full composite simulation step loop evaluated at 60 Hz across 30 ticks</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 10</strong></td><td>Toroidal Vortex Ring</td><td>Smoothed Biot-Savart circular core circulation ($\Gamma = 120$) &amp; azimuthal angular swirl</td><td><strong>PASS</strong></td></tr><tr><td><strong>Test 11</strong></td><td>3D AABB Bounding Box</td><td>Multi-planar confinement, restitution velocity reflection ($e = 0.5$), and friction attenuation</td><td><strong>PASS</strong></td></tr></tbody></table>
+<h3>Execution Command:</h3>
+<pre class="code" data-lang="cmd"><code>cd docs\simulators
+build_particle_engine_sim.bat</code></pre>
+<p><em>(Compiles cleanly with MSVC x64 <code>/O2 /std:c++20 /EHsc /W4 /WX</code>, executes all 11 test suites, and deletes binaries post-run).</em></p>
+<p>Additional unit verification is provided in <code>tests/test_cs2_particle_engine_sim.cpp</code>, automated via:</p>
+<pre class="code" data-lang="cmd"><code>cd tests
+build_particle_engine_sim_test.bat</code></pre>
+<hr>
+<h2>6. Clean-Room C++20 Header Reference</h2>
+<p>The authoritative SDK components reside under <code>game/particles/</code>:</p>
+<ul><li>Header: <a href="../game/particles/particle_system.h"><code>game/particles/particle_system.h</code></a></li><li>Implementation: <a href="../game/particles/particle_system.cpp"><code>game/particles/particle_system.cpp</code></a></li><li>Standalone Simulator: <a href="simulators/cs2_particle_engine_sim.cpp"><code>docs/simulators/cs2_particle_engine_sim.cpp</code></a></li><li>Standalone Unit Test Suite: <a href="../tests/test_cs2_particle_engine_sim.cpp"><code>tests/test_cs2_particle_engine_sim.cpp</code></a></li><li>Build Automation: <a href="simulators/build_particle_engine_sim.bat"><code>docs/simulators/build_particle_engine_sim.bat</code></a> and <a href="../tests/build_particle_engine_sim_test.bat"><code>tests/build_particle_engine_sim_test.bat</code></a></li></ul></article>
+
+</body></html>
