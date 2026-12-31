@@ -52,13 +52,13 @@ enum class Evidence : std::uint8_t {
 // 1. Shared thunks
 // ----------------------------------------------------------------------------
 
-inline constexpr std::uint32_t kThunkReturnZero     = 0x24a10; // return 0
-inline constexpr std::uint32_t kThunkCfgGuardNop    = 0x24a20; // guard_check_icall_nop
-inline constexpr std::uint32_t kThunkReturnOneFloat = 0x24a90; // return 1.0f
-inline constexpr std::uint32_t kThunkReturnTrue     = 0x222d0; // return 1
-inline constexpr std::uint32_t kThunkReturnFour     = 0x3b7a0; // return 4
-inline constexpr std::uint32_t kThunkReturnTwo      = 0x3c180; // return 2
-inline constexpr std::uint32_t kThunkReturnMinusOne = 0x57350; // return -1
+inline constexpr std::uint32_t kThunkReturnZero     = 0x24a10; // xor eax,eax / ret
+inline constexpr std::uint32_t kThunkCfgGuardNop    = 0x24a20; // ret 0, the CFG nop
+inline constexpr std::uint32_t kThunkReturnOneFloat = 0x24a90; // movss xmm0, [rip+1.0f]
+inline constexpr std::uint32_t kThunkReturnTrue     = 0x222d0; // mov al,1 / ret - a bool, not an int
+inline constexpr std::uint32_t kThunkReturnFour     = 0x3b7a0; // mov eax,4 / ret
+inline constexpr std::uint32_t kThunkReturnTwo      = 0x3c180; // mov eax,2 / ret
+inline constexpr std::uint32_t kThunkReturnMinusOne = 0x57350; // mov eax,-1 / ret
 
 // ----------------------------------------------------------------------------
 // 2. Layout facts stated by the slots themselves

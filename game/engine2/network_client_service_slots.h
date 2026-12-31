@@ -47,12 +47,12 @@ enum class Evidence : std::uint8_t {
 // 0x24a00 is a second "return 0" helper, distinct from 0x24a10: 117 other slots
 // reach it, so it is a stub of its own rather than a duplicate.
 
-inline constexpr std::uint32_t kThunkReturnZero    = 0x24a10; // return 0
-inline constexpr std::uint32_t kThunkReturnZeroAlt = 0x24a00; // return 0, wider use
-inline constexpr std::uint32_t kThunkCfgGuardNop   = 0x24a20; // guard_check_icall_nop
-inline constexpr std::uint32_t kThunkReturnTrue    = 0x222d0; // return 1
-inline constexpr std::uint32_t kThunkReturnFour    = 0x3b7a0; // return 4
-inline constexpr std::uint32_t kThunkReturnTwo     = 0x3c180; // return 2
+inline constexpr std::uint32_t kThunkReturnZero    = 0x24a10; // xor eax,eax / ret
+inline constexpr std::uint32_t kThunkReturnZeroAlt = 0x24a00; // xor al,al / ret - bool form
+inline constexpr std::uint32_t kThunkCfgGuardNop   = 0x24a20; // ret 0, the CFG nop
+inline constexpr std::uint32_t kThunkReturnTrue    = 0x222d0; // mov al,1 / ret - a bool, not an int
+inline constexpr std::uint32_t kThunkReturnFour    = 0x3b7a0; // mov eax,4 / ret
+inline constexpr std::uint32_t kThunkReturnTwo     = 0x3c180; // mov eax,2 / ret
 
 // ----------------------------------------------------------------------------
 // 2. Layout facts of the service object itself

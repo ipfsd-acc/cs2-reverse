@@ -16,8 +16,8 @@
 //   node slot in .data (0x72b0e8 .. 0x72b350) is uninitialised. The list is built
 //   at load time by InterfaceReg::InterfaceReg @ RVA 0x407710:
 //
-//       48 89 11        mov [rcx],    rdx     ; m_CreateFn = rdx
 //       4C 89 41 08     mov [rcx+8],  r8      ; m_pName    = r8
+//       48 89 11        mov [rcx],    rdx     ; m_CreateFn = rdx
 //       48 8B 05 ..     mov rax, [s_pInterfaceRegs]
 //       48 89 41 10     mov [rcx+0x10], rax   ; m_pNext   = s_pInterfaceRegs
 //       48 89 0D ..     mov [s_pInterfaceRegs], rcx
