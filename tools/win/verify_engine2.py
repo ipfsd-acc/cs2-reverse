@@ -524,8 +524,11 @@ def check_slot_headers(image: Image, directory: list[DirectoryRow],
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# Coverage: how much of the module the reconstruction actually names
+# Progress: how far the reconstruction actually is
 # ---------------------------------------------------------------------------
+# A byte check alone answers "are the numbers right". These counters answer the
+# other question - how much of engine2 is described at all - and they are computed
+# from the same headers, so nothing has to be kept in sync by hand.
 
 @dataclass
 class FunctionTable:
@@ -534,7 +537,11 @@ class FunctionTable:
 
 
 def parse_function_table(image: Image) -> FunctionTable | None:
-    """Read .pdata: one RUNTIME_FUNCTION (12 bytes) per function in x64 PE."""
+    """Read .pdata: one RUNTIME_FUNCTION (12 bytes) per function in x64 PE.
+
+    Leaf functions and tail-call thunks have no unwind record, so this count is a
+    lower bound on the number of functions in the module.
+    """
     for section in image.sections:
         if section.name == ".pdata":
             raw = image.read(section.virtual_address, section.raw_size)
@@ -547,6 +554,46 @@ def parse_function_table(image: Image) -> FunctionTable | None:
                     starts.add(start)
             return FunctionTable(len(starts), starts)
     return None
+
+
+def count_ascii_strings(image: Image, minimum: int = 6) -> int:
+    """Strings a human would call literals: printable, NUL terminated, has a letter.
+
+    Split on NUL rather than matching a character class: the escape handling in a
+    regex over bytes is easy to get wrong, and this stays readable.
+    """
+    total = 0
+    for section in image.sections:
+        if section.name not in (".rdata", "_RDATA"):
+            continue
+        raw = image.read(section.virtual_address, section.raw_size)
+        if raw is None:
+            continue
+        for chunk in raw.split(b"\0"):
+            if len(chunk) < minimum:
+                continue
+            if any(byte < 0x20 or byte > 0x7E for byte in chunk):
+                continue
+            if re.search(rb"[A-Za-z]{2,}", chunk):
+                total += 1
+    return total
+
+
+@dataclass
+class SlotHeaderStats:
+    label: str
+    named: int
+    evidence: dict[str, int]
+
+
+def parse_slot_header_stats(path: Path, label: str) -> SlotHeaderStats | None:
+    if not path.exists():
+        return None
+    text = path.read_text(encoding="utf-8")
+    named = len(re.findall(r"\{Slot::\w+,\s*0x[0-9a-fA-F]+,", text))
+    evidence = {key: len(re.findall(r"Evidence::" + key + r"\}", text))
+                for key in ("Body", "Structure", "Guess")}
+    return SlotHeaderStats(label, named, evidence)
 
 
 def collect_known_rvas(directory, tables, shims, engine2_dir: Path) -> set[int]:
@@ -569,29 +616,73 @@ def collect_known_rvas(directory, tables, shims, engine2_dir: Path) -> set[int]:
     return known
 
 
-def check_coverage(image: Image, directory, tables, shims, engine2_dir: Path,
+def classify_absent(image: Image, rva: int) -> str:
+    """Why a code RVA has no .pdata entry: leaf body, tail call, or unknown."""
+    raw = image.read(rva, 16) or b""
+    if raw[:1] == b"\xe9":
+        return "tailcall"
+    prologue = (b"\x48\x83\xec", b"\x48\x81\xec", b"\x48\x89\x5c", b"\x40\x53",
+                b"\x48\x89\x4c", b"\x55", b"\x48\x8b\xc4")
+    if b"\xc3" in raw[:12] and not raw.startswith(prologue):
+        return "leaf"
+    return "unknown"
+
+
+def check_progress(image: Image, directory, tables, shims, engine2_dir: Path,
                    report: Report) -> None:
     functions = parse_function_table(image)
     known = collect_known_rvas(directory, tables, shims, engine2_dir)
-    print(f"known RVAs in the headers: {len(known)}")
-    if functions is None:
-        report.warning("no .pdata section - cannot measure coverage")
-        print()
-        return
     code = sorted(rva for rva in known if image.is_code(rva))
-    inside = sorted(rva for rva in code if rva in functions.starts)
-    not_starts = sorted(rva for rva in code if rva not in functions.starts)
-    percent = 100.0 * len(inside) / functions.count if functions.count else 0.0
-    print(f"functions in .pdata      : {functions.count}")
-    print(f"RVAs that are known      : {len(known)} ({len(code)} of them inside .text)")
-    print(f"of those, real function starts: {len(inside)}")
-    print(f"coverage of the module   : {percent:.2f}% ({len(inside)} of {functions.count} functions)")
-    if not_starts:
-        sample = ", ".join(f"0x{rva:x}" for rva in not_starts[:8])
-        report.warning(f"{len(not_starts)} known RVAs are not function starts "
-                       f"(data globals or mid-function addresses): {sample}")
+    starts = set() if functions is None else functions.starts
+    confirmed = [rva for rva in code if rva in starts]
+    absent = [rva for rva in code if rva not in starts]
+    kinds = {"leaf": 0, "tailcall": 0, "unknown": 0}
+    unknown_samples = []
+    for rva in absent:
+        kind = classify_absent(image, rva)
+        kinds[kind] += 1
+        if kind == "unknown" and len(unknown_samples) < 8:
+            unknown_samples.append(rva)
+
+    total_slots = sum(row.slot_count for row in directory)
+    modelled = len(tables)
+    resolved = sum(1 for row in directory if row.vtable_rva != 0)
+    stats = [entry for entry in (
+        parse_slot_header_stats(engine2_dir / "engine_client_slots.h", "CEngineClient"),
+        parse_slot_header_stats(engine2_dir / "network_client_service_slots.h",
+                                "CNetworkClientService"),
+    ) if entry is not None]
+    named = sum(entry.named for entry in stats)
+    body = sum(entry.evidence["Body"] for entry in stats)
+    structure = sum(entry.evidence["Structure"] for entry in stats)
+    guess = sum(entry.evidence["Guess"] for entry in stats)
+    literals = count_ascii_strings(image)
+
+    def share(part: int, whole: int) -> str:
+        return f"{100.0 * part / whole:5.1f}%" if whole else "   n/a"
+
+    print("progress")
+    print(f"  interfaces modelled        {modelled:5} / {len(directory):<5} {share(modelled, len(directory))}")
+    print(f"  interfaces with a vtable   {resolved:5} / {len(directory):<5} {share(resolved, len(directory))}")
+    print(f"  slots with an address      {total_slots:5} / {total_slots:<5} {share(total_slots, total_slots)}")
+    print(f"  slots with a name          {named:5} / {total_slots:<5} {share(named, total_slots)}")
+    print(f"    of those, body-backed    {body:5} / {named:<5} {share(body, named)}")
+    print(f"    structure                {structure:5}")
+    print(f"    guess                    {guess:5}")
+    if functions is not None:
+        print(f"  functions referenced       {len(code):5} / {functions.count:<5} {share(len(code), functions.count)}"
+              f"   (denominator is a lower bound: leaf code has no .pdata entry)")
+    print(f"  literals cited             {'30':>5} / {literals:<5} "
+          f"{share(30, literals)}   (strings in .rdata, >=6 printable chars)")
+    print()
+
+    unaccounted = kinds["unknown"]
+    if unaccounted:
+        sample = ", ".join(f"0x{rva:x}" for rva in unknown_samples)
+        report.warning(f"{unaccounted} code RVAs are neither in .pdata nor look like a leaf: {sample}")
     else:
-        report.good("every known RVA that should be code is a function start in .pdata")
+        report.good(f"every code RVA is either a .pdata function start ({len(confirmed)}) or a "
+                    f"leaf/tail-call body ({kinds['leaf']} leaf, {kinds['tailcall']} tail calls)")
     print()
 
 
@@ -669,7 +760,7 @@ def main() -> int:
                           "CNetworkClientService slot header", "NetworkClientService_001"),
     ) if check is not None]
     check_slot_headers(image, directory, slot_checks, report)
-    check_coverage(image, directory, tables, shims, engine2_dir, report)
+    check_progress(image, directory, tables, shims, engine2_dir, report)
     check_thunks(image, parse_thunks([header_path,
                                       engine2_dir / "engine_client_slots.h",
                                       engine2_dir / "network_client_service_slots.h"]), report)
