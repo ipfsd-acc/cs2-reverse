@@ -768,6 +768,16 @@ def check_progress(image: Image, directory, tables, shims, engine2_dir: Path,
               f"unwind-less bodies leave none)")
         share_module = share(len(bodies), functions.count) if len(bodies) <= functions.count else "  n/a"
         print(f"  share of the module        {share_module:>6}   bodies / .pdata entries")
+    named_by_token = {table.cls: table.token for table in tables}
+    named_counts = {named_by_token[entry.label]: entry.named
+                    for entry in stats if entry.label in named_by_token}
+    print(f"    {'interface':<48} {'slots':>5}  {'modelled class':<22} named")
+    for row in directory:
+        table = next((item for item in tables if item.token == row.token), None)
+        model = table.cls if table is not None else "-"
+        names = f"{named_counts[row.token]:5}" if row.token in named_counts else "    -"
+        print(f"    {row.token:<48} {row.slot_count:5}  {model:<22} {names}")
+    print()
     if table_slots:
         print(f"  modelled slot addresses    {len(table_addresses):5} / {len(table_slots):<5}"
               f" {share(len(table_addresses), len(table_slots))}"
