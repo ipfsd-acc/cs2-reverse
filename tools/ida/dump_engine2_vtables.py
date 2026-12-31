@@ -44,10 +44,18 @@ Output
       "module": "engine2.dll", "imagebase": "0x180000000",
       "registry_global_rva": "0x72baf8", "ctor_rva": "0x407710",
       "nodes_found": 60, "tokens": [...],
-      "classes": [{"class": "CEngineClient", "token": "...", "create_fn_rva": "...",
-                   "object_rva": "...", "vtable_rva": "...", "slot_count": 185,
-                   "stop": {"next_qword": "...", "kind": "..."},
-                   "slots": [{"slot": 0, "rva": "...", "name": "..."}], ...}]
+      "interfaces": [                      # all 34 shims, resolved or not
+         {"token": "...", "create_fn_rva": "...", "node_rva": "...",
+          "object_rva": "...", "vtable_rva": "...", "vtable_from": "instance[0]",
+          "slot_count": 185, "stop": {"next_qword": "...", "kind": "..."},
+          "slots": [{"slot": 0, "rva": "0x...", "name": "",
+                     "xrefs": 44,              # how many xrefs point at the function
+                     "purecall": false,        # pure-virtual stub
+                     "shared": 26,             # interfaces using this same function
+                     "also_in": ["..."],       # which ones
+                     "assert_names": ["..."],  # Class::Method spelled out by its literals
+                     "strings": ["..."]}]}],   # literals the function refers to
+      "classes": [...]                     # the five modelled ones, same records
     }
 
 Read-only: no names, comments or bytes are modified.
@@ -310,6 +318,8 @@ def _vtable_from_writes(obj_ea):
 
 _STR_CACHE = {}
 _STRINGS = None
+_ASSERT_NAMES = None
+ASSERT_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]{2,60})::([A-Za-z_][A-Za-z0-9_]{2,60})")
 
 
 def _string_index():
@@ -325,7 +335,33 @@ def _string_index():
     return _STRINGS
 
 
-def _function_strings(target, max_strings=6, max_heads=800):
+def _assert_name_index():
+    """Class::Method literals mapped to the functions that reference them.
+
+    Engine asserts spell the method out ("IEngineClient::RecordDemoCustomData():
+    Not recording a demo."), so they name slots for free."""
+    global _ASSERT_NAMES
+    if _ASSERT_NAMES is None:
+        _ASSERT_NAMES = {}
+        for ea, text in _string_index().items():
+            match = ASSERT_RE.match(text)
+            if not match:
+                continue
+            label = "%s::%s" % (match.group(1), match.group(2))
+            for ref in idautils.XrefsTo(ea):
+                func = ida_funcs.get_func(ref.frm)
+                if func is None:
+                    continue
+                _ASSERT_NAMES.setdefault(func.start_ea, set()).add(label)
+    return _ASSERT_NAMES
+
+
+def _assert_name(target):
+    names = _assert_name_index().get(target)
+    return sorted(names)[:3] if names else []
+
+
+def _function_strings(target, max_strings=8, max_heads=800):
     """String literals the function refers to - the cheapest naming hint there is."""
     if target in _STR_CACHE:
         return _STR_CACHE[target]
@@ -369,6 +405,7 @@ def _dump_slots(vtable_ea):
         slots.append({"slot": len(slots), "rva": hex(_rva(target)), "name": name,
                       "xrefs": len(list(idautils.XrefsTo(target))),
                       "purecall": "purecall" in name.lower(),
+                      "assert_names": _assert_name(target),
                       "strings": _function_strings(target)})
         ea += 8
 
@@ -464,7 +501,12 @@ def main():
     usage = {}
     for item in out["interfaces"]:
         for slot in item.get("slots", []):
-            usage.setdefault(slot["rva"], []).append(item["token"])
+            owners = usage.setdefault(slot["rva"], [])
+            if item["token"] not in owners:   # a vtable can repeat the same function
+                owners.append(item["token"])
+    named = sum(1 for item in out["interfaces"] for slot in item.get("slots", [])
+                if slot.get("assert_names"))
+    lines.append("assert-named slots: %d" % named)
     for item in out["interfaces"]:
         for slot in item.get("slots", []):
             owners = usage[slot["rva"]]
