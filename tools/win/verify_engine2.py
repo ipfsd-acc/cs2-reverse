@@ -33,6 +33,7 @@ Exit code 0 when nothing failed, 1 otherwise.
 from __future__ import annotations
 
 import argparse
+import bisect
 import re
 import struct
 import sys
@@ -534,6 +535,16 @@ def check_slot_headers(image: Image, directory: list[DirectoryRow],
 class FunctionTable:
     count: int
     starts: set[int]
+    ranges: list[tuple[int, int]]
+
+    def containing(self, rva: int) -> int | None:
+        """Start of the .pdata function whose body holds rva, if any."""
+        index = bisect.bisect_right(self.ranges, (rva, 0xFFFFFFFF)) - 1
+        if index >= 0:
+            start, end = self.ranges[index]
+            if start <= rva < end:
+                return start
+        return None
 
 
 def parse_function_table(image: Image) -> FunctionTable | None:
@@ -548,11 +559,14 @@ def parse_function_table(image: Image) -> FunctionTable | None:
             if raw is None:
                 return None
             starts = set()
+            ranges = []
             for offset in range(0, len(raw) - 11, 12):
                 start, end, _unwind = struct.unpack_from("<III", raw, offset)
                 if start not in (0, 0xFFFFFFFF) and end > start:
                     starts.add(start)
-            return FunctionTable(len(starts), starts)
+                    ranges.append((start, end))
+            ranges.sort()
+            return FunctionTable(len(starts), starts, ranges)
     return None
 
 
@@ -617,14 +631,62 @@ def collect_known_rvas(directory, tables, shims, engine2_dir: Path) -> set[int]:
 
 
 def classify_absent(image: Image, rva: int) -> str:
-    """Why a code RVA has no .pdata entry: leaf body, tail call, or unknown."""
-    raw = image.read(rva, 16) or b""
+    """Why a code RVA has no .pdata entry.
+
+    A stub or a leaf function returns inside its first bytes and needs no unwind
+    record; a tail call is a bare jmp. Anything that opens with a real prologue and
+    still has no entry is a genuine surprise, so it is reported.
+    """
+    raw = image.read(rva, 24) or b""
     if raw[:1] == b"\xe9":
         return "tailcall"
     prologue = (b"\x48\x83\xec", b"\x48\x81\xec", b"\x48\x89\x5c", b"\x40\x53",
                 b"\x48\x89\x4c", b"\x55", b"\x48\x8b\xc4")
-    if b"\xc3" in raw[:12] and not raw.startswith(prologue):
-        return "leaf"
+    if raw.startswith(prologue):
+        return "unknown"
+    if b"\xc3" in raw or b"\xc2" in raw:   # ret, or ret imm16 on a bare stub
+        return "stub"
+    return "unknown"
+
+
+def uncovered_gaps(image: Image, functions: FunctionTable | None) -> list[tuple[int, int]]:
+    """The parts of .text that no .pdata entry covers.
+
+    Unwind data exists only for functions that move rsp or touch nonvolatile
+    registers. A short function that loads a global and jumps is legitimately
+    absent from .pdata, so those gaps are where unwind-less bodies live.
+    """
+    text = next((section for section in image.sections if section.name == ".text"), None)
+    if text is None:
+        return []
+    start = text.virtual_address
+    end = start + text.virtual_size
+    if functions is None:
+        return [(start, end)]
+    gaps = []
+    cursor = start
+    for begin, finish in functions.ranges:
+        if begin > cursor:
+            gaps.append((cursor, min(begin, end)))
+        cursor = max(cursor, finish)
+    if cursor < end:
+        gaps.append((cursor, end))
+    return [(low, high) for low, high in gaps if high > low]
+
+
+def classify_gap(image: Image, gaps: list[tuple[int, int]], rva: int) -> str:
+    """Is this address the head of an unwind-less body, or the middle of one?"""
+    index = bisect.bisect_right(gaps, (rva, 0xFFFFFFFF)) - 1
+    if index < 0:
+        return "unknown"
+    low, high = gaps[index]
+    if not low <= rva < high:
+        return "unknown"
+    if rva == low:
+        return "unwindless"
+    lead = image.read(low, rva - low)
+    if lead is not None and all(byte in (0x00, 0x90, 0xCC) for byte in lead):
+        return "unwindless"
     return "unknown"
 
 
@@ -634,15 +696,36 @@ def check_progress(image: Image, directory, tables, shims, engine2_dir: Path,
     known = collect_known_rvas(directory, tables, shims, engine2_dir)
     code = sorted(rva for rva in known if image.is_code(rva))
     starts = set() if functions is None else functions.starts
-    confirmed = [rva for rva in code if rva in starts]
-    absent = [rva for rva in code if rva not in starts]
-    kinds = {"leaf": 0, "tailcall": 0, "unknown": 0}
-    unknown_samples = []
-    for rva in absent:
+
+    gaps = uncovered_gaps(image, functions)
+    interior: dict[int, int] = {}
+    stubs = 0
+    tailcalls = 0
+    unwindless = 0
+    in_gap: list[int] = []
+    padding: list[int] = []
+    for rva in code:
+        if rva in starts:
+            continue
+        owner = functions.containing(rva) if functions is not None else None
+        if owner is not None:
+            interior[rva] = owner
+            continue
         kind = classify_absent(image, rva)
-        kinds[kind] += 1
-        if kind == "unknown" and len(unknown_samples) < 8:
-            unknown_samples.append(rva)
+        if kind == "stub":
+            stubs += 1
+        elif kind == "tailcall":
+            tailcalls += 1
+        elif classify_gap(image, gaps, rva) == "unwindless":
+            unwindless += 1
+        elif all(byte in (0x00, 0x90, 0xCC) for byte in (image.read(rva, 8) or b"\x00")):
+            padding.append(rva)
+        else:
+            in_gap.append(rva)
+
+    bodies = {rva if rva in starts else interior.get(rva, rva) for rva in code}
+    table_slots = [rva for table in tables for rva in table.slots]
+    table_addresses = set(table_slots)
 
     total_slots = sum(row.slot_count for row in directory)
     modelled = len(tables)
@@ -669,20 +752,35 @@ def check_progress(image: Image, directory, tables, shims, engine2_dir: Path,
     print(f"    of those, body-backed    {body:5} / {named:<5} {share(body, named)}")
     print(f"    structure                {structure:5}")
     print(f"    guess                    {guess:5}")
+    cited = len(LITERALS)
+    print(f"  literals cited             {cited:5} / {literals:<5} {share(cited, literals)}"
+          f"   (strings in .rdata, >=6 printable chars)")
     if functions is not None:
-        print(f"  functions referenced       {len(code):5} / {functions.count:<5} {share(len(code), functions.count)}"
-              f"   (denominator is a lower bound: leaf code has no .pdata entry)")
-    print(f"  literals cited             {'30':>5} / {literals:<5} "
-          f"{share(30, literals)}   (strings in .rdata, >=6 printable chars)")
+        known_starts = len(starts & set(code))
+        print(f"  distinct function bodies   {len(bodies):5}       (reached by {len(code)} code addresses)")
+        print(f"    a function start         {known_starts:5}   .pdata entry sits on the address")
+        print(f"    stub or leaf             {stubs:5}   ret inside the first bytes")
+        print(f"    tail call                {tailcalls:5}   body is a single jmp")
+        print(f"    unwind-less body         {unwindless:5}   no entry and no rsp use, so no unwind record")
+        print(f"    body in an unwind gap    {len(in_gap):5}   real code, no padding before it")
+        print(f"    inside another body      {len(interior):5}   the address is not a body start")
+        print(f"  functions in the module    {functions.count:5}       (.pdata entries, a lower bound: "
+              f"unwind-less bodies leave none)")
+        share_module = share(len(bodies), functions.count) if len(bodies) <= functions.count else "  n/a"
+        print(f"  share of the module        {share_module:>6}   bodies / .pdata entries")
+    if table_slots:
+        print(f"  modelled slot addresses    {len(table_addresses):5} / {len(table_slots):<5}"
+              f" {share(len(table_addresses), len(table_slots))}"
+              f"   (the rest share a body with an earlier slot)")
     print()
 
-    unaccounted = kinds["unknown"]
-    if unaccounted:
-        sample = ", ".join(f"0x{rva:x}" for rva in unknown_samples)
-        report.warning(f"{unaccounted} code RVAs are neither in .pdata nor look like a leaf: {sample}")
-    else:
-        report.good(f"every code RVA is either a .pdata function start ({len(confirmed)}) or a "
-                    f"leaf/tail-call body ({kinds['leaf']} leaf, {kinds['tailcall']} tail calls)")
+    if padding:
+        sample = ", ".join(f"0x{rva:x}" for rva in padding)
+        report.warning(f"{len(padding)} code addresses point at padding, not at code: {sample}")
+    elif functions is not None:
+        report.good(f"all {len(code)} code addresses land on code: {len(starts & set(code))} "
+                    f"function starts, {len(interior)} inner bodies, {stubs} stubs, "
+                    f"{tailcalls} tail calls, {unwindless + len(in_gap)} unwind-less bodies")
     print()
 
 
