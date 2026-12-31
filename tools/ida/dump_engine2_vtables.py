@@ -309,22 +309,34 @@ def _vtable_from_writes(obj_ea):
 # ------------------------------------------------- naming hints for a slot
 
 _STR_CACHE = {}
+_STRINGS = None
 
 
-def _function_strings(target, max_strings=4, max_heads=600):
+def _string_index():
+    """Every string IDA knows about: ea -> text. Flags are unreliable here."""
+    global _STRINGS
+    if _STRINGS is None:
+        _STRINGS = {}
+        for item in idautils.Strings():
+            try:
+                _STRINGS[int(item.ea)] = str(item)
+            except Exception:
+                continue
+    return _STRINGS
+
+
+def _function_strings(target, max_strings=6, max_heads=800):
     """String literals the function refers to - the cheapest naming hint there is."""
     if target in _STR_CACHE:
         return _STR_CACHE[target]
+    index = _string_index()
     found = []
     func = ida_funcs.get_func(target)
     if func is not None:
         for ea in idautils.Heads(func.start_ea, func.end_ea):
             for ref in idautils.XrefsFrom(ea, 0):
-                raw = ida_bytes.get_strlit_contents(ref.to, -1, idc.STRTYPE_C)
-                if not raw or len(raw) < 3:
-                    continue
-                text = raw.decode("ascii", "replace")
-                if not all(0x20 <= ord(c) <= 0x7E for c in text) or text in found:
+                text = index.get(int(ref.to))
+                if not text or len(text) < 4 or text in found:
                     continue
                 found.append(text[:60])
                 if len(found) >= max_strings:
@@ -430,6 +442,7 @@ def main():
                     _classify(global_ea), hex(ida_bytes.get_qword(global_ea) or 0)))
     lines.append("InterfaceReg::InterfaceReg @ %s" % hex(_rva(ctor_ea)))
 
+    lines.append("string index: %d literals" % len(_string_index()))
     sites = _registration_sites()
     lines.append("registration shims found: %d" % len(sites))
     nodes = {site["token"]: site for site in sites}
@@ -461,10 +474,11 @@ def main():
     for item in out["interfaces"]:
         dupes = sum(1 for slot in item.get("slots", []) if slot.get("shared", 1) > 1)
         pures = sum(1 for slot in item.get("slots", []) if slot.get("purecall"))
-        lines.append("   %-38s create_fn %-8s object %-8s vtable %-8s slots %-4s shared %-3d pure %d"
+        hints = sum(1 for slot in item.get("slots", []) if slot.get("strings"))
+        lines.append("   %-38s create_fn %-8s object %-8s vtable %-8s slots %-4s shared %-3d pure %d hints %d"
                      % (item["token"], item["create_fn_rva"], item.get("object_rva", "-"),
                         item.get("vtable_rva", "-"), item.get("slot_count", item.get("error")),
-                        dupes, pures))
+                        dupes, pures, hints))
 
     resolved = {item["token"]: item for item in out["interfaces"]}
     for class_name, wanted in WANTED:
