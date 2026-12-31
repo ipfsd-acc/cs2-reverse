@@ -64,6 +64,7 @@ import struct
 
 import ida_bytes
 import ida_funcs
+import idc
 import ida_nalt
 import ida_segment
 import idautils
@@ -305,6 +306,38 @@ def _vtable_from_writes(obj_ea):
     return found
 
 
+# ------------------------------------------------- naming hints for a slot
+
+_STR_CACHE = {}
+
+
+def _function_strings(target, max_strings=4, max_heads=600):
+    """String literals the function refers to - the cheapest naming hint there is."""
+    if target in _STR_CACHE:
+        return _STR_CACHE[target]
+    found = []
+    func = ida_funcs.get_func(target)
+    if func is not None:
+        for ea in idautils.Heads(func.start_ea, func.end_ea):
+            for ref in idautils.XrefsFrom(ea, 0):
+                raw = ida_bytes.get_strlit_contents(ref.to, -1, idc.STRTYPE_C)
+                if not raw or len(raw) < 3:
+                    continue
+                text = raw.decode("ascii", "replace")
+                if not all(0x20 <= ord(c) <= 0x7E for c in text) or text in found:
+                    continue
+                found.append(text[:60])
+                if len(found) >= max_strings:
+                    break
+            if len(found) >= max_strings:
+                break
+            max_heads -= 1
+            if max_heads <= 0:
+                break
+    _STR_CACHE[target] = found
+    return found
+
+
 # ---------------------------------------------------------------- slot scan
 
 def _dump_slots(vtable_ea):
@@ -323,7 +356,8 @@ def _dump_slots(vtable_ea):
             name = ""
         slots.append({"slot": len(slots), "rva": hex(_rva(target)), "name": name,
                       "xrefs": len(list(idautils.XrefsTo(target))),
-                      "purecall": "purecall" in name.lower()})
+                      "purecall": "purecall" in name.lower(),
+                      "strings": _function_strings(target)})
         ea += 8
 
 
