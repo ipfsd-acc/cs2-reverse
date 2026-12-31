@@ -736,6 +736,8 @@ def check_progress(image: Image, directory, tables, shims, engine2_dir: Path,
                                 "CNetworkClientService"),
         parse_slot_header_stats(engine2_dir / "engine_service_mgr_slots.h",
                                 "CEngineServiceMgr"),
+        parse_slot_header_stats(engine2_dir / "game_resource_service_slots.h",
+                                "CGameResourceService"),
     ) if entry is not None]
     named = sum(entry.named for entry in stats)
     body = sum(entry.evidence["Body"] for entry in stats)
@@ -870,13 +872,16 @@ def main() -> int:
                           "CNetworkClientService slot header", "NetworkClientService_001"),
         parse_slot_header(engine2_dir / "engine_service_mgr_slots.h",
                           "CEngineServiceMgr slot header", "EngineServiceMgr001"),
+        parse_slot_header(engine2_dir / "game_resource_service_slots.h",
+                          "CGameResourceService slot header", "GameResourceServiceClientV001"),
     ) if check is not None]
     check_slot_headers(image, directory, slot_checks, report)
     check_progress(image, directory, tables, shims, engine2_dir, report)
     check_thunks(image, parse_thunks([header_path,
                                       engine2_dir / "engine_client_slots.h",
                                       engine2_dir / "network_client_service_slots.h",
-                                      engine2_dir / "engine_service_mgr_slots.h"]), report)
+                                      engine2_dir / "engine_service_mgr_slots.h",
+                                      engine2_dir / "game_resource_service_slots.h"]), report)
     check_literals(image, report)
 
     print("=" * 78)
