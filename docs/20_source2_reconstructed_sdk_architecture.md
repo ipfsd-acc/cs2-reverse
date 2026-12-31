@@ -10,6 +10,9 @@ The resulting SDK header suite resides under `sdk/` and enforces strict memory-s
 - **`sdk/entity_system.hpp`**: 2D entity chunk page-table architecture (`m_EntityChunks`), `0x70`-byte `CEntityIdentity` layout, `CEntityHandle` 15-bit index / 17-bit serial bitfields, and local player resolvers.
 - **`sdk/client_classes.hpp`**: Fully resolved client-side class layouts (`C_BaseEntity`, `C_BaseModelEntity`, `CCSPlayerController`, `C_CSPlayerPawn`, `CSkeletonInstance`, `CModelState`, weapon/item/observer services, `C_PlantedC4`) with zero unverified `void*` placeholders.
 
+The engine2 `CreateInterface` registry itself is re-verified against the binary and lives outside `sdk/`:
+- **`game/engine2/interfaces_registry.h`**: all 34 registration shims of `engine2.dll`, the five reconstructed vtables with a function RVA per slot, and compile-time `static_assert`s on the node layout, the shim count and every slot count.
+
 All headers are compiled cleanly with **MSVC v19.51+ (`/std:c++20 /EHsc /W4 /WX`)** and validated via `static_assert(sizeof(...) == ...)` and `static_assert(offsetof(...) == ...)`.
 
 ---
@@ -21,9 +24,9 @@ Every Source 2 engine module exports `CreateInterface(const char* pName, int* pR
 
 ```mermaid
 flowchart LR
-    Head["s_pInterfaceRegs (BSS)"] --> Node1["InterfaceReg Node 1\nm_pName: 'Source2EngineToClient001'\nm_CreateFn: 0x78ab0"]
-    Node1 --> Node2["InterfaceReg Node 2\nm_pName: 'NetworkClientService_001'\nm_CreateFn: 0x1bf4b0"]
-    Node2 --> Node3["InterfaceReg Node 3\nm_pName: 'GameResourceServiceClientV001'\nm_CreateFn: 0x1ab6e0"]
+    Head["s_pInterfaceRegs (BSS)"] --> Node1["InterfaceReg Node 1\nm_pName: 'Source2EngineToClient001'\nm_CreateFn: 0x73830"]
+    Node1 --> Node2["InterfaceReg Node 2\nm_pName: 'NetworkClientService_001'\nm_CreateFn: 0x1d0070"]
+    Node2 --> Node3["InterfaceReg Node 3\nm_pName: 'GameResourceServiceClientV001'\nm_CreateFn: 0x1ad9d0"]
     Node3 --> NodeN["... -> nullptr"]
 ```
 
@@ -39,15 +42,17 @@ static_assert(sizeof(InterfaceReg) == 0x18);
 ```
 
 ### 1.2 Authoritative Interface Directory (Target Build: 27459479)
-Discovered via MSVC x64 RTTI Complete Object Locators and `CreateInterface` export tables:
+engine2 rows are resolved through the static registration shims (`lea r8, token / lea rdx, create_fn / lea rcx, node / jmp InterfaceReg::InterfaceReg`) and cross-checked against the MSVC x64 RTTI Complete Object Locators. Rows for the other binaries come from the earlier RTTI pass only.
+
+`engine2.dll` registers **34** interfaces, **1305** virtual slots in total. All 34 shims, addresses and slot counts are recorded in `game/engine2/interfaces_registry.h` (`kInterfaceDirectory`), where `static_assert`s pin the shim count, the slot total and the number of interfaces that resolve to a vtable. 32 of 34 resolve: `GameEventSystemClientV001` and `GameEventSystemServerV001` store their instance in the uninitialised part of `.data` (head reads `0xFFFFFFFFFFFFFFFF`) and the initialiser write that would name their vtable was not located, so they carry no vtable RVA yet. `GameResourceServiceClientV001` and `GameResourceServiceServerV001` share the same vtable `+0x6096a0` (44 slots), and both string-table tokens share `+0x5e64f0` (18 slots).
 
 | Binary | Interface Token | VTable RVA | Methods | Class Symbol / RTTI Descriptor |
 | :--- | :--- | :--- | :--- | :--- |
-| `engine2.dll` | `Source2EngineToClient001` | `+0x5d5c38` | 185 | `.?AVCEngineClient@@` |
-| `engine2.dll` | `NetworkClientService_001` | `+0x613ac8` | 64 | `.?AVCNetworkClientService@@` |
-| `engine2.dll` | `GameResourceServiceClientV001` | `+0x60e7c8` | 182 | `.?AVCGameResourceService@@` |
-| `engine2.dll` | `EngineServiceMgr001` | `+0x61efb0` | 249 | `.?AVCEngineServiceMgr@@` |
-| `engine2.dll` | `Source2EngineToServer001` | `+0x5dd1c0` | 149 | `.?AVCEngineServer@@` |
+| `engine2.dll` | `Source2EngineToClient001` | `+0x5d1338` | 185 | `.?AVCEngineClient@@` |
+| `engine2.dll` | `NetworkClientService_001` | `+0x60ea50` | 64 | `.?AVCNetworkClientService@@` |
+| `engine2.dll` | `GameResourceServiceClientV001` | `+0x6096a0` | 44 | `.?AVCGameResourceService@@` |
+| `engine2.dll` | `EngineServiceMgr001` | `+0x619ef0` | 60 | `.?AVCEngineServiceMgr@@` |
+| `engine2.dll` | `Source2EngineToServer001` | `+0x5d82d0` | 123 | `.?AVCEngineServer@@` |
 | `tier0.dll` | `VEngineCvar007` | `+0x313208` | 48 | `.?AVCCvar@@` |
 | `tier0.dll` | `g_pMemAlloc` (`IMemAlloc`) | `+0x3277d0` | 85 | `.?AVCMemAllocStandard@@` (Export `+0x3ac458`) |
 | `inputsystem.dll` | `InputSystemVersion001` | `+0x393e0` | 106 | `.?AVCInputSystem@@` |

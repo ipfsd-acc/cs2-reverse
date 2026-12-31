@@ -9,7 +9,7 @@ namespace cs2::interfaces {
 /**
  * @brief Source 2 Network Server Loop & Hosting Service Interface
  * Token: "NetworkServerService_001" in engine2.dll
- * VTable: engine2.dll + 0x60fa40 (51 virtual slots)
+ * VTable: engine2.dll + 0x60fb50 (51 virtual slots)
  */
 class INetworkServerService {
 public:
