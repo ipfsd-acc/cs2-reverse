@@ -38,3 +38,5 @@ tmp/
 site/data/
 site/dist/
 site/preview/
+
+build/
