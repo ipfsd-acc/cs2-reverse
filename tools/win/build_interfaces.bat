@@ -44,7 +44,7 @@ for %%D in (%FOLDERS%) do (
     ) else (
         for %%H in (%%D\*.h) do (
             > "%STUB%" echo #include "%%H"
-            >> "%STUB%" echo int main() { return 0; }
+            >> "%STUB%" echo int main^(^) { return 0; }
             cl /nologo /std:c++20 /EHsc /W4 !WX! %CS2R_EXTRA% /I"%REPO%" /Fo"%OUT%\header_stub.obj" /c "%STUB%" > "%LOG%" 2>&1
             if errorlevel 1 (
                 echo     [FAIL] %%H
