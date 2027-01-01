@@ -801,8 +801,8 @@ def check_progress(image: Image, directory, tables, shims, engine2_dir: Path,
 DEFAULT_BUILD = "27459479"
 
 
-def discover_binary() -> Path:
-    """Find engine2.dll for the modelled build without being told where it is.
+def discover_binary(module: str = "engine2.dll") -> Path:
+    """Find the module for the modelled build without being told where it is.
 
     The tree keeps every archived binary under versions/archive/<date_build>/, so
     the search walks that first and prefers the directory matching DEFAULT_BUILD.
@@ -810,13 +810,13 @@ def discover_binary() -> Path:
     archive = Path("versions") / "archive"
     candidates: list[Path] = []
     if archive.exists():
-        candidates = sorted(archive.glob("*/engine2.dll"))
+        candidates = sorted(archive.glob(f"*/{module}"))
     if not candidates:
-        candidates = sorted(Path("versions").glob("**/engine2.dll"))
+        candidates = sorted(Path("versions").glob(f"**/{module}"))
     if not candidates:
-        candidates = sorted(Path(".").glob("**/engine2.dll"))
+        candidates = sorted(Path(".").glob(f"**/{module}"))
     if not candidates:
-        raise SystemExit("[FATAL] no engine2.dll found under versions/archive; "
+        raise SystemExit(f"[FATAL] no {module} found under versions/archive; "
                          "pass the path explicitly")
     preferred = [path for path in candidates if DEFAULT_BUILD in str(path)]
     chosen = (preferred or candidates)[-1]
